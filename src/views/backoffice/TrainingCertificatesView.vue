@@ -665,6 +665,7 @@ export default {
       loading: false,
       activeTab: 'my',
       currentUser: null,
+      isSystemAdmin: false,
       allStaff: [],
       departments: [],
       courses: [],
@@ -702,7 +703,7 @@ export default {
   computed: {
     isAdmin() {
       const role = String(localStorage.getItem('user_role') || '').toLowerCase();
-      return role === 'admin' || role === 'administrator';
+      return this.isSystemAdmin || role === 'admin' || role === 'administrator';
     },
     filteredHeadCandidates() {
       const q = this.headSearchQuery.trim().toLowerCase();
@@ -795,14 +796,41 @@ export default {
           axios.get('/api-hosoffice/get_all_staff.php').catch(() => null),
           axios.get('/api-digital/training/api.php?action=init').catch(() => null)
         ]);
-        if (meRes?.data) {
-          this.currentUser = meRes.data.user || meRes.data.data || meRes.data;
-        }
         if (Array.isArray(deptRes?.data?.data)) this.departments = deptRes.data.data;
         else if (Array.isArray(deptRes?.data)) this.departments = deptRes.data;
 
         if (Array.isArray(staffRes?.data?.data)) this.allStaff = staffRes.data.data;
         else if (Array.isArray(staffRes?.data)) this.allStaff = staffRes.data;
+
+        const profile = meRes?.data?.user || meRes?.data?.data || meRes?.data || {};
+        const uid = String(
+          profile.id || profile.user_id || profile.ID || localStorage.getItem('user_id') || ''
+        );
+        const perms = String(profile.access_user || '').split(':');
+        this.isSystemAdmin = perms.includes('administrator');
+
+        const matchedStaff =
+          this.allStaff.find((s) => uid && String(s.ID) === uid) ||
+          this.allStaff.find(
+            (s) =>
+              String(s.FULLNAME || '').trim() ===
+              String(profile.fullname || profile.name || localStorage.getItem('user_name') || '').trim()
+          );
+
+        if (matchedStaff) {
+          this.currentUser = matchedStaff;
+        } else if (uid || localStorage.getItem('user_name')) {
+          this.currentUser = {
+            ID: uid,
+            FULLNAME: profile.fullname || profile.name || profile.FULLNAME || localStorage.getItem('user_name') || '',
+            HR_DEPARTMENT_SUB_ID: profile.department_sub_id || profile.HR_DEPARTMENT_SUB_ID || '',
+            HR_DEPARTMENT_SUB_NAME: profile.department_sub_name || profile.HR_DEPARTMENT_SUB_NAME || '',
+            HR_POSITION_NAME: profile.position_name || profile.HR_POSITION_NAME || ''
+          };
+          if (uid && !this.allStaff.some((s) => String(s.ID) === uid)) {
+            this.allStaff = [this.currentUser, ...this.allStaff];
+          }
+        }
 
         if (trRes?.data?.status === 'success') {
           this.courses = trRes.data.courses || [];
@@ -929,7 +957,7 @@ export default {
     openUploadModal(person = null, courseId = '') {
       const target = person || this.currentUser;
       this.uploadForm = {
-        person_id: target?.ID ? String(target.ID) : '',
+        person_id: target?.ID ? String(target.ID) : String(localStorage.getItem('user_id') || ''),
         course_id: courseId || (this.courses[0]?.id || ''),
         trained_date: new Date().toISOString().slice(0, 10),
         expire_date: '',
