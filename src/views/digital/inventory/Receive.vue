@@ -251,7 +251,25 @@
 
                 <!-- Section 3: รายการที่เลือก -->
                 <div class="mb-4" v-if="selectedItems.length > 0">
-                  <h5 class="fw-bold mb-3 border-bottom pb-2">3. รายการวัสดุที่เตรียมรับเข้า</h5>
+                  <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3 border-bottom pb-2">
+                    <h5 class="fw-bold mb-0">3. รายการวัสดุที่เตรียมรับเข้า</h5>
+                    <div
+                      v-if="selectedItems.some((it) => !it.item_id)"
+                      class="d-flex align-items-center gap-2 bg-light px-2 py-1 rounded border"
+                    >
+                      <span class="small fw-semibold text-secondary text-nowrap">กำหนดประเภทให้พัสดุใหม่ทั้งหมด:</span>
+                      <select
+                        class="form-select form-select-sm"
+                        style="width: auto; min-width: 170px"
+                        @change="applyBulkNewItemType($event.target.value)"
+                      >
+                        <option value="">-- เลือกประเภท --</option>
+                        <option v-for="t in itemTypes" :key="'btp-' + t.id" :value="t.id">
+                          {{ t.code ? `[${t.code}] ` : '' }}{{ t.name }}
+                        </option>
+                      </select>
+                    </div>
+                  </div>
                   <div class="table-responsive">
                     <table class="table table-bordered table-hover align-middle">
                       <thead class="table-light">
@@ -279,9 +297,30 @@
                               {{ item.item_name }}
                               <span v-if="!item.item_id" class="badge bg-success-subtle text-success border border-success-subtle ms-1">พัสดุใหม่</span>
                             </div>
-                            <div v-if="!item.item_id && (item.category_name || item.item_type_name)" class="small text-muted mt-1">
-                              <span v-if="item.category_name" class="me-2">หมวด: {{ item.category_name }}</span>
-                              <span v-if="item.item_type_name">ประเภท: {{ item.item_type_name }}</span>
+                            <div v-if="!item.item_id" class="d-flex flex-wrap gap-1 mt-1">
+                              <select
+                                class="form-select form-select-sm"
+                                style="max-width: 170px; font-size: 0.78rem"
+                                v-model="item.category_id"
+                                @change="onRowCategoryChange(item)"
+                              >
+                                <option value="">-- หมวดหมู่ --</option>
+                                <option v-for="c in categories" :key="'rcat-' + c.id" :value="c.id">
+                                  {{ c.name }}
+                                </option>
+                              </select>
+                              <select
+                                class="form-select form-select-sm"
+                                :class="!item.item_type_id ? 'border-warning' : ''"
+                                style="max-width: 190px; font-size: 0.78rem"
+                                v-model="item.item_type_id"
+                                @change="onRowItemTypeChange(item)"
+                              >
+                                <option value="">-- เลือกประเภทพัสดุ --</option>
+                                <option v-for="t in itemTypes" :key="'rtp-' + t.id" :value="t.id">
+                                  {{ t.code ? `[${t.code}] ` : '' }}{{ t.name }}
+                                </option>
+                              </select>
                             </div>
                             <small v-if="item.qty_remaining" class="text-info">
                               <i class="bi bi-file-earmark-text me-1"></i>ค้างรับตาม PO: {{ item.qty_remaining }} {{ item.unit_name }}
@@ -1878,6 +1917,24 @@ export default {
       this.selectedItems = [];
       this.resetCurrentItem();
       this.searchQuery = '';
+    },
+    onRowCategoryChange(item) {
+      const catObj = this.categories.find((c) => Number(c.id) === Number(item.category_id));
+      item.category_name = catObj ? catObj.name : '';
+    },
+    onRowItemTypeChange(item) {
+      const typeObj = this.itemTypes.find((t) => Number(t.id) === Number(item.item_type_id));
+      item.item_type_name = typeObj ? typeObj.name : '';
+    },
+    applyBulkNewItemType(typeId) {
+      if (!typeId) return;
+      const typeObj = this.itemTypes.find((t) => Number(t.id) === Number(typeId));
+      this.selectedItems.forEach((item) => {
+        if (!item.item_id) {
+          item.item_type_id = typeObj ? typeObj.id : typeId;
+          item.item_type_name = typeObj ? typeObj.name : '';
+        }
+      });
     },
     async submitTx() {
       if (this.selectedItems.length === 0) return;

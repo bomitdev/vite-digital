@@ -256,8 +256,8 @@ try {
                     $newItemCode = $prefix . str_pad((string)$nextNum, max($padLen, strlen((string)$nextNum)), '0', STR_PAD_LEFT);
                 }
 
-                $lotControlFlag = isset($item['lot_control']) ? (int)(bool)$item['lot_control'] : ($lot_number !== '' ? 1 : 0);
-                $expControlFlag = isset($item['expiry_control']) ? (int)(bool)$item['expiry_control'] : ($expiry_date ? 1 : 0);
+                $lotControlFlag = ($lot_number !== '' || !empty($item['lot_control'])) ? 1 : 0;
+                $expControlFlag = (!empty($expiry_date) || !empty($item['expiry_control'])) ? 1 : 0;
 
                 $insItem = $pdo2->prepare("
                     INSERT INTO inv_items
@@ -287,6 +287,20 @@ try {
             // If linked to PO item, update po item's item_id
             if ($po_item_id && $item_id > 0) {
                 $pdo2->prepare("UPDATE inv_purchase_order_items SET item_id = ? WHERE id = ?")->execute([$item_id, $po_item_id]);
+            }
+        }
+
+        // Automatically enable lot_control / expiry_control on inv_items if lot or expiry is provided
+        if ($item_id > 0 && ($lot_number !== '' || !empty($expiry_date))) {
+            $updFlags = [];
+            if ($lot_number !== '') {
+                $updFlags[] = "lot_control = 1";
+            }
+            if (!empty($expiry_date)) {
+                $updFlags[] = "expiry_control = 1";
+            }
+            if (!empty($updFlags)) {
+                $pdo2->prepare("UPDATE inv_items SET " . implode(', ', $updFlags) . " WHERE id = ?")->execute([$item_id]);
             }
         }
 

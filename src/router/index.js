@@ -322,6 +322,13 @@ const routes = [
     component: () => import('../views/backoffice/HomeBannerSettingsView.vue'),
     meta: { requiresAuth: true, requiresAdmin: true, title: 'ตั้งค่าภาพหน้าแรก - Vite Digital' }
   },
+  // ระบบเก็บใบประกาศและติดตามการอบรมเจ้าหน้าที่
+  {
+    path: '/training-certificates',
+    name: 'TrainingCertificates',
+    component: () => import('../views/backoffice/TrainingCertificatesView.vue'),
+    meta: { requiresAuth: true, title: 'ใบประกาศและติดตามการอบรม - Vite Digital' }
+  },
 
   { path: '/:pathMatch(.*)*', component: () => import('../views/errors/Page404.vue') } // แก้ไขจาก pathMathch เป็น pathMatch
 ];
