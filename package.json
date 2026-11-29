@@ -31,6 +31,7 @@
     "jspdf": "^4.0.0",
     "jspdf-autotable": "^5.0.7",
     "moment": "^2.30.1",
+    "pdfjs-dist": "^6.5.438",
     "pinia": "^3.0.4",
     "sweetalert2": "^11.26.4",
     "thai-baht-text": "^2.0.5",

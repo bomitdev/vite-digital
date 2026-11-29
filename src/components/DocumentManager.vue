@@ -21,31 +21,142 @@
     </div>
 
     <div v-else class="row g-3">
-      <div v-for="file in files" :key="file.id" class="col-md-6 col-lg-4">
-        <div class="card h-100 document-card shadow-sm" @click="openFile(file)">
-          <div class="card-body d-flex align-items-center">
-            <div class="file-icon me-3">
-              <img
-                v-if="isImage(file.file_name)"
-                :src="getFileUrl(file)"
-                class="file-thumbnail"
-                alt="thumbnail"
-              />
-              <i v-else class="bi bi-file-earmark-pdf-fill text-danger fs-1"></i>
+      <div v-for="file in files" :key="file.id" class="col-6 col-md-4 col-lg-3">
+        <div class="card h-100 document-card shadow-sm overflow-hidden" @click="openFile(file)">
+          <div class="pdf-cover-box bg-light d-flex align-items-center justify-content-center position-relative border-bottom">
+            <img
+              v-if="isImage(file.file_name)"
+              :src="getFileUrl(file)"
+              class="pdf-cover-img"
+              alt="thumbnail"
+            />
+            <img
+              v-else-if="pdfCovers[file.id]"
+              :src="pdfCovers[file.id]"
+              class="pdf-cover-img"
+              alt="PDF cover"
+            />
+            <div v-else class="text-center p-3">
+              <i class="bi bi-file-earmark-pdf-fill text-danger" style="font-size: 3rem"></i>
             </div>
-            <div class="file-info overflow-hidden flex-grow-1">
-              <h6 class="card-title text-truncate mb-1" :title="file.file_name">
-                {{ file.file_name }}
-              </h6>
-              <small class="text-muted">
-                <i class="bi bi-calendar-event me-1"></i>
-                {{ formatDate(file.uploaded_at) }}
-              </small>
+
+            <span
+              v-if="!isImage(file.file_name) && pdfPageCounts[file.id]"
+              class="badge bg-dark bg-opacity-75 position-absolute bottom-0 end-0 m-2"
+            >
+              {{ pdfPageCounts[file.id] }} หน้า
+            </span>
+
+            <button
+              v-if="isEditable"
+              type="button"
+              class="btn btn-sm btn-danger position-absolute top-0 end-0 m-2 shadow-sm"
+              @click.stop="confirmDelete(file)"
+              title="ลบเอกสาร"
+            >
+              <i class="bi bi-trash"></i>
+            </button>
+          </div>
+          <div class="card-body p-2 px-3">
+            <h6 class="card-title text-truncate mb-1 small fw-bold" :title="file.file_name">
+              {{ file.file_name }}
+            </h6>
+            <small class="text-muted" style="font-size: 0.75rem">
+              <i class="bi bi-calendar-event me-1"></i>
+              {{ formatDate(file.uploaded_at) }}
+            </small>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Modal แสดงหน้า PDF แบบตารางภาพย่อ -->
+    <div
+      v-if="previewFile"
+      class="modal fade show d-block"
+      tabindex="-1"
+      style="background-color: rgba(0, 0, 0, 0.6); z-index: 1055"
+      @click.self="closePreviewModal"
+    >
+      <div class="modal-dialog modal-xl modal-dialog-centered modal-dialog-scrollable">
+        <div class="modal-content border-0 shadow-lg rounded-4">
+          <div class="modal-header bg-light border-bottom">
+            <div class="d-flex align-items-center gap-2 text-truncate">
+              <i class="bi bi-file-earmark-pdf-fill text-danger fs-4"></i>
+              <h5 class="modal-title fw-bold text-truncate mb-0">{{ previewFile.file_name }}</h5>
+              <span v-if="previewTotalPages" class="badge bg-secondary ms-1">
+                {{ previewTotalPages }} หน้า
+              </span>
             </div>
-            <div class="ms-2" v-if="isEditable">
-              <button class="btn btn-sm btn-outline-danger" @click.stop="confirmDelete(file)">
-                <i class="bi bi-trash"></i>
+            <div class="d-flex align-items-center gap-2">
+              <button
+                type="button"
+                class="btn btn-sm btn-primary rounded-pill px-3 fw-semibold"
+                @click="openRawPdf(previewFile)"
+              >
+                <i class="bi bi-box-arrow-up-right me-1"></i> เปิดไฟล์เต็ม / ดาวน์โหลด
               </button>
+              <button type="button" class="btn-close" @click="closePreviewModal"></button>
+            </div>
+          </div>
+
+          <div class="modal-body p-4" style="background-color: #efefef">
+            <div v-if="previewLoading && previewPages.length === 0" class="text-center py-5 text-muted">
+              <div class="spinner-border text-primary me-2"></div> กำลังโหลดหน้าเอกสาร PDF...
+            </div>
+
+            <div v-else-if="previewZoomPage" class="text-center">
+              <div class="d-flex justify-content-between align-items-center mb-3">
+                <button
+                  type="button"
+                  class="btn btn-sm btn-outline-dark rounded-pill px-3"
+                  @click="previewZoomPage = null"
+                >
+                  <i class="bi bi-grid-3x3-gap me-1"></i> กลับไปมุมมองทุกหน้า
+                </button>
+                <span class="fw-bold">หน้า {{ previewZoomPage.pageNum }} / {{ previewTotalPages }}</span>
+                <div class="btn-group btn-group-sm">
+                  <button
+                    type="button"
+                    class="btn btn-outline-dark"
+                    :disabled="previewZoomPage.pageNum <= 1"
+                    @click="selectZoomPage(previewZoomPage.pageNum - 1)"
+                  >
+                    <i class="bi bi-chevron-left"></i>
+                  </button>
+                  <button
+                    type="button"
+                    class="btn btn-outline-dark"
+                    :disabled="previewZoomPage.pageNum >= previewTotalPages"
+                    @click="selectZoomPage(previewZoomPage.pageNum + 1)"
+                  >
+                    <i class="bi bi-chevron-right"></i>
+                  </button>
+                </div>
+              </div>
+              <img
+                :src="previewZoomPage.dataUrl"
+                class="img-fluid shadow bg-white p-2 border"
+                style="max-height: 75vh"
+                alt="Zoomed page"
+              />
+            </div>
+
+            <div v-else class="row g-4">
+              <div
+                v-for="p in previewPages"
+                :key="'page-' + p.pageNum"
+                class="col-6 col-sm-4 col-md-3 text-center"
+              >
+                <div
+                  class="pdf-grid-thumb bg-white p-1 shadow-sm border mx-auto"
+                  @click="previewZoomPage = p"
+                  title="คลิกเพื่อขยายดูหน้านี้"
+                >
+                  <img :src="p.dataUrl" class="img-fluid d-block mx-auto" :alt="'Page ' + p.pageNum" />
+                </div>
+                <div class="small fw-semibold text-secondary mt-2">{{ p.pageNum }}</div>
+              </div>
             </div>
           </div>
         </div>
@@ -68,6 +179,10 @@
 import { ref, onMounted, watch } from 'vue';
 import axios from 'axios';
 import Swal from 'sweetalert2';
+import * as pdfjsLib from 'pdfjs-dist';
+import pdfWorkerUrl from 'pdfjs-dist/build/pdf.worker.min.mjs?url';
+
+pdfjsLib.GlobalWorkerOptions.workerSrc = pdfWorkerUrl;
 
 const props = defineProps({
   category: {
@@ -87,6 +202,13 @@ const props = defineProps({
 const files = ref([]);
 const loading = ref(false);
 const fileInput = ref(null);
+const pdfCovers = ref({});
+const pdfPageCounts = ref({});
+const previewFile = ref(null);
+const previewPages = ref([]);
+const previewTotalPages = ref(0);
+const previewLoading = ref(false);
+const previewZoomPage = ref(null);
 
 const formatCategory = (cat) => {
   return cat.charAt(0).toUpperCase() + cat.slice(1);
@@ -117,6 +239,7 @@ const fetchFiles = async () => {
       `/backend/api-digital/document_center/get_files_pdf.php?category=${props.category}`
     );
     files.value = response.data;
+    renderPdfCovers(response.data);
   } catch (error) {
     console.error('Error fetching files:', error);
     Swal.fire({
@@ -269,8 +392,72 @@ const getFileUrl = (file) => {
   return `/backend/api-digital/uploads/${encodeURIComponent(file.file_path)}`;
 };
 
-const openFile = (file) => {
+const renderPageToDataUrl = async (pdf, pageNum, scale = 0.6) => {
+  const page = await pdf.getPage(pageNum);
+  const viewport = page.getViewport({ scale });
+  const canvas = document.createElement('canvas');
+  canvas.width = viewport.width;
+  canvas.height = viewport.height;
+  const ctx = canvas.getContext('2d');
+  await page.render({ canvasContext: ctx, viewport }).promise;
+  return canvas.toDataURL('image/jpeg', 0.85);
+};
+
+const renderPdfCovers = async (fileList) => {
+  for (const file of fileList || []) {
+    if (isImage(file.file_name) || pdfCovers.value[file.id]) continue;
+    try {
+      const pdf = await pdfjsLib.getDocument(getFileUrl(file)).promise;
+      pdfPageCounts.value = { ...pdfPageCounts.value, [file.id]: pdf.numPages };
+      const dataUrl = await renderPageToDataUrl(pdf, 1, 0.55);
+      pdfCovers.value = { ...pdfCovers.value, [file.id]: dataUrl };
+    } catch (e) {
+      console.warn('PDF cover render skipped for', file.file_name, e);
+    }
+  }
+};
+
+const openRawPdf = (file) => {
   window.open(getFileUrl(file), '_blank');
+};
+
+const closePreviewModal = () => {
+  previewFile.value = null;
+  previewPages.value = [];
+  previewTotalPages.value = 0;
+  previewZoomPage.value = null;
+};
+
+const selectZoomPage = (pageNum) => {
+  const found = previewPages.value.find((p) => p.pageNum === pageNum);
+  if (found) previewZoomPage.value = found;
+};
+
+const openFile = async (file) => {
+  if (isImage(file.file_name)) {
+    window.open(getFileUrl(file), '_blank');
+    return;
+  }
+  previewFile.value = file;
+  previewPages.value = [];
+  previewTotalPages.value = 0;
+  previewZoomPage.value = null;
+  previewLoading.value = true;
+  try {
+    const pdf = await pdfjsLib.getDocument(getFileUrl(file)).promise;
+    previewTotalPages.value = pdf.numPages;
+    for (let i = 1; i <= pdf.numPages; i++) {
+      if (!previewFile.value || previewFile.value.id !== file.id) break;
+      const dataUrl = await renderPageToDataUrl(pdf, i, 0.9);
+      previewPages.value.push({ pageNum: i, dataUrl });
+    }
+  } catch (err) {
+    console.error('Error rendering PDF pages:', err);
+    closePreviewModal();
+    window.open(getFileUrl(file), '_blank');
+  } finally {
+    previewLoading.value = false;
+  }
 };
 
 watch(
@@ -343,5 +530,31 @@ onMounted(() => {
   background-color: #f8f9fa;
   border-radius: 10px;
   border: 2px dashed #dee2e6;
+}
+
+.pdf-cover-box {
+  height: 220px;
+  background-color: #f1f3f5;
+  overflow: hidden;
+  padding: 10px;
+}
+
+.pdf-cover-img {
+  max-height: 100%;
+  max-width: 100%;
+  object-fit: contain;
+  background: #fff;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.12);
+}
+
+.pdf-grid-thumb {
+  cursor: pointer;
+  transition: transform 0.15s ease, box-shadow 0.15s ease;
+  max-width: 190px;
+}
+
+.pdf-grid-thumb:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.15) !important;
 }
 </style>

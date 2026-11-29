@@ -315,6 +315,13 @@ const routes = [
     component: () => import('../views/digital/MophNotifySettingsView.vue'),
     meta: { requiresAuth: true, requiresAdmin: true, title: 'ตั้งค่าคีย์ MOPH Notify - Vite Digital' }
   },
+  // ตั้งค่าภาพสไลด์หน้าแรก (เฉพาะ Admin เท่านั้น)
+  {
+    path: '/home-banner-settings',
+    name: 'HomeBannerSettings',
+    component: () => import('../views/backoffice/HomeBannerSettingsView.vue'),
+    meta: { requiresAuth: true, requiresAdmin: true, title: 'ตั้งค่าภาพหน้าแรก - Vite Digital' }
+  },
 
   { path: '/:pathMatch(.*)*', component: () => import('../views/errors/Page404.vue') } // แก้ไขจาก pathMathch เป็น pathMatch
 ];
