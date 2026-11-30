@@ -54,6 +54,7 @@
               </div>
 
               <router-link
+                v-if="canManageItSchedule"
                 to="/manager-schedule"
                 class="btn btn-purple rounded-pill px-4 fw-semibold shadow-sm d-inline-flex align-items-center gap-2"
               >
@@ -217,6 +218,7 @@ export default {
     const now = new Date();
     const currentYear = now.getFullYear();
     return {
+      canManageItSchedule: false,
       selectedMonth: now.getMonth() + 1,
       selectedYear: currentYear,
       yearOptions: [currentYear - 1, currentYear, currentYear + 1],
@@ -375,9 +377,38 @@ export default {
       } catch (e) {
         // ignore clipboard error
       }
+    },
+    async checkManagePermission() {
+      const token = localStorage.getItem('user_token');
+      if (!token) {
+        this.canManageItSchedule = false;
+        return;
+      }
+      const role = String(localStorage.getItem('user_role') || '').toLowerCase();
+      if (role === 'admin' || role === 'administrator') {
+        this.canManageItSchedule = true;
+      }
+      try {
+        const res = await fetch('/api-hosoffice/get_user_profile.php', {
+          headers: { Authorization: `Bearer ${token}` }
+        });
+        const data = await res.json();
+        if (data?.status === 'success') {
+          const accessStr = String(data.access_user || data.user?.access_user || '');
+          const list = accessStr.split(':').map((x) => x.trim()).filter(Boolean);
+          this.canManageItSchedule =
+            list.includes('administrator') ||
+            list.includes('menu_it_schedule') ||
+            role === 'admin' ||
+            role === 'administrator';
+        }
+      } catch {
+        // ignore if unauthenticated
+      }
     }
   },
   mounted() {
+    this.checkManagePermission();
     this.fetchSchedule();
     this.fetchTodayScheduleIfNeeded();
   }

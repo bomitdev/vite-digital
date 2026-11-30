@@ -571,99 +571,257 @@
       role="dialog"
       style="background-color: rgba(0, 0, 0, 0.5)"
     >
-      <div class="modal-dialog" role="document">
-        <div class="modal-content">
-          <div class="modal-header">
-            <h5 class="modal-title">เพิ่มเวลาที่ลืมลง</h5>
-            <button type="button" class="btn-close" @click="closeScanModal"></button>
+      <div class="modal-dialog modal-xl modal-dialog-centered modal-dialog-scrollable" role="document">
+        <div class="modal-content border-0 shadow-lg rounded-4 overflow-hidden">
+          <div class="modal-header border-0 text-white px-4 py-3" style="background: linear-gradient(135deg, #4f46e5, #7c3aed)">
+            <div class="d-flex align-items-center gap-3">
+              <div class="rounded-3 d-flex align-items-center justify-content-center" style="width: 42px; height: 42px; background: rgba(255,255,255,0.2)">
+                <i class="bi bi-clock-history fs-5"></i>
+              </div>
+              <div>
+                <h5 class="modal-title fw-bold mb-0">เพิ่มเวลาที่ลืมลง (รายเดือน)</h5>
+                <div class="small opacity-90">เลือกชื่อและเดือน เพื่อตรวจดูเวลาที่มีอยู่แล้วและเติมเฉพาะวันที่ลืมสแกน</div>
+              </div>
+            </div>
+            <button type="button" class="btn-close btn-close-white" @click="closeScanModal"></button>
           </div>
-          <div class="modal-body">
+          <div class="modal-body p-4 bg-light-subtle">
             <form @submit.prevent="submitScanForm">
-              <div class="mb-3">
-                <label class="form-label">ชื่อเจ้าหน้าที่</label>
-                <input
-                  type="text"
-                  class="form-control mb-2 form-control-sm"
-                  placeholder="ค้นหาชื่อ..."
-                  v-model="searchQuery"
-                />
-                <select class="form-select" v-model="scanForm.target_user_id" size="5" required>
-                  <option value="" disabled>เลือกเจ้าหน้าที่</option>
-                  <option v-for="staff in filteredStaffList" :key="staff.ID" :value="staff.ID">
-                    {{ staff.FULLNAME }}
-                  </option>
-                </select>
-                <div class="form-text text-muted" v-if="scanForm.target_user_id">
-                  เลือก: {{ getSelectedStaffName }}
-                </div>
-              </div>
-
-              <div class="mb-3">
-                <label class="form-label d-flex justify-content-between">
-                  <span>รายการเวลาที่เพิ่ม</span>
-                  <button
-                    type="button"
-                    class="btn btn-sm btn-outline-success"
-                    @click="addScanEntry"
-                  >
-                    <i class="bi bi-plus-lg"></i> เพิ่มแถว
-                  </button>
-                </label>
-                <div class="table-responsive" style="max-height: 300px; overflow-y: auto">
-                  <table class="table table-bordered table-sm">
-                    <thead class="table-light">
-                      <tr>
-                        <th>วันที่</th>
-                        <th>เวลา</th>
-                        <th>ประเภท</th>
-                        <th style="width: 40px"></th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      <tr v-for="(entry, index) in scanForm.entries" :key="index">
-                        <td>
+              <!-- เลือกเจ้าหน้าที่ + เดือน/ปี -->
+              <div class="card border-0 shadow-sm rounded-4 mb-3">
+                <div class="card-body p-3">
+                  <div class="row g-3 align-items-end">
+                    <div class="col-md-6 position-relative">
+                      <label class="form-label fw-semibold small text-secondary mb-1">ชื่อเจ้าหน้าที่ <span class="text-danger">*</span></label>
+                      <div
+                        v-if="scanForm.target_user_id"
+                        class="d-flex align-items-center justify-content-between border rounded-3 px-3 py-2 bg-primary-subtle border-primary-subtle"
+                      >
+                        <div class="fw-semibold text-primary text-truncate">
+                          <i class="bi bi-person-check-fill me-2"></i>{{ getSelectedStaffName }}
+                        </div>
+                        <button
+                          type="button"
+                          class="btn btn-sm btn-light border rounded-pill px-3 flex-shrink-0 fw-semibold"
+                          @click="scanForm.target_user_id = ''; searchQuery = ''; showScanStaffDropdown = false; scanMonthLogs = []"
+                        >
+                          เปลี่ยนคน
+                        </button>
+                      </div>
+                      <div v-else>
+                        <div class="input-group">
+                          <span class="input-group-text bg-white"><i class="bi bi-search text-muted"></i></span>
                           <input
-                            type="date"
-                            class="form-control form-control-sm"
-                            v-model="entry.date"
-                            required
+                            type="text"
+                            class="form-control"
+                            placeholder="พิมพ์ชื่อเจ้าหน้าที่เพื่อค้นหา..."
+                            v-model="searchQuery"
+                            @input="showScanStaffDropdown = searchQuery.trim().length > 0"
                           />
-                        </td>
-                        <td>
-                          <input
-                            type="time"
-                            class="form-control form-control-sm"
-                            v-model="entry.time"
-                            required
-                          />
-                        </td>
-                        <td>
-                          <select class="form-select form-select-sm" v-model="entry.type" required>
-                            <option value="C/In">เข้า</option>
-                            <option value="C/Out">ออก</option>
-                          </select>
-                        </td>
-                        <td class="text-center">
+                        </div>
+                        <div
+                          v-if="showScanStaffDropdown && searchQuery.trim().length > 0"
+                          class="list-group position-absolute w-100 shadow mt-1 rounded-3"
+                          style="max-height: 220px; overflow-y: auto; z-index: 30"
+                        >
                           <button
+                            v-for="staff in filteredStaffList"
+                            :key="staff.ID"
                             type="button"
-                            class="btn btn-sm btn-outline-danger border-0"
-                            @click="removeScanEntry(index)"
-                            v-if="scanForm.entries.length > 1"
+                            class="list-group-item list-group-item-action py-2 d-flex justify-content-between align-items-center"
+                            @click="selectScanStaff(staff)"
                           >
-                            <i class="bi bi-x-lg"></i>
+                            <span class="fw-medium">{{ staff.FULLNAME }}</span>
+                            <span v-if="staff.HR_POSITION_NAME" class="small text-muted">{{ staff.HR_POSITION_NAME }}</span>
                           </button>
-                        </td>
-                      </tr>
-                    </tbody>
-                  </table>
+                          <div v-if="filteredStaffList.length === 0" class="list-group-item text-muted small text-center py-2">
+                            ไม่พบรายชื่อที่ค้นหา
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+
+                    <div class="col-6 col-md-3">
+                      <label class="form-label fw-semibold small text-secondary mb-1">เดือน</label>
+                      <select class="form-select" v-model.number="scanMonth" @change="loadScanMonthLogs">
+                        <option v-for="(mName, mIdx) in months" :key="'sm-' + mIdx" :value="mIdx + 1">
+                          {{ mName }}
+                        </option>
+                      </select>
+                    </div>
+
+                    <div class="col-6 col-md-3">
+                      <label class="form-label fw-semibold small text-secondary mb-1">ปี (ค.ศ.)</label>
+                      <select class="form-select" v-model.number="scanYear" @change="loadScanMonthLogs">
+                        <option v-for="yr in [currentYear - 1, currentYear, currentYear + 1]" :key="'sy-' + yr" :value="yr">
+                          {{ yr }} ({{ yr + 543 }})
+                        </option>
+                      </select>
+                    </div>
+                  </div>
                 </div>
               </div>
 
-              <div class="d-flex justify-content-end gap-2">
-                <button type="button" class="btn btn-secondary" @click="closeScanModal">
-                  ยกเลิก
-                </button>
-                <button type="submit" class="btn btn-primary">บันทึกทั้งหมด</button>
+              <!-- ตารางทั้งเดือน -->
+              <div v-if="!scanForm.target_user_id" class="card border-0 shadow-sm rounded-4">
+                <div class="card-body text-center py-5 text-muted">
+                  <i class="bi bi-person-search fs-1 d-block mb-2 text-primary opacity-50"></i>
+                  <div class="fw-semibold text-dark">เลือกชื่อเจ้าหน้าที่ด้านบน</div>
+                  <div class="small">เพื่อแสดงรายการวันทั้งหมดในเดือน {{ months[scanMonth - 1] }} {{ scanYear + 543 }}</div>
+                </div>
+              </div>
+
+              <div v-else-if="isScanMonthLoading" class="card border-0 shadow-sm rounded-4">
+                <div class="card-body text-center py-5 text-muted">
+                  <div class="spinner-border text-primary me-2"></div> กำลังโหลดข้อมูลเวลาสแกนทั้งเดือน...
+                </div>
+              </div>
+
+              <div v-else>
+                <!-- Filter & Summary Strip -->
+                <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
+                  <div class="d-flex flex-wrap gap-2">
+                    <button
+                      type="button"
+                      class="btn btn-sm rounded-pill px-3 fw-semibold"
+                      :class="!scanOnlyMissing ? 'btn-primary shadow-sm' : 'btn-white border text-secondary'"
+                      @click="scanOnlyMissing = false"
+                    >
+                      ทั้งหมด ({{ scanMonthRows.length }} วัน)
+                    </button>
+                    <button
+                      type="button"
+                      class="btn btn-sm rounded-pill px-3 fw-semibold"
+                      :class="scanOnlyMissing ? 'btn-warning text-dark shadow-sm' : 'btn-white border text-secondary'"
+                      @click="scanOnlyMissing = true"
+                    >
+                      <i class="bi bi-exclamation-circle me-1"></i>เฉพาะวันที่ยังไม่มี/ไม่ครบ ({{ missingScanDaysCount }} วัน)
+                    </button>
+                  </div>
+                  <button
+                    v-if="pendingScanCount > 0"
+                    type="button"
+                    class="btn btn-sm btn-outline-danger rounded-pill px-3"
+                    @click="clearAllPendingScans"
+                  >
+                    <i class="bi bi-eraser me-1"></i>ล้างที่กรอก ({{ pendingScanCount }})
+                  </button>
+                </div>
+
+                <div class="card border-0 shadow-sm rounded-4 overflow-hidden mb-3">
+                  <div class="table-responsive" style="max-height: 50vh; overflow-y: auto">
+                    <table class="table table-sm table-hover align-middle mb-0">
+                      <thead class="table-light sticky-top" style="z-index: 5">
+                        <tr class="small text-secondary">
+                          <th class="ps-3 py-2" style="width: 155px">วันที่</th>
+                          <th class="py-2">เวลาที่ลงไว้แล้วในระบบ</th>
+                          <th class="py-2" style="width: 165px">เพิ่มเวลาเข้า (C/In)</th>
+                          <th class="py-2 pe-3" style="width: 165px">เพิ่มเวลาออก (C/Out)</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        <tr v-if="displayedScanMonthRows.length === 0">
+                          <td colspan="4" class="text-center py-4 text-muted">
+                            ไม่พบวันที่ขาดเวลาสแกนในเดือนนี้
+                          </td>
+                        </tr>
+                        <tr
+                          v-for="row in displayedScanMonthRows"
+                          :key="row.date"
+                          :style="
+                            row.addInTime || row.addOutTime
+                              ? 'background-color: #f0fdf4'
+                              : row.isWeekend
+                              ? 'background-color: #fff5f5'
+                              : ''
+                          "
+                        >
+                          <td class="ps-3">
+                            <div class="d-flex align-items-center gap-2">
+                              <span
+                                class="badge rounded-pill"
+                                :class="row.isWeekend ? 'bg-danger-subtle text-danger border border-danger-subtle' : 'bg-light text-dark border'"
+                                style="min-width: 34px"
+                              >
+                                {{ row.dayName }}
+                              </span>
+                              <span class="fw-semibold small text-dark">{{ row.day }} {{ months[scanMonth - 1] }}</span>
+                            </div>
+                          </td>
+                          <td>
+                            <div class="d-flex flex-wrap align-items-center gap-1">
+                              <span
+                                v-for="(ex, eIdx) in row.existing"
+                                :key="row.date + '-ex-' + eIdx"
+                                class="badge rounded-pill px-2 py-1"
+                                :class="ex.type === 'C/In' ? 'bg-success-subtle text-success border border-success-subtle' : 'bg-info-subtle text-info-emphasis border border-info-subtle'"
+                              >
+                                {{ ex.type === 'C/In' ? 'เข้า' : 'ออก' }} {{ String(ex.time || '').slice(0, 5) }}
+                              </span>
+                              <span
+                                v-if="!row.hasIn"
+                                class="badge rounded-pill bg-light text-danger border border-danger-subtle opacity-75"
+                              >
+                                ขาดเข้า
+                              </span>
+                              <span
+                                v-if="!row.hasOut"
+                                class="badge rounded-pill bg-light text-warning-emphasis border border-warning-subtle opacity-75"
+                              >
+                                ขาดออก
+                              </span>
+                            </div>
+                          </td>
+                          <td>
+                            <input
+                              v-if="!row.hasIn"
+                              type="time"
+                              class="form-control form-control-sm rounded-3"
+                              :class="{ 'border-success bg-success-subtle fw-semibold': row.addInTime }"
+                              v-model="row.addInTime"
+                            />
+                            <span v-else class="badge bg-success-subtle text-success border border-success-subtle rounded-pill px-2 py-1">
+                              <i class="bi bi-check-lg me-1"></i>ลงแล้ว
+                            </span>
+                          </td>
+                          <td class="pe-3">
+                            <input
+                              v-if="!row.hasOut"
+                              type="time"
+                              class="form-control form-control-sm rounded-3"
+                              :class="{ 'border-success bg-success-subtle fw-semibold': row.addOutTime }"
+                              v-model="row.addOutTime"
+                            />
+                            <span v-else class="badge bg-info-subtle text-info-emphasis border border-info-subtle rounded-pill px-2 py-1">
+                              <i class="bi bi-check-lg me-1"></i>ลงแล้ว
+                            </span>
+                          </td>
+                        </tr>
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+              </div>
+
+              <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 pt-2">
+                <div class="small fw-semibold">
+                  <span v-if="pendingScanCount > 0" class="badge bg-success-subtle text-success border border-success-subtle rounded-pill px-3 py-2">
+                    <i class="bi bi-check-circle-fill me-1"></i>พร้อมบันทึก {{ pendingScanCount }} รายการ
+                  </span>
+                  <span v-else class="text-muted">กรอกเวลาที่ต้องการเพิ่มในตารางด้านบน</span>
+                </div>
+                <div class="d-flex gap-2">
+                  <button type="button" class="btn btn-light border rounded-pill px-4" @click="closeScanModal">
+                    ยกเลิก
+                  </button>
+                  <button
+                    type="submit"
+                    class="btn btn-primary rounded-pill px-4 fw-semibold shadow-sm"
+                    :disabled="pendingScanCount === 0"
+                  >
+                    <i class="bi bi-save me-1"></i>บันทึกทั้งหมด ({{ pendingScanCount }})
+                  </button>
+                </div>
               </div>
             </form>
           </div>
@@ -1289,6 +1447,13 @@ export default {
       contacts: [],
       // For Add Time Modal
       showScanModal: false,
+      showScanStaffDropdown: false,
+      scanMonth: new Date().getMonth() + 1,
+      scanYear: new Date().getFullYear(),
+      isScanMonthLoading: false,
+      scanMonthLogs: [],
+      scanMonthRows: [],
+      scanOnlyMissing: false,
       staffList: [],
       searchQuery: '',
       scanForm: {
@@ -1356,6 +1521,21 @@ export default {
     getSelectedStaffName() {
       const found = this.staffList.find((s) => s.ID === this.scanForm.target_user_id);
       return found ? found.FULLNAME : '';
+    },
+    displayedScanMonthRows() {
+      if (!this.scanOnlyMissing) return this.scanMonthRows || [];
+      return (this.scanMonthRows || []).filter((r) => !r.hasIn || !r.hasOut || r.addInTime || r.addOutTime);
+    },
+    missingScanDaysCount() {
+      return (this.scanMonthRows || []).filter((r) => !r.hasIn || !r.hasOut).length;
+    },
+    pendingScanCount() {
+      let cnt = 0;
+      for (const r of this.scanMonthRows || []) {
+        if (r.addInTime) cnt++;
+        if (r.addOutTime) cnt++;
+      }
+      return cnt;
     },
     currentTabName() {
       if (this.currentTab === 'it') return 'IT Support';
@@ -1855,26 +2035,95 @@ export default {
       if (this.staffList.length === 0) {
         await this.fetchStaffList();
       }
+      this.scanMonth = this.selectedMonth || new Date().getMonth() + 1;
+      this.scanYear = this.currentYear || new Date().getFullYear();
       this.showScanModal = true;
+      this.showScanStaffDropdown = false;
       this.searchQuery = '';
-      this.scanForm.entries = [];
-      this.addScanEntry(); // Add first default row
+      this.scanMonthLogs = [];
+      this.buildScanMonthRows();
     },
     closeScanModal() {
       this.showScanModal = false;
+      this.showScanStaffDropdown = false;
       this.searchQuery = '';
       this.scanForm.target_user_id = '';
-      this.scanForm.entries = [];
+      this.scanMonthLogs = [];
+      this.scanMonthRows = [];
     },
-    addScanEntry() {
-      const now = new Date();
-      const dateStr = now.toISOString().split('T')[0];
-      const timeStr = now.toTimeString().split(' ')[0].substring(0, 5);
-      this.scanForm.entries.push({
-        date: dateStr,
-        time: timeStr,
-        type: 'C/In'
-      });
+    async selectScanStaff(staff) {
+      this.scanForm.target_user_id = staff.ID;
+      this.searchQuery = staff.FULLNAME;
+      this.showScanStaffDropdown = false;
+      await this.loadScanMonthLogs();
+    },
+    buildScanMonthRows() {
+      const daysInMonth = new Date(this.scanYear, this.scanMonth, 0).getDate();
+      const dayNames = ['อา.', 'จ.', 'อ.', 'พ.', 'พฤ.', 'ศ.', 'ส.'];
+      const logsByDate = new Map();
+      for (const lg of this.scanMonthLogs || []) {
+        const dStr = String(lg.date || '').slice(0, 10);
+        if (!dStr) continue;
+        if (!logsByDate.has(dStr)) logsByDate.set(dStr, []);
+        logsByDate.get(dStr).push(lg);
+      }
+      const rows = [];
+      for (let d = 1; d <= daysInMonth; d++) {
+        const dateStr = `${this.scanYear}-${String(this.scanMonth).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+        const dow = new Date(this.scanYear, this.scanMonth - 1, d).getDay();
+        const existing = logsByDate.get(dateStr) || [];
+        rows.push({
+          day: d,
+          date: dateStr,
+          dayName: dayNames[dow],
+          isWeekend: dow === 0 || dow === 6,
+          existing,
+          hasIn: existing.some((x) => x.type === 'C/In'),
+          hasOut: existing.some((x) => x.type === 'C/Out'),
+          addInTime: '',
+          addOutTime: ''
+        });
+      }
+      this.scanMonthRows = rows;
+    },
+    clearAllPendingScans() {
+      for (const r of this.scanMonthRows || []) {
+        r.addInTime = '';
+        r.addOutTime = '';
+      }
+    },
+    async loadScanMonthLogs() {
+      if (!this.scanForm.target_user_id) {
+        this.scanMonthLogs = [];
+        this.buildScanMonthRows();
+        return;
+      }
+      this.isScanMonthLoading = true;
+      try {
+        const token = localStorage.getItem('user_token');
+        const startDate = `${this.scanYear}-${String(this.scanMonth).padStart(2, '0')}-01`;
+        const lastDay = new Date(this.scanYear, this.scanMonth, 0).getDate();
+        const endDate = `${this.scanYear}-${String(this.scanMonth).padStart(2, '0')}-${String(lastDay).padStart(2, '0')}`;
+        const response = await axios.get('/api-hosoffice/get_finger_scan.php', {
+          params: {
+            user_id: this.scanForm.target_user_id,
+            start_date: startDate,
+            end_date: endDate
+          },
+          headers: { Authorization: `Bearer ${token}` }
+        });
+        this.scanMonthLogs = response.data?.status === 'success' ? (response.data.data || []) : [];
+      } catch (err) {
+        console.error('Load scan month error:', err);
+        this.scanMonthLogs = [];
+      } finally {
+        this.buildScanMonthRows();
+        this.isScanMonthLoading = false;
+      }
+    },
+    setDayShift(row, inTime, outTime) {
+      row.addInTime = inTime;
+      row.addOutTime = outTime;
     },
     removeScanEntry(index) {
       this.scanForm.entries.splice(index, 1);
@@ -1896,16 +2145,25 @@ export default {
       }
     },
     async submitScanForm() {
-      if (!this.scanForm.target_user_id || this.scanForm.entries.length === 0) {
-        alert('กรุณากรอกข้อมูลให้ครบถ้วน');
+      if (!this.scanForm.target_user_id) {
+        alert('กรุณาเลือกชื่อเจ้าหน้าที่');
         return;
       }
 
-      // Prepare payload
-      const entriesPayload = this.scanForm.entries.map((e) => ({
-        datetime: `${e.date} ${e.time}:00`,
-        type: e.type
-      }));
+      const entriesPayload = [];
+      for (const row of this.scanMonthRows || []) {
+        if (row.addInTime) {
+          entriesPayload.push({ datetime: `${row.date} ${row.addInTime}:00`, type: 'C/In' });
+        }
+        if (row.addOutTime) {
+          entriesPayload.push({ datetime: `${row.date} ${row.addOutTime}:00`, type: 'C/Out' });
+        }
+      }
+
+      if (entriesPayload.length === 0) {
+        alert('กรุณากรอกเวลาที่ต้องการเพิ่มอย่างน้อย 1 รายการ');
+        return;
+      }
 
       try {
         const token = localStorage.getItem('user_token');
@@ -2355,16 +2613,17 @@ export default {
     try {
       const response = await axios.get('/api-hosoffice/get_user_profile.php');
       if (response.data.status === 'success') {
-        const dept = response.data.department || '';
-        // Check if department contains allowed keywords
-        const allowedDepts = [
-          'สุขภาพดิจิทัล',
-          'กลุ่มงานประกันสุขภาพ ยุทธศาสตร์' // Explicitly added per error message
-        ];
-        const hasPermission = allowedDepts.some((d) => dept.includes(d));
+        const accessStr = String(response.data.access_user || response.data.user?.access_user || '');
+        const accessList = accessStr.split(':').map((x) => x.trim()).filter(Boolean);
+        const role = String(localStorage.getItem('user_role') || '').toLowerCase();
+        const isAllowedRole =
+          accessList.includes('administrator') ||
+          accessList.includes('menu_it_schedule') ||
+          role === 'admin' ||
+          role === 'administrator';
 
-        if (!hasPermission) {
-          alert(`คุณไม่มีสิทธิ์เข้าถึงหน้านี้ \n(หน่วยงาน: "${dept}")\n(Length: ${dept.length})`);
+        if (!isAllowedRole) {
+          alert('คุณไม่มีสิทธิ์เข้าถึงหน้านี้ (เฉพาะผู้ดูแลระบบ หรือผู้ได้รับสิทธิ์จัดตารางเวร IT)');
           this.$router.push('/home-backoffice');
           return;
         }

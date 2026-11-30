@@ -385,7 +385,7 @@ router.beforeEach((to, from, next) => {
 
       // 2. ถ้า Login อยู่แล้ว และกำลังจะไปหน้า Login
       if (to.path === '/login') {
-        next(to.query.redirect || '/manager-schedule');
+        next(to.query.redirect || '/home-backoffice');
       } else {
         next();
       }
@@ -393,7 +393,7 @@ router.beforeEach((to, from, next) => {
   }
   // 2. ถ้า Login อยู่แล้ว และกำลังจะไปหน้า Login (กรณีไม่มี lastActivity หรือเคสอื่นๆ)
   else if (to.path === '/login' && isAuthenticated) {
-    next(to.query.redirect || '/manager-schedule'); // ดีดไปหน้าจัดการทันที
+    next(to.query.redirect || '/home-backoffice');
   }
   // 3. ปล่อยให้ไปหน้าอื่นๆ ได้ตามปกติ (เช่นหน้า Home หรือหน้าเปิดสาธารณะ)
   else {
