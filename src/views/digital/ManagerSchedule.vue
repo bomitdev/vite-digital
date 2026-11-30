@@ -208,6 +208,19 @@
 
               <div class="d-flex flex-wrap align-items-center gap-2">
                 <button
+                  v-if="currentTab === 'card' || currentTab === 'it'"
+                  type="button"
+                  class="btn btn-sm btn-outline-primary rounded-pill px-3 fw-semibold"
+                  @click="copyOpdToIt"
+                  :disabled="copyingToIt"
+                  :title="currentTab === 'card' ? 'คัดลอกตารางเวรเดือนนี้ไปยังตารางเวร IT' : 'คัดลอกตารางเวรเดือนนี้มาจากตารางเวรห้องบัตร'"
+                >
+                  <span v-if="copyingToIt" class="spinner-border spinner-border-sm me-1"></span>
+                  <i v-else class="bi bi-copy me-1"></i>
+                  {{ currentTab === 'card' ? 'คัดลอกไป IT' : 'คัดลอกมาจากห้องบัตร' }}
+                </button>
+
+                <button
                   type="button"
                   class="btn btn-sm rounded-pill px-3 fw-semibold"
                   :class="isMatrixLocked ? 'btn-warning text-dark shadow-sm' : 'btn-outline-secondary'"
@@ -1253,6 +1266,7 @@ export default {
       savingCellKey: '',
       showEmployeesModal: false,
       savingEmpId: null,
+      copyingToIt: false,
       lockStateTick: 0,
       selectedMonth: new Date().getMonth() + 1,
       currentYear: new Date().getFullYear(),
@@ -1603,6 +1617,48 @@ export default {
         .map((e) => ({ name: e.name, phone: e.phone }));
       if (list.length > 0) {
         this.contacts = list;
+      }
+    },
+
+    async copyOpdToIt() {
+      const conf = await Swal.fire({
+        title: 'คัดลอกตารางเวรห้องบัตร → IT?',
+        text: `ต้องการคัดลอกตารางเวรจาก "ห้องบัตร" ประจำเดือน ${this.months[this.selectedMonth - 1]} ${this.currentYear + 543} ไปยัง "ตารางเวร IT" ใช่หรือไม่? (ข้อมูลเวร IT เดือนนี้จะถูกแทนที่ทั้งหมด)`,
+        icon: 'question',
+        showCancelButton: true,
+        confirmButtonColor: '#6f42c1',
+        confirmButtonText: 'ยืนยันคัดลอก',
+        cancelButtonText: 'ยกเลิก'
+      });
+      if (!conf.isConfirmed) return;
+
+      this.copyingToIt = true;
+      try {
+        const token = localStorage.getItem('user_token');
+        const res = await axios.post(
+          '/api-digital/duties/copy-schedule-from-opd.php',
+          { month: this.selectedMonth, year: this.currentYear },
+          { headers: { Authorization: `Bearer ${token}` } }
+        );
+        if (res.data?.status === 'success') {
+          Swal.fire({
+            icon: 'success',
+            title: 'คัดลอกเรียบร้อย',
+            text: res.data.message || 'คัดลอกตารางเวรไป IT เรียบร้อยแล้ว',
+            timer: 1600,
+            showConfirmButton: false
+          });
+          if (this.currentTab === 'it') {
+            await this.fetchSchedule();
+          }
+        } else {
+          Swal.fire('ไม่สำเร็จ', res.data?.message || 'ไม่สามารถคัดลอกได้', 'error');
+        }
+      } catch (err) {
+        console.error('copyOpdToIt error:', err);
+        Swal.fire('เกิดข้อผิดพลาด', 'ไม่สามารถเชื่อมต่อเซิร์ฟเวอร์ได้', 'error');
+      } finally {
+        this.copyingToIt = false;
       }
     },
 
