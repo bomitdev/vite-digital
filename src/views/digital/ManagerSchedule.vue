@@ -840,118 +840,205 @@
       role="dialog"
       style="background-color: rgba(0, 0, 0, 0.5)"
     >
-      <div class="modal-dialog modal-dialog-scrollable" role="document">
-        <div class="modal-content">
-          <div class="modal-header bg-info-subtle text-dark border-0">
-            <h5 class="modal-title fw-bold">
-              <i class="bi bi-search me-2"></i>ตรวจสอบเวลาสแกนนิ้ว
-            </h5>
-            <button type="button" class="btn-close" @click="closeCheckTimeModal"></button>
+      <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable" role="document">
+        <div class="modal-content border-0 shadow-lg rounded-4 overflow-hidden">
+          <div class="modal-header border-0 text-white px-4 py-3" style="background: linear-gradient(135deg, #0284c7, #0ea5e9)">
+            <div class="d-flex align-items-center gap-3">
+              <div class="rounded-3 d-flex align-items-center justify-content-center" style="width: 42px; height: 42px; background: rgba(255,255,255,0.2)">
+                <i class="bi bi-fingerprint fs-4"></i>
+              </div>
+              <div>
+                <h5 class="modal-title fw-bold mb-0">ตรวจสอบเวลาสแกนนิ้ว</h5>
+                <div class="small opacity-90">ค้นหาและแก้ไขหรือลบรายการเวลาสแกนนิ้วรายบุคคล</div>
+              </div>
+            </div>
+            <button type="button" class="btn-close btn-close-white" @click="closeCheckTimeModal"></button>
           </div>
-          <div class="modal-body">
-            <div class="row g-2 mb-3">
-              <div class="col-12">
-                <label class="form-label small fw-bold">เจ้าหน้าที่</label>
-                <input
-                  type="text"
-                  class="form-control form-control-sm mb-2"
-                  placeholder="ค้นหาชื่อ..."
-                  v-model="checkTimeSearch"
-                />
-                <select class="form-select" v-model="checkTimeUserId">
-                  <option value="" disabled>เลือกเจ้าหน้าที่ (พิมพ์ค้นหาได้ด้านบน)</option>
-                  <option
-                    v-for="staff in filteredCheckTimeStaffList"
-                    :key="staff.ID"
-                    :value="staff.ID"
-                  >
-                    {{ staff.FULLNAME }}
-                  </option>
-                </select>
-              </div>
-              <div class="col-6">
-                <label class="form-label small fw-bold">เดือน</label>
-                <select class="form-select" v-model="checkTimeMonth">
-                  <option v-for="(m, i) in months" :key="i" :value="i + 1">{{ m }}</option>
-                </select>
-              </div>
-              <div class="col-6">
-                <label class="form-label small fw-bold">ปี</label>
-                <select class="form-select" v-model="checkTimeYear">
-                  <option
-                    v-for="y in [currentYear - 1, currentYear, currentYear + 1]"
-                    :key="y"
-                    :value="y"
-                  >
-                    {{ y }}
-                  </option>
-                </select>
-              </div>
-              <div class="col-12 text-end">
-                <button
-                  class="btn btn-info text-white btn-sm"
-                  @click="fetchCheckTimeLogs"
-                  :disabled="!checkTimeUserId || isCheckTimeLoading"
-                >
-                  <i class="bi bi-search"></i> ค้นหา
-                </button>
+          <div class="modal-body p-4 bg-light-subtle">
+            <!-- Filter Card -->
+            <div class="card border-0 shadow-sm rounded-4 mb-3">
+              <div class="card-body p-3">
+                <div class="row g-3 align-items-end">
+                  <div class="col-md-6 position-relative">
+                    <label class="form-label small fw-semibold text-secondary mb-1">เจ้าหน้าที่</label>
+                    <div
+                      v-if="checkTimeUserId"
+                      class="d-flex align-items-center justify-content-between border rounded-3 px-3 py-2 bg-info-subtle border-info-subtle"
+                    >
+                      <div class="fw-semibold text-info-emphasis text-truncate">
+                        <i class="bi bi-person-check-fill me-2"></i>{{ getSelectedCheckTimeStaffName }}
+                      </div>
+                      <button
+                        type="button"
+                        class="btn btn-sm btn-light border rounded-pill px-3 flex-shrink-0 fw-semibold"
+                        @click="checkTimeUserId = ''; checkTimeSearch = ''; showCheckTimeDropdown = false; checkTimeLogs = []"
+                      >
+                        เปลี่ยนคน
+                      </button>
+                    </div>
+                    <div v-else>
+                      <div class="input-group">
+                        <span class="input-group-text bg-white"><i class="bi bi-search text-muted"></i></span>
+                        <input
+                          type="text"
+                          class="form-control"
+                          placeholder="พิมพ์ชื่อเจ้าหน้าที่เพื่อค้นหา..."
+                          v-model="checkTimeSearch"
+                          @input="showCheckTimeDropdown = checkTimeSearch.trim().length > 0"
+                        />
+                      </div>
+                      <div
+                        v-if="showCheckTimeDropdown && checkTimeSearch.trim().length > 0"
+                        class="list-group position-absolute w-100 shadow mt-1 rounded-3"
+                        style="max-height: 220px; overflow-y: auto; z-index: 30"
+                      >
+                        <button
+                          v-for="staff in filteredCheckTimeStaffList"
+                          :key="staff.ID"
+                          type="button"
+                          class="list-group-item list-group-item-action py-2 d-flex justify-content-between align-items-center"
+                          @click="selectCheckTimeStaff(staff)"
+                        >
+                          <span class="fw-medium">{{ staff.FULLNAME }}</span>
+                          <span v-if="staff.HR_POSITION_NAME" class="small text-muted">{{ staff.HR_POSITION_NAME }}</span>
+                        </button>
+                        <div v-if="filteredCheckTimeStaffList.length === 0" class="list-group-item text-muted small text-center py-2">
+                          ไม่พบรายชื่อที่ค้นหา
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                  <div class="col-5 col-md-3">
+                    <label class="form-label small fw-semibold text-secondary mb-1">เดือน</label>
+                    <select class="form-select" v-model="checkTimeMonth" @change="fetchCheckTimeLogs">
+                      <option v-for="(m, i) in months" :key="i" :value="i + 1">{{ m }}</option>
+                    </select>
+                  </div>
+                  <div class="col-4 col-md-2">
+                    <label class="form-label small fw-semibold text-secondary mb-1">ปี</label>
+                    <select class="form-select" v-model="checkTimeYear" @change="fetchCheckTimeLogs">
+                      <option
+                        v-for="y in [currentYear - 1, currentYear, currentYear + 1]"
+                        :key="y"
+                        :value="y"
+                      >
+                        {{ y + 543 }}
+                      </option>
+                    </select>
+                  </div>
+                  <div class="col-3 col-md-1 text-end">
+                    <button
+                      type="button"
+                      class="btn btn-info text-white rounded-3 w-100"
+                      @click="fetchCheckTimeLogs"
+                      :disabled="!checkTimeUserId || isCheckTimeLoading"
+                      title="รีเฟรชข้อมูล"
+                    >
+                      <i class="bi bi-arrow-clockwise"></i>
+                    </button>
+                  </div>
+                </div>
               </div>
             </div>
 
-            <hr />
+            <div v-if="!checkTimeUserId" class="card border-0 shadow-sm rounded-4">
+              <div class="card-body text-center py-5 text-muted">
+                <i class="bi bi-person-search fs-1 d-block mb-2 text-info opacity-50"></i>
+                <div class="fw-semibold text-dark">พิมพ์ค้นหาชื่อเจ้าหน้าที่ด้านบน</div>
+                <div class="small">เพื่อแสดงประวัติเวลาสแกนนิ้วในเดือน {{ months[checkTimeMonth - 1] }} {{ checkTimeYear + 543 }}</div>
+              </div>
+            </div>
 
-            <div v-if="isCheckTimeLoading" class="text-center py-3">
-              <div class="spinner-border text-info" role="status">
-                <span class="visually-hidden">Loading...</span>
+            <div v-else-if="isCheckTimeLoading" class="card border-0 shadow-sm rounded-4">
+              <div class="card-body text-center py-5 text-muted">
+                <div class="spinner-border text-info me-2" role="status"></div> กำลังโหลดข้อมูลเวลาสแกนนิ้ว...
               </div>
             </div>
 
             <div v-else-if="checkTimeLogs && checkTimeLogs.length > 0">
-              <div class="table-responsive">
-                <table class="table table-sm table-striped table-hover small">
-                  <thead class="table-light">
-                    <tr>
-                      <th>วันที่</th>
-                      <th style="width: 120px">เวลา</th>
-                      <th style="width: 140px">ประเภท</th>
-                      <th style="width: 90px"></th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    <tr v-for="(log, idx) in checkTimeLogs" :key="idx">
-                      <td>{{ log.date }}</td>
-                      <td>
-                        <input
-                          type="time"
-                          class="form-control form-control-sm"
-                          v-model="log.time"
-                        />
-                      </td>
-                      <td>
-                        <select class="form-select form-select-sm" v-model="log.type">
-                          <option value="C/In">เข้า (C/In)</option>
-                          <option value="C/Out">ออก (C/Out)</option>
-                        </select>
-                      </td>
-                      <td>
-                        <button
-                          class="btn btn-sm btn-outline-success me-1"
-                          @click="updateFingerScan(log)"
-                          title="บันทึกการแก้ไข"
-                        >
-                          <i class="bi bi-check-lg"></i>
-                        </button>
-                        <button
-                          class="btn btn-sm btn-outline-danger"
-                          @click="deleteFingerScan(log)"
-                          title="ลบรายการ"
-                        >
-                          <i class="bi bi-trash"></i>
-                        </button>
-                      </td>
-                    </tr>
-                  </tbody>
-                </table>
+              <!-- Summary & Type Filter -->
+              <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
+                <div class="d-flex flex-wrap gap-2">
+                  <button
+                    type="button"
+                    class="btn btn-sm rounded-pill px-3 fw-semibold"
+                    :class="checkTimeTypeFilter === 'all' ? 'btn-info text-white shadow-sm' : 'btn-white border text-secondary'"
+                    @click="checkTimeTypeFilter = 'all'"
+                  >
+                    ทั้งหมด ({{ checkTimeLogs.length }})
+                  </button>
+                  <button
+                    type="button"
+                    class="btn btn-sm rounded-pill px-3 fw-semibold"
+                    :class="checkTimeTypeFilter === 'C/In' ? 'btn-success text-white shadow-sm' : 'btn-white border text-secondary'"
+                    @click="checkTimeTypeFilter = 'C/In'"
+                  >
+                    เข้า ({{ checkTimeLogs.filter((l) => l.type === 'C/In').length }})
+                  </button>
+                  <button
+                    type="button"
+                    class="btn btn-sm rounded-pill px-3 fw-semibold"
+                    :class="checkTimeTypeFilter === 'C/Out' ? 'btn-primary text-white shadow-sm' : 'btn-white border text-secondary'"
+                    @click="checkTimeTypeFilter = 'C/Out'"
+                  >
+                    ออก ({{ checkTimeLogs.filter((l) => l.type === 'C/Out').length }})
+                  </button>
+                </div>
+              </div>
+
+              <div class="card border-0 shadow-sm rounded-4 overflow-hidden">
+                <div class="table-responsive" style="max-height: 52vh; overflow-y: auto">
+                  <table class="table table-sm table-hover align-middle mb-0">
+                    <thead class="table-light sticky-top" style="z-index: 5">
+                      <tr class="small text-secondary">
+                        <th class="ps-3 py-2">วันที่</th>
+                        <th class="py-2" style="width: 150px">เวลา</th>
+                        <th class="py-2" style="width: 155px">ประเภท</th>
+                        <th class="py-2 pe-3 text-center" style="width: 110px">จัดการ</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      <tr v-for="(log, idx) in filteredCheckTimeLogs" :key="log.id || idx">
+                        <td class="ps-3 fw-semibold small text-dark">{{ formatScanDateThai(log.date) }}</td>
+                        <td>
+                          <input
+                            type="time"
+                            class="form-control form-control-sm rounded-3"
+                            v-model="log.time"
+                          />
+                        </td>
+                        <td>
+                          <select
+                            class="form-select form-select-sm rounded-3 fw-semibold"
+                            :class="log.type === 'C/In' ? 'text-success border-success-subtle bg-success-subtle' : 'text-primary border-primary-subtle bg-primary-subtle'"
+                            v-model="log.type"
+                          >
+                            <option value="C/In">เข้า (C/In)</option>
+                            <option value="C/Out">ออก (C/Out)</option>
+                          </select>
+                        </td>
+                        <td class="text-center pe-3">
+                          <button
+                            type="button"
+                            class="btn btn-sm btn-outline-success rounded-3 me-1"
+                            @click="updateFingerScan(log)"
+                            title="บันทึกการแก้ไข"
+                          >
+                            <i class="bi bi-check-lg"></i>
+                          </button>
+                          <button
+                            type="button"
+                            class="btn btn-sm btn-outline-danger rounded-3"
+                            @click="deleteFingerScan(log)"
+                            title="ลบรายการ"
+                          >
+                            <i class="bi bi-trash"></i>
+                          </button>
+                        </td>
+                      </tr>
+                    </tbody>
+                  </table>
+                </div>
               </div>
             </div>
             <div v-else class="text-center text-muted py-3">- ไม่พบข้อมูล -</div>
@@ -1472,6 +1559,8 @@ export default {
       checkTimeMonth: new Date().getMonth() + 1,
       checkTimeYear: new Date().getFullYear(),
       checkTimeLogs: [],
+      showCheckTimeDropdown: false,
+      checkTimeTypeFilter: 'all',
       isCheckTimeLoading: false,
       workingDaysList: [],
       isLoadingWorkingDays: false,
@@ -1517,6 +1606,14 @@ export default {
       if (!this.checkTimeSearch) return this.staffList;
       const lower = this.checkTimeSearch.toLowerCase();
       return this.staffList.filter((s) => s.FULLNAME.toLowerCase().includes(lower));
+    },
+    getSelectedCheckTimeStaffName() {
+      const found = this.staffList.find((s) => String(s.ID) === String(this.checkTimeUserId));
+      return found ? found.FULLNAME : '';
+    },
+    filteredCheckTimeLogs() {
+      if (this.checkTimeTypeFilter === 'all') return this.checkTimeLogs || [];
+      return (this.checkTimeLogs || []).filter((l) => l.type === this.checkTimeTypeFilter);
     },
     getSelectedStaffName() {
       const found = this.staffList.find((s) => s.ID === this.scanForm.target_user_id);
@@ -2251,6 +2348,19 @@ export default {
     closeCheckTimeModal() {
       this.showCheckTimeModal = false;
       this.checkTimeLogs = [];
+    },
+    async selectCheckTimeStaff(staff) {
+      this.checkTimeUserId = staff.ID;
+      this.checkTimeSearch = staff.FULLNAME;
+      this.showCheckTimeDropdown = false;
+      await this.fetchCheckTimeLogs();
+    },
+    formatScanDateThai(dateStr) {
+      if (!dateStr) return '-';
+      const d = new Date(String(dateStr).slice(0, 10) + 'T00:00:00');
+      if (Number.isNaN(d.getTime())) return dateStr;
+      const dayNames = ['อา.', 'จ.', 'อ.', 'พ.', 'พฤ.', 'ศ.', 'ส.'];
+      return `${d.getDate()} ${this.months[d.getMonth()]} ${d.getFullYear() + 543} (${dayNames[d.getDay()]})`;
     },
     async fetchCheckTimeLogs() {
       if (!this.checkTimeUserId) return;
