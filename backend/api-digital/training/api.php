@@ -39,15 +39,19 @@ try {
         'fiscal_year' => "ALTER TABLE training_courses ADD COLUMN fiscal_year INT NOT NULL DEFAULT 2570 AFTER category",
         'course_type' => "ALTER TABLE training_courses ADD COLUMN course_type VARCHAR(50) NULL DEFAULT 'บังคับ' AFTER fiscal_year",
         'provider' => "ALTER TABLE training_courses ADD COLUMN provider VARCHAR(255) NULL DEFAULT NULL AFTER course_type",
-        'course_url' => "ALTER TABLE training_courses ADD COLUMN course_url VARCHAR(500) NULL DEFAULT NULL AFTER provider",
+        'course_url' => "ALTER TABLE training_courses ADD COLUMN course_url TEXT NULL DEFAULT NULL AFTER provider",
+        'course_note' => "ALTER TABLE training_courses ADD COLUMN course_note TEXT NULL DEFAULT NULL AFTER description",
         'required_files' => "ALTER TABLE training_courses ADD COLUMN required_files INT NOT NULL DEFAULT 1 AFTER hours",
         'required_file_names' => "ALTER TABLE training_courses ADD COLUMN required_file_names TEXT NULL DEFAULT NULL AFTER required_files",
         'is_active' => "ALTER TABLE training_courses ADD COLUMN is_active TINYINT(1) NOT NULL DEFAULT 1 AFTER is_required"
     ];
     foreach ($extraCourseCols as $colName => $alterSql) {
         $chk = $pdo2->query("SHOW COLUMNS FROM training_courses LIKE '{$colName}'");
-        if ($chk && !$chk->fetch(PDO::FETCH_ASSOC)) {
+        $cRow = $chk ? $chk->fetch(PDO::FETCH_ASSOC) : null;
+        if (!$cRow) {
             $pdo2->exec($alterSql);
+        } elseif ($colName === 'course_url' && stripos((string)($cRow['Type'] ?? ''), 'varchar') !== false) {
+            $pdo2->exec("ALTER TABLE training_courses MODIFY COLUMN course_url TEXT NULL");
         }
     }
 
@@ -297,8 +301,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             }
             $ins = $pdo2->prepare("
                 INSERT INTO training_courses
-                    (course_name, category, fiscal_year, course_type, provider, course_url, description, validity_months, hours, required_files, required_file_names, target_type, target_dept_ids, is_required, is_active, sort_order)
-                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                    (course_name, category, fiscal_year, course_type, provider, course_url, description, course_note, validity_months, hours, required_files, required_file_names, target_type, target_dept_ids, is_required, is_active, sort_order)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
             ");
             foreach ($srcRows as $r) {
                 $ins->execute([
@@ -309,6 +313,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     $r['provider'] ?? null,
                     $r['course_url'] ?? null,
                     $r['description'] ?? null,
+                    $r['course_note'] ?? null,
                     (int)($r['validity_months'] ?? 12),
                     (float)($r['hours'] ?? 0),
                     max(1, (int)($r['required_files'] ?? 1)),
@@ -334,6 +339,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $provider = trim((string)($jsonInput['provider'] ?? ''));
             $courseUrl = trim((string)($jsonInput['course_url'] ?? ''));
             $description = trim((string)($jsonInput['description'] ?? ''));
+            $courseNote = trim((string)($jsonInput['course_note'] ?? ''));
             $validityMonths = max(0, (int)($jsonInput['validity_months'] ?? 12));
             $hours = max(0, (float)($jsonInput['hours'] ?? 0));
             $requiredFiles = max(1, (int)($jsonInput['required_files'] ?? 1));
@@ -356,19 +362,19 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             if ($id > 0) {
                 $stmt = $pdo2->prepare("
                     UPDATE training_courses
-                    SET course_name = ?, category = ?, fiscal_year = ?, course_type = ?, provider = ?, course_url = ?, description = ?, validity_months = ?, hours = ?, required_files = ?, required_file_names = ?, target_type = ?, target_dept_ids = ?, is_required = ?, is_active = ?, sort_order = ?
+                    SET course_name = ?, category = ?, fiscal_year = ?, course_type = ?, provider = ?, course_url = ?, description = ?, course_note = ?, validity_months = ?, hours = ?, required_files = ?, required_file_names = ?, target_type = ?, target_dept_ids = ?, is_required = ?, is_active = ?, sort_order = ?
                     WHERE id = ?
                 ");
-                $stmt->execute([$courseName, $category, $fiscalYear, $courseType, $provider ?: null, $courseUrl ?: null, $description ?: null, $validityMonths, $hours, $requiredFiles, $requiredFileNamesJson ?: null, $targetType, $deptIdsJson, $isRequired, $isActive, $sortOrder, $id]);
+                $stmt->execute([$courseName, $category, $fiscalYear, $courseType, $provider ?: null, $courseUrl ?: null, $description ?: null, $courseNote ?: null, $validityMonths, $hours, $requiredFiles, $requiredFileNamesJson ?: null, $targetType, $deptIdsJson, $isRequired, $isActive, $sortOrder, $id]);
             } else {
                 if ($sortOrder <= 0) {
                     $sortOrder = (int)$pdo2->query("SELECT COALESCE(MAX(sort_order), 0) + 1 FROM training_courses")->fetchColumn();
                 }
                 $stmt = $pdo2->prepare("
-                    INSERT INTO training_courses (course_name, category, fiscal_year, course_type, provider, course_url, description, validity_months, hours, required_files, required_file_names, target_type, target_dept_ids, is_required, is_active, sort_order)
-                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                    INSERT INTO training_courses (course_name, category, fiscal_year, course_type, provider, course_url, description, course_note, validity_months, hours, required_files, required_file_names, target_type, target_dept_ids, is_required, is_active, sort_order)
+                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                 ");
-                $stmt->execute([$courseName, $category, $fiscalYear, $courseType, $provider ?: null, $courseUrl ?: null, $description ?: null, $validityMonths, $hours, $requiredFiles, $requiredFileNamesJson ?: null, $targetType, $deptIdsJson, $isRequired, $isActive, $sortOrder]);
+                $stmt->execute([$courseName, $category, $fiscalYear, $courseType, $provider ?: null, $courseUrl ?: null, $description ?: null, $courseNote ?: null, $validityMonths, $hours, $requiredFiles, $requiredFileNamesJson ?: null, $targetType, $deptIdsJson, $isRequired, $isActive, $sortOrder]);
                 $id = (int)$pdo2->lastInsertId();
             }
 

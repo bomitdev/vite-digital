@@ -219,8 +219,11 @@
                           </span>
                         </div>
 
-                        <div v-if="row.course.description" class="small text-muted mb-2">
+                        <div v-if="row.course.description" class="small text-muted mb-1">
                           {{ row.course.description }}
+                        </div>
+                        <div v-if="row.course.course_note" class="small text-secondary bg-light rounded-3 px-2 py-1 mb-2" style="white-space: pre-line">
+                          {{ row.course.course_note }}
                         </div>
 
                         <div class="small text-secondary d-flex flex-wrap gap-3 mb-2">
@@ -234,13 +237,14 @@
                             <i class="bi bi-calendar-x me-1 text-danger"></i>หมดอายุ: <strong>{{ formatThaiDate(row.cert.expire_date) }}</strong>
                           </span>
                           <a
-                            v-if="row.course.course_url"
-                            :href="row.course.course_url"
+                            v-for="(lnk, lIdx) in parseCourseLinks(row.course.course_url)"
+                            :key="'my-lnk-' + row.course.id + '-' + lIdx"
+                            :href="lnk.url"
                             target="_blank"
                             rel="noopener noreferrer"
                             class="text-decoration-none fw-semibold"
                           >
-                            <i class="bi bi-box-arrow-up-right me-1"></i>เข้าเรียน
+                            <i class="bi bi-box-arrow-up-right me-1"></i>{{ lnk.label || (parseCourseLinks(row.course.course_url).length > 1 ? `ลิงก์เข้าเรียน ${lIdx + 1}` : 'เข้าเรียน') }}
                           </a>
                         </div>
 
@@ -714,14 +718,18 @@
                     <span><i class="bi bi-people me-1"></i>{{ formatCourseTarget(c) }}</span>
                     <span v-if="c.description"><i class="bi bi-info-circle me-1"></i>{{ c.description }}</span>
                     <a
-                      v-if="c.course_url"
-                      :href="c.course_url"
+                      v-for="(lnk, lIdx) in parseCourseLinks(c.course_url)"
+                      :key="'t3-lnk-' + c.id + '-' + lIdx"
+                      :href="lnk.url"
                       target="_blank"
                       rel="noopener noreferrer"
                       class="text-decoration-none fw-semibold"
                     >
-                      <i class="bi bi-box-arrow-up-right me-1"></i>ลิงก์เข้าเรียน
+                      <i class="bi bi-box-arrow-up-right me-1"></i>{{ lnk.label || (parseCourseLinks(c.course_url).length > 1 ? `ลิงก์เข้าเรียน ${lIdx + 1}` : 'ลิงก์เข้าเรียน') }}
                     </a>
+                  </div>
+                  <div v-if="c.course_note" class="small text-secondary mt-1" style="white-space: pre-line">
+                    {{ c.course_note }}
                   </div>
                   <div v-if="parseCategories(c.category).length > 1" class="d-flex flex-wrap gap-1 mt-2">
                     <span
@@ -1293,13 +1301,50 @@
             </div>
 
             <div class="mb-3">
-              <label class="form-label small fw-bold">ลิงก์เข้าเรียน</label>
-              <input
-                type="url"
-                class="form-control"
-                v-model="courseForm.course_url"
-                placeholder="https://academy.moph.go.th/course/..."
-              />
+              <div class="d-flex justify-content-between align-items-center mb-1">
+                <label class="form-label small fw-bold mb-0">ลิงก์เข้าเรียน (เพิ่มได้หลายลิงก์)</label>
+                <button
+                  type="button"
+                  class="btn btn-sm btn-outline-primary rounded-pill px-2 py-0"
+                  @click="courseForm.course_links.push({ label: '', url: '' })"
+                >
+                  <i class="bi bi-plus-lg me-1"></i>เพิ่มลิงก์
+                </button>
+              </div>
+              <div class="d-flex flex-column gap-2">
+                <div
+                  v-for="(lnk, lIdx) in courseForm.course_links"
+                  :key="'cf-lnk-' + lIdx"
+                  class="row g-2 align-items-center"
+                >
+                  <div class="col-md-4">
+                    <input
+                      type="text"
+                      class="form-control form-control-sm"
+                      v-model="lnk.label"
+                      :placeholder="'ชื่อลิงก์ที่ ' + (lIdx + 1) + ' (เช่น Digital Skill)'"
+                    />
+                  </div>
+                  <div class="col">
+                    <input
+                      type="url"
+                      class="form-control form-control-sm"
+                      v-model="lnk.url"
+                      placeholder="https://academy.moph.go.th/course/..."
+                    />
+                  </div>
+                  <div class="col-auto" v-if="courseForm.course_links.length > 1">
+                    <button
+                      type="button"
+                      class="btn btn-sm btn-outline-danger rounded-2 px-2 py-1"
+                      @click="courseForm.course_links.splice(lIdx, 1)"
+                      title="ลบลิงก์นี้"
+                    >
+                      <i class="bi bi-x"></i>
+                    </button>
+                  </div>
+                </div>
+              </div>
             </div>
 
             <div class="mb-3">
@@ -1310,6 +1355,16 @@
                 v-model="courseForm.description"
                 placeholder="เช่น เลือกเรียน 1 หลักสูตร"
               />
+            </div>
+
+            <div class="mb-3">
+              <label class="form-label small fw-bold">คำอธิบายเพิ่มเติม</label>
+              <textarea
+                rows="3"
+                class="form-control"
+                v-model="courseForm.course_note"
+                placeholder="คำอธิบายรายละเอียดหลักสูตร วิธีเข้าเรียน หรือหมายเหตุเพิ่มเติม..."
+              ></textarea>
             </div>
 
             <div class="row g-3 mb-3">
@@ -1629,7 +1684,9 @@ export default {
         course_type: 'mandatory',
         provider: '',
         course_url: '',
+        course_links: [{ label: '', url: '' }],
         description: '',
+        course_note: '',
         validity_months: 12,
         hours: 0,
         required_files: 1,
@@ -2597,6 +2654,26 @@ export default {
       }
       this.newCategoryInput = '';
     },
+    parseCourseLinks(raw) {
+      const str = String(raw || '').trim();
+      if (!str) return [];
+      if (str.startsWith('[')) {
+        try {
+          const parsed = JSON.parse(str);
+          if (Array.isArray(parsed)) {
+            return parsed
+              .map((x) => ({
+                label: String(x?.label || '').trim(),
+                url: String(x?.url || '').trim()
+              }))
+              .filter((x) => x.url !== '');
+          }
+        } catch {
+          // fallback below
+        }
+      }
+      return [{ label: '', url: str }];
+    },
     parseRequiredFileNames(raw, count) {
       const n = Math.max(1, Number(count || 1));
       let arr = [];
@@ -2642,7 +2719,12 @@ export default {
           course_type: course.course_type || 'mandatory',
           provider: course.provider || '',
           course_url: course.course_url || '',
+          course_links: (() => {
+            const links = this.parseCourseLinks(course.course_url);
+            return links.length > 0 ? links : [{ label: '', url: '' }];
+          })(),
           description: course.description || '',
+          course_note: course.course_note || '',
           validity_months: Number(course.validity_months || 0),
           hours: Number(course.hours || 0),
           required_files: Math.max(1, Number(course.required_files || 1)),
@@ -2666,7 +2748,9 @@ export default {
           course_type: 'mandatory',
           provider: '',
           course_url: '',
+          course_links: [{ label: '', url: '' }],
           description: '',
+          course_note: '',
           validity_months: 12,
           hours: 0,
           required_files: 1,
@@ -2690,9 +2774,23 @@ export default {
         const categoryStr = (
           this.courseForm.categories.length > 0 ? this.courseForm.categories : ['ทั่วไป']
         ).join(', ');
+        const cleanedLinks = (this.courseForm.course_links || [])
+          .map((l) => ({
+            label: String(l?.label || '').trim(),
+            url: String(l?.url || '').trim()
+          }))
+          .filter((l) => l.url !== '');
+        const serializedCourseUrl =
+          cleanedLinks.length === 0
+            ? ''
+            : cleanedLinks.length === 1 && !cleanedLinks[0].label
+            ? cleanedLinks[0].url
+            : JSON.stringify(cleanedLinks);
+
         const payload = {
           action: 'save_course',
           ...this.courseForm,
+          course_url: serializedCourseUrl,
           category: categoryStr,
           is_required: this.courseForm.course_type === 'mandatory' ? 1 : 0
         };

@@ -3018,6 +3018,16 @@ th.is-weekend-col {
     color: #000 !important;
   }
 
+  .schedule-table thead th,
+  .schedule-table thead th * {
+    font-weight: 700 !important;
+  }
+
+  .schedule-table tbody td,
+  .schedule-table tbody td * {
+    font-weight: 400 !important;
+  }
+
   .sticky-col {
     position: static !important;
     min-width: 145px !important;
@@ -3056,7 +3066,7 @@ th.is-weekend-col {
   .duty-pill {
     background-color: transparent !important;
     color: #000 !important;
-    font-weight: 700 !important;
+    font-weight: 400 !important;
     font-size: 9pt !important;
     padding: 0 !important;
     min-width: auto !important;
