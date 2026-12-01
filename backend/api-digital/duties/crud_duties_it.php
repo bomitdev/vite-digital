@@ -7,6 +7,11 @@ header("Access-Control-Allow-Headers: Content-Type, Access-Control-Allow-Headers
 require __DIR__ . '/../../config.php';
 
 try {
+    $colChk = $pdo2->query("SHOW COLUMNS FROM employees_it LIKE 'is_active'");
+    if ($colChk && !$colChk->fetch(PDO::FETCH_ASSOC)) {
+        $pdo2->exec("ALTER TABLE employees_it ADD COLUMN is_active TINYINT(1) NOT NULL DEFAULT 1");
+    }
+
     $data = json_decode(file_get_contents("php://input"));
 
     $month = isset($_GET['month']) ? $_GET['month'] : date('n');
@@ -36,10 +41,58 @@ try {
 
         // 2. ดึงรายชื่อพนักงาน
         case 'getEmployees':
-            $sql = "SELECT id, name, phone, position, rate_holiday, rate_weekday, rate_holiday_special, rate_weekday_special, rate_parttime FROM employees_it ORDER BY name ASC";
+            $sql = "SELECT id, name, phone, position, rate_holiday, rate_weekday, rate_holiday_special, rate_weekday_special, rate_parttime FROM employees_it WHERE COALESCE(is_active, 1) = 1 ORDER BY name ASC";
             $stmt = $pdo2->prepare($sql);
             $stmt->execute();
             echo json_encode($stmt->fetchAll(PDO::FETCH_ASSOC));
+            break;
+
+        case 'addEmployee':
+            $name = trim((string)($data->name ?? ''));
+            if ($name === '') {
+                echo json_encode(['status' => 'error', 'message' => 'กรุณาระบุชื่อพนักงาน']);
+                break;
+            }
+            $chkStmt = $pdo2->prepare("SELECT id FROM employees_it WHERE name = ? LIMIT 1");
+            $chkStmt->execute([$name]);
+            $existId = $chkStmt->fetchColumn();
+            if ($existId) {
+                $upd = $pdo2->prepare("UPDATE employees_it SET phone = ?, position = ?, rate_holiday = ?, rate_weekday = ?, rate_holiday_special = ?, rate_weekday_special = ?, rate_parttime = ?, is_active = 1 WHERE id = ?");
+                $upd->execute([
+                    trim((string)($data->phone ?? '')),
+                    trim((string)($data->position ?? '')),
+                    (int)($data->rate_holiday ?? 0),
+                    (int)($data->rate_weekday ?? 0),
+                    (int)($data->rate_holiday_special ?? 0),
+                    (int)($data->rate_weekday_special ?? 0),
+                    (int)($data->rate_parttime ?? 0),
+                    $existId
+                ]);
+                echo json_encode(['status' => 'success', 'id' => (int)$existId, 'message' => 'Add employee successful']);
+            } else {
+                $ins = $pdo2->prepare("INSERT INTO employees_it (name, phone, position, rate_holiday, rate_weekday, rate_holiday_special, rate_weekday_special, rate_parttime, is_active) VALUES (?, ?, ?, ?, ?, ?, ?, ?, 1)");
+                $ins->execute([
+                    $name,
+                    trim((string)($data->phone ?? '')),
+                    trim((string)($data->position ?? '')),
+                    (int)($data->rate_holiday ?? 0),
+                    (int)($data->rate_weekday ?? 0),
+                    (int)($data->rate_holiday_special ?? 0),
+                    (int)($data->rate_weekday_special ?? 0),
+                    (int)($data->rate_parttime ?? 0)
+                ]);
+                echo json_encode(['status' => 'success', 'id' => (int)$pdo2->lastInsertId(), 'message' => 'Add employee successful']);
+            }
+            break;
+
+        case 'deleteEmployee':
+            if (isset($data->id)) {
+                $stmt = $pdo2->prepare("UPDATE employees_it SET is_active = 0 WHERE id = :id");
+                $result = $stmt->execute([':id' => $data->id]);
+                echo json_encode(['status' => $result ? 'success' : 'error', 'message' => $result ? 'Delete employee successful' : 'Delete employee failed']);
+            } else {
+                echo json_encode(['status' => 'error', 'message' => 'Incomplete employee data']);
+            }
             break;
 
         // 2.5 อัพเดทข้อมูลพนักงาน (ตำแหน่ง, เรทค่าตอบแทน)

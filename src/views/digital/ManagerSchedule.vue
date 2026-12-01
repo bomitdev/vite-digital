@@ -482,7 +482,79 @@
             ></button>
           </div>
           <div class="modal-body p-0">
-            <div class="table-responsive" style="max-height: 520px">
+            <!-- ฟอร์มเพิ่มพนักงานใหม่ -->
+            <div class="p-3 bg-light border-bottom">
+              <div class="small fw-bold text-secondary mb-2">
+                <i class="bi bi-person-plus-fill text-primary me-1"></i>เพิ่มพนักงานขึ้นเวรใหม่ ({{ currentTabName }})
+              </div>
+              <div class="row g-2 align-items-center">
+                <div class="col-md-3">
+                  <input
+                    type="text"
+                    class="form-control form-control-sm"
+                    v-model="newEmpForm.name"
+                    placeholder="ชื่อ - สกุล *"
+                  />
+                </div>
+                <div class="col-md-2">
+                  <input
+                    type="text"
+                    class="form-control form-control-sm"
+                    v-model="newEmpForm.position"
+                    placeholder="ตำแหน่ง"
+                  />
+                </div>
+                <div class="col-6 col-md-1">
+                  <input
+                    type="number"
+                    class="form-control form-control-sm text-center"
+                    v-model.number="newEmpForm.rate_holiday"
+                    placeholder="วันหยุด"
+                    title="เรทวันหยุด"
+                  />
+                </div>
+                <div class="col-6 col-md-1">
+                  <input
+                    type="number"
+                    class="form-control form-control-sm text-center"
+                    v-model.number="newEmpForm.rate_weekday"
+                    placeholder="ทำการ"
+                    title="เรททำการ"
+                  />
+                </div>
+                <div class="col-6 col-md-2">
+                  <input
+                    type="number"
+                    class="form-control form-control-sm text-center"
+                    v-model.number="newEmpForm.rate_holiday_special"
+                    placeholder="หยุด(พิเศษ)"
+                    title="เรทวันหยุด(พิเศษ)"
+                  />
+                </div>
+                <div class="col-6 col-md-1">
+                  <input
+                    type="number"
+                    class="form-control form-control-sm text-center"
+                    v-model.number="newEmpForm.rate_weekday_special"
+                    placeholder="2 เท่า"
+                    title="เรทวันหยุด 2 เท่า"
+                  />
+                </div>
+                <div class="col-md-2">
+                  <button
+                    type="button"
+                    class="btn btn-sm btn-primary w-100 fw-semibold"
+                    :disabled="addingEmp || !newEmpForm.name.trim()"
+                    @click="addEmployee"
+                  >
+                    <span v-if="addingEmp" class="spinner-border spinner-border-sm me-1"></span>
+                    <i v-else class="bi bi-plus-lg me-1"></i>เพิ่มพนักงาน
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            <div class="table-responsive" style="max-height: 460px">
               <table class="table table-hover table-bordered mb-0 align-middle">
                 <thead class="table-light position-sticky top-0 shadow-sm" style="z-index: 1">
                   <tr>
@@ -534,16 +606,25 @@
                         v-model="emp.rate_weekday_special"
                       />
                     </td>
-                    <td class="text-center">
+                    <td class="text-center text-nowrap">
                       <button
                         type="button"
-                        class="btn btn-sm btn-success text-nowrap"
+                        class="btn btn-sm btn-success text-nowrap me-1"
                         :disabled="savingEmpId === emp.id"
                         @click="saveEmployee(emp)"
                       >
                         <span v-if="savingEmpId === emp.id" class="spinner-border spinner-border-sm me-1"></span>
                         <i v-else class="bi bi-floppy me-1"></i>
                         บันทึก
+                      </button>
+                      <button
+                        type="button"
+                        class="btn btn-sm btn-outline-danger"
+                        :disabled="savingEmpId === emp.id"
+                        @click="deleteEmployee(emp)"
+                        title="ลบพนักงานออกจากการขึ้นเวร"
+                      >
+                        <i class="bi bi-trash"></i>
                       </button>
                     </td>
                   </tr>
@@ -1511,6 +1592,15 @@ export default {
       savingCellKey: '',
       showEmployeesModal: false,
       savingEmpId: null,
+      addingEmp: false,
+      newEmpForm: {
+        name: '',
+        position: '',
+        rate_holiday: 690,
+        rate_weekday: 345,
+        rate_holiday_special: 650,
+        rate_weekday_special: 325
+      },
       copyingToIt: false,
       lockStateTick: 0,
       selectedMonth: new Date().getMonth() + 1,
@@ -2006,6 +2096,62 @@ export default {
         }
       } catch (e) {
         console.error('saveEmployee error:', e);
+        Swal.fire('เกิดข้อผิดพลาด', 'ไม่สามารถเชื่อมต่อเซิร์ฟเวอร์ได้', 'error');
+      } finally {
+        this.savingEmpId = null;
+      }
+    },
+
+    async addEmployee() {
+      const name = (this.newEmpForm.name || '').trim();
+      if (!name) return;
+      const cfg = this.getTabConfig();
+      this.addingEmp = true;
+      try {
+        const res = await axios.post(`${cfg.crudUrl}?action=addEmployee`, {
+          ...this.newEmpForm,
+          name
+        });
+        if (res.data?.status === 'success') {
+          this.newEmpForm.name = '';
+          this.newEmpForm.position = '';
+          await Promise.all([this.openEmployeesModal(), this.fetchSchedule()]);
+          Swal.fire({ icon: 'success', title: 'เพิ่มพนักงานเรียบร้อย', timer: 1200, showConfirmButton: false });
+        } else {
+          Swal.fire('เกิดข้อผิดพลาด', res.data?.message || 'ไม่สามารถเพิ่มพนักงานได้', 'error');
+        }
+      } catch (e) {
+        console.error('addEmployee error:', e);
+        Swal.fire('เกิดข้อผิดพลาด', 'ไม่สามารถเชื่อมต่อเซิร์ฟเวอร์ได้', 'error');
+      } finally {
+        this.addingEmp = false;
+      }
+    },
+
+    async deleteEmployee(emp) {
+      const conf = await Swal.fire({
+        title: `ลบ "${emp.name}" ออกจากการขึ้นเวร?`,
+        text: 'ประวัติการขึ้นเวรในเดือนที่ผ่านมาจะยังคงอยู่ครบถ้วน',
+        icon: 'warning',
+        showCancelButton: true,
+        confirmButtonColor: '#d33',
+        confirmButtonText: 'ลบออก',
+        cancelButtonText: 'ยกเลิก'
+      });
+      if (!conf.isConfirmed) return;
+
+      const cfg = this.getTabConfig();
+      this.savingEmpId = emp.id;
+      try {
+        const res = await axios.post(`${cfg.crudUrl}?action=deleteEmployee`, { id: emp.id });
+        if (res.data?.status === 'success') {
+          await Promise.all([this.openEmployeesModal(), this.fetchSchedule()]);
+          Swal.fire({ icon: 'success', title: 'ลบพนักงานออกเรียบร้อย', timer: 1200, showConfirmButton: false });
+        } else {
+          Swal.fire('เกิดข้อผิดพลาด', res.data?.message || 'ไม่สามารถลบพนักงานได้', 'error');
+        }
+      } catch (e) {
+        console.error('deleteEmployee error:', e);
         Swal.fire('เกิดข้อผิดพลาด', 'ไม่สามารถเชื่อมต่อเซิร์ฟเวอร์ได้', 'error');
       } finally {
         this.savingEmpId = null;
