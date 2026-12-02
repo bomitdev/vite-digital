@@ -133,7 +133,7 @@
               <span class="legend-dot bg-today"></span> วันนี้
             </span>
             <span class="d-inline-flex align-items-center gap-1">
-              <span class="legend-dot bg-weekend"></span> เสาร์–อาทิตย์
+              <span class="legend-dot bg-weekend"></span> เสาร์–อาทิตย์ / วันหยุด
             </span>
             <span class="d-inline-flex align-items-center gap-1">
               <span class="badge bg-purple-subtle text-purple rounded-pill px-2">IT</span> มีเวร
@@ -163,8 +163,9 @@
                     class="day-header text-center"
                     :class="{
                       'is-today-col': isToday(day),
-                      'is-weekend-col': isWeekend(day) && !isToday(day)
+                      'is-weekend-col': isHolidayOrWeekend(day) && !isToday(day)
                     }"
+                    :title="getHolidayName(day)"
                   >
                     <div class="day-num">{{ day }}</div>
                     <div class="day-name">{{ getThaiWeekdayShort(day) }}</div>
@@ -190,8 +191,9 @@
                     class="text-center day-cell"
                     :class="{
                       'is-today-col': isToday(day),
-                      'is-weekend-col': isWeekend(day) && !isToday(day)
+                      'is-weekend-col': isHolidayOrWeekend(day) && !isToday(day)
                     }"
+                    :title="getHolidayName(day)"
                   >
                     <span
                       v-if="person.duties[day]"
@@ -242,6 +244,7 @@ export default {
       schedule: [],
       contacts: [],
       todaySchedule: [],
+      monthHolidays: {},
       loading: false,
       copiedPhone: ''
     };
@@ -272,10 +275,17 @@ export default {
     async fetchSchedule() {
       this.loading = true;
       try {
-        const response = await fetch(
-          `/api-digital/duties/get-schedule.php?year=${this.selectedYear}&month=${this.selectedMonth}`
-        );
+        const [response, holidayRes] = await Promise.all([
+          fetch(`/api-digital/duties/get-schedule.php?year=${this.selectedYear}&month=${this.selectedMonth}`),
+          fetch(`/api-digital/duties/get_holidays.php?year=${this.selectedYear}&month=${this.selectedMonth}`).catch(() => null)
+        ]);
         const data = await response.json();
+        if (holidayRes && holidayRes.ok) {
+          const hData = await holidayRes.json().catch(() => null);
+          this.monthHolidays = hData && hData.status === 'success' && hData.data ? hData.data : {};
+        } else {
+          this.monthHolidays = {};
+        }
 
         if (data && data.data) {
           this.schedule = data.data.map((person) => ({
@@ -347,6 +357,15 @@ export default {
     isWeekend(day) {
       const wd = new Date(this.selectedYear, this.selectedMonth - 1, day).getDay();
       return wd === 0 || wd === 6;
+    },
+    isHoliday(day) {
+      return Boolean(this.monthHolidays && this.monthHolidays[String(day)]);
+    },
+    isHolidayOrWeekend(day) {
+      return this.isWeekend(day) || this.isHoliday(day);
+    },
+    getHolidayName(day) {
+      return (this.monthHolidays && this.monthHolidays[String(day)]) || '';
     },
     getThaiWeekdayShort(day) {
       const wd = new Date(this.selectedYear, this.selectedMonth - 1, day).getDay();
