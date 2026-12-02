@@ -1626,7 +1626,7 @@
                 <div class="row g-3 align-items-end">
                   <div class="col-md-4">
                     <label class="form-label small fw-bold mb-1">เกณฑ์การนับเวรเบิก OT</label>
-                    <select class="form-select form-select-sm" v-model="otForm.countMode">
+                    <select class="form-select form-select-sm" v-model="otForm.countMode" @change="onOtCountModeChange">
                       <option value="holidays">เฉพาะวันหยุด (เสาร์-อาทิตย์ / นักขัตฤกษ์)</option>
                       <option value="all">รวมทุกเวรในตาราง (วันธรรมดา + วันหยุด)</option>
                     </select>
@@ -2829,14 +2829,25 @@ export default {
         nextRates[m.id] = savedMap[m.id] !== undefined ? Number(savedMap[m.id]) : savedDefault;
       }
       this.otRatesByMember = nextRates;
+      const savedMode = localStorage.getItem(`dept_ot_count_mode_${g.id}`);
+      const hasCustomNonOtShift = (g.shift_types || []).some(
+        (st) => st.is_ot === false && String(st.code || '').trim() !== 'X'
+      );
+      const defaultMode = savedMode || (hasCustomNonOtShift ? 'all' : 'holidays');
       this.otForm = {
-        countMode: 'holidays',
+        countMode: defaultMode,
         defaultRate: savedDefault,
         isDouble: false,
         leaderName: g.leader_name || '',
         leaderPos: g.leader_position || ''
       };
       this.showOtReportModal = true;
+    },
+    onOtCountModeChange() {
+      const g = this.selectedGroup;
+      if (g) {
+        localStorage.setItem(`dept_ot_count_mode_${g.id}`, this.otForm.countMode);
+      }
     },
     applyDefaultOtRate() {
       const g = this.selectedGroup;
