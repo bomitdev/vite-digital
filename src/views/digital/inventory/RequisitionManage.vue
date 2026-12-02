@@ -116,7 +116,7 @@
       <div class="card-body p-3">
         <div class="row g-2 align-items-center">
           <!-- Status Pill Tabs -->
-          <div class="col-lg-6">
+          <div class="col-lg-5">
             <div class="btn-group p-1 bg-light rounded-pill w-100" role="group">
               <button 
                 type="button" 
@@ -153,8 +153,33 @@
             </div>
           </div>
 
+          <!-- Month / Year Filter -->
+          <div class="col-lg-3 d-flex gap-2">
+            <select
+              class="form-select form-select-sm rounded-pill fw-semibold"
+              v-model.number="filterMonth"
+              @change="fetchRequisitions"
+            >
+              <option :value="0">ทุกเดือน</option>
+              <option v-for="(mName, mIdx) in thaiMonths" :key="'fm-' + mIdx" :value="mIdx + 1">
+                {{ mName }}
+              </option>
+            </select>
+            <select
+              class="form-select form-select-sm rounded-pill fw-semibold"
+              v-model.number="filterYear"
+              @change="fetchRequisitions"
+              style="max-width: 115px"
+            >
+              <option :value="0">ทุกปี</option>
+              <option v-for="yr in filterYearOptions" :key="'fy-' + yr" :value="yr">
+                {{ yr + 543 }}
+              </option>
+            </select>
+          </div>
+
           <!-- Search Input -->
-          <div class="col-lg-6">
+          <div class="col-lg-4">
             <div class="input-group">
               <span class="input-group-text bg-white border-end-0 rounded-start-pill text-muted">
                 <i class="bi bi-search"></i>
@@ -162,11 +187,26 @@
               <input 
                 type="text" 
                 class="form-control border-start-0 rounded-end-pill" 
-                placeholder="ค้นหาเลขที่คำขอ, ชื่อผู้ขอเบิก, หน่วยงาน, หรือวัตถุประสงค์..."
+                placeholder="ค้นหาเลขที่คำขอ, ชื่อผู้ขอเบิก, หน่วยงาน..."
                 v-model="searchQuery"
                 @input="debounceSearch"
               />
             </div>
+          </div>
+        </div>
+
+        <!-- Monthly Total Amount Summary Strip -->
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mt-3 pt-2 border-top">
+          <div class="small text-muted fw-semibold">
+            <i class="bi bi-calendar-range me-1 text-primary"></i>
+            ช่วงเวลาที่เลือก:
+            <span class="text-dark">{{ selectedPeriodLabel }}</span>
+          </div>
+          <div class="d-flex flex-wrap align-items-center gap-2">
+            <span class="badge bg-success-subtle text-success border border-success-subtle rounded-pill px-3 py-2 fs-6">
+              <i class="bi bi-cash-stack me-1"></i>
+              ยอดเบิกจ่ายรวม: {{ formatCurrency(totalDisplayedAmount) }} บาท
+            </span>
           </div>
         </div>
       </div>
@@ -214,8 +254,17 @@
                   <div class="fw-bold text-primary font-monospace">{{ req.req_no }}</div>
                   <small class="badge bg-light text-dark border" v-if="!warehouseId">{{ req.warehouse_name }}</small>
                 </td>
-                <td class="small text-muted">
-                  {{ formatDate(req.request_date) }}
+                <td class="small text-muted text-nowrap">
+                  <span>{{ formatDate(req.request_date) }}</span>
+                  <button
+                    v-if="canApproveRequisition(req) || isInventoryAdmin || isSystemAdmin"
+                    type="button"
+                    class="btn btn-link btn-sm p-0 ms-1 text-primary align-baseline"
+                    title="แก้ไขวันที่ขอเบิก"
+                    @click="editRequisitionDate(req)"
+                  >
+                    <i class="bi bi-pencil-square"></i>
+                  </button>
                 </td>
                 <td>
                   <div class="fw-bold text-dark">{{ req.department_name || '-' }}</div>
@@ -826,6 +875,12 @@ export default {
       loading: false,
       searchQuery: '',
       currentStatus: 'PENDING',
+      filterMonth: 0,
+      filterYear: 0,
+      thaiMonths: [
+        'มกราคม', 'กุมภาพันธ์', 'มีนาคม', 'เมษายน', 'พฤษภาคม', 'มิถุนายน',
+        'กรกฎาคม', 'สิงหาคม', 'กันยายน', 'ตุลาคม', 'พฤศจิกายน', 'ธันวาคม'
+      ],
       searchTimeout: null,
 
       stats: {
@@ -897,6 +952,18 @@ export default {
         totalQty += (Number(item.suggested_qty) || 0);
       }
       return totalQty <= 0;
+    },
+    filterYearOptions() {
+      const cur = new Date().getFullYear();
+      return [cur - 2, cur - 1, cur, cur + 1];
+    },
+    selectedPeriodLabel() {
+      const m = this.filterMonth > 0 ? this.thaiMonths[this.filterMonth - 1] : 'ทุกเดือน';
+      const y = this.filterYear > 0 ? `พ.ศ. ${this.filterYear + 543}` : 'ทุกปี';
+      return `${m} ${y}`;
+    },
+    totalDisplayedAmount() {
+      return (this.requisitions || []).reduce((sum, r) => sum + (Number(r.total_amount) || 0), 0);
     }
   },
   watch: {
@@ -985,15 +1052,50 @@ export default {
       return n1 !== '' && n1 === n2;
     },
     canEditRequisition(req) {
-      if (!req || req.status !== 'PENDING') return false;
-      return this.canApproveRequisition(req) || this.isOwnRequisition(req);
+      if (!req) return false;
+      if (req.status === 'PENDING') {
+        return this.canApproveRequisition(req) || this.isOwnRequisition(req);
+      }
+      if (req.status === 'APPROVED') {
+        return this.canApproveRequisition(req);
+      }
+      return false;
     },
     canCancelRequisition(req) {
       if (!req || req.status === 'APPROVED') return false;
       if (this.canApproveRequisition(req)) return true;
       return req.status === 'PENDING' && this.isOwnRequisition(req);
     },
-    editRequisition(req) {
+    async editRequisition(req) {
+      if (req.status === 'APPROVED') {
+        const cf = await Swal.fire({
+          title: `แก้ไขใบเบิก ${req.req_no}?`,
+          text: 'ใบเบิกนี้อนุมัติจ่ายแล้ว หากต้องการแก้ไข ระบบจะคืนยอดพัสดุกลับเข้าสต๊อกชั่วคราว แล้วพาไปหน้าแก้ไขใบเบิก (แก้เสร็จแล้วกดอนุมัติจ่ายใหม่ได้)',
+          icon: 'warning',
+          showCancelButton: true,
+          confirmButtonColor: '#f59e0b',
+          confirmButtonText: 'ดำเนินการแก้ไขใบเบิก',
+          cancelButtonText: 'ยกเลิก'
+        });
+        if (!cf.isConfirmed) return;
+
+        try {
+          const res = await axios.post('/api-digital/inventory/requisition_cancel_approved.php', {
+            requisition_id: req.id,
+            cancel_reason: 'แก้ไขใบขอเบิก',
+            actor_name: this.approverName || this.userProfile?.fullname || '',
+            reopen_pending: true
+          });
+          if (res.data?.status !== 'success') {
+            Swal.fire('ไม่สามารถแก้ไขได้', res.data?.message || 'เกิดข้อผิดพลาด', 'error');
+            return;
+          }
+        } catch (err) {
+          Swal.fire('ข้อผิดพลาด', err?.response?.data?.message || 'ไม่สามารถดำเนินการได้', 'error');
+          return;
+        }
+      }
+
       this.$router.push({
         path: '/inventory-requisition-form',
         query: {
@@ -1011,6 +1113,8 @@ export default {
         if (wh) params.append('warehouse_id', wh);
         if (this.currentStatus) params.append('status', this.currentStatus);
         if (this.searchQuery) params.append('search', this.searchQuery);
+        if (this.filterMonth > 0) params.append('month', String(this.filterMonth));
+        if (this.filterYear > 0) params.append('year', String(this.filterYear));
 
         const res = await axios.get(`/api-digital/inventory/requisition_list.php?${params.toString()}`);
         if (res.data.status === 'success') {
@@ -1029,6 +1133,44 @@ export default {
     setStatusFilter(st) {
       this.currentStatus = st;
       this.fetchRequisitions();
+    },
+    async editRequisitionDate(req) {
+      const currentVal = req.request_date
+        ? moment(req.request_date).format('YYYY-MM-DDTHH:mm')
+        : moment().format('YYYY-MM-DDTHH:mm');
+
+      const { value: newDate } = await Swal.fire({
+        title: `แก้ไขวันที่ขอเบิก (${req.req_no})`,
+        html: `<input id="swal-req-date" type="datetime-local" class="form-control mt-2" value="${currentVal}" />`,
+        showCancelButton: true,
+        confirmButtonText: 'บันทึกวันที่',
+        cancelButtonText: 'ยกเลิก',
+        preConfirm: () => {
+          const el = document.getElementById('swal-req-date');
+          if (!el || !el.value) {
+            Swal.showValidationMessage('กรุณาเลือกวันที่และเวลา');
+            return false;
+          }
+          return el.value;
+        }
+      });
+
+      if (!newDate) return;
+
+      try {
+        const res = await axios.post('/api-digital/inventory/requisition_update_date.php', {
+          id: req.id,
+          request_date: newDate
+        });
+        if (res.data?.status === 'success') {
+          await this.fetchRequisitions();
+          Swal.fire({ icon: 'success', title: 'แก้ไขวันที่เรียบร้อยแล้ว', timer: 1300, showConfirmButton: false });
+        } else {
+          Swal.fire('ไม่สำเร็จ', res.data?.message || 'ไม่สามารถแก้ไขวันที่ได้', 'error');
+        }
+      } catch (err) {
+        Swal.fire('ไม่สำเร็จ', err.response?.data?.message || 'เกิดข้อผิดพลาดในการเชื่อมต่อ', 'error');
+      }
     },
     debounceSearch() {
       clearTimeout(this.searchTimeout);

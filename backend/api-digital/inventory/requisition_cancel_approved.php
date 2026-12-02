@@ -19,6 +19,7 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
 $input = json_decode(file_get_contents('php://input'), true);
 $requisition_id = (int)($input['requisition_id'] ?? ($input['id'] ?? 0));
 $cancel_reason = trim((string)($input['cancel_reason'] ?? ($input['reason'] ?? '')));
+$reopen_pending = !empty($input['reopen_pending']);
 
 if ($requisition_id <= 0) {
     echo json_encode(['status' => 'error', 'message' => 'ไม่พบรหัสใบขอเบิก']);
@@ -127,19 +128,20 @@ try {
     $cancelTag = "ยกเลิกการจ่ายโดย {$actorName}" . ($cancel_reason !== '' ? ": {$cancel_reason}" : '');
     $newAdminNote = $newAdminNote !== '' ? ($newAdminNote . " | " . $cancelTag) : $cancelTag;
 
+    $targetStatus = $reopen_pending ? 'PENDING' : 'CANCELLED';
     $stmtUpdReq = $pdo2->prepare("
         UPDATE inv_requisitions
-        SET status = 'CANCELLED', admin_note = ?
+        SET status = ?, issue_id = NULL, admin_note = ?
         WHERE id = ?
     ");
-    $stmtUpdReq->execute([$newAdminNote, $requisition_id]);
+    $stmtUpdReq->execute([$targetStatus, $newAdminNote, $requisition_id]);
 
     $stmtUpdItems = $pdo2->prepare("
         UPDATE inv_requisition_items
-        SET status = 'CANCELLED', qty_approved = 0
+        SET status = ?, qty_approved = 0
         WHERE requisition_id = ?
     ");
-    $stmtUpdItems->execute([$requisition_id]);
+    $stmtUpdItems->execute([$targetStatus, $requisition_id]);
 
     $pdo2->commit();
 

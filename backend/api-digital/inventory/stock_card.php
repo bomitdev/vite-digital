@@ -52,6 +52,10 @@ try {
     $stmtTx = $pdo2->prepare("
         SELECT 
             t.*,
+            SUM(t.qty_in - t.qty_out) OVER (
+                PARTITION BY t.item_id, t.warehouse_id
+                ORDER BY t.transaction_date ASC, t.id ASC
+            ) AS balance_qty,
             l.lot_number,
             l.expiry_date,
             COALESCE(NULLIF(t.unit_cost, 0), NULLIF(l.unit_cost, 0), NULLIF(i.ave_rate, 0), NULLIF(i.standard_price, 0), NULLIF(i.last_purchase_price, 0), 0) AS effective_unit_cost,

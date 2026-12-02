@@ -192,7 +192,7 @@ try {
         $lotStmt->execute([$warehouse_id, $item_id]);
         $lots = $lotStmt->fetchAll(PDO::FETCH_ASSOC);
 
-        // 4. Transactions in period
+        // 4. Transactions in period (exclude cancelled issues and their CANCEL_ISSUE reversals)
         $txStmt = $pdo2->prepare("
             SELECT t.*, 
                    COALESCE(iss.department_name, '') as resolved_dept,
@@ -203,6 +203,8 @@ try {
             LEFT JOIN inv_vendors v ON r.vendor_id = v.id
             WHERE t.warehouse_id = ? AND t.item_id = ?
               AND t.transaction_date BETWEEN ? AND ?
+              AND t.document_type <> 'CANCEL_ISSUE'
+              AND NOT (t.document_type = 'ISSUE' AND COALESCE(iss.status, '') = 'CANCELLED')
             ORDER BY t.transaction_date ASC
         ");
         $txStmt->execute([$warehouse_id, $item_id, $start_date, $end_date_str]);
@@ -210,11 +212,14 @@ try {
 
         // 5. Prior transactions before start_date grouped by lot_id (for exact ยอดยกมา)
         $priorStmt = $pdo2->prepare("
-            SELECT COALESCE(lot_id, 0) as lot_id,
-                COALESCE(SUM(qty_in - qty_out), 0) as prior_net
-            FROM inv_stock_transactions
-            WHERE warehouse_id = ? AND item_id = ? AND transaction_date < ?
-            GROUP BY COALESCE(lot_id, 0)
+            SELECT COALESCE(t.lot_id, 0) as lot_id,
+                COALESCE(SUM(t.qty_in - t.qty_out), 0) as prior_net
+            FROM inv_stock_transactions t
+            LEFT JOIN inv_issues iss ON t.document_type = 'ISSUE' AND t.document_id = iss.id
+            WHERE t.warehouse_id = ? AND t.item_id = ? AND t.transaction_date < ?
+              AND t.document_type <> 'CANCEL_ISSUE'
+              AND NOT (t.document_type = 'ISSUE' AND COALESCE(iss.status, '') = 'CANCELLED')
+            GROUP BY COALESCE(t.lot_id, 0)
         ");
         $priorStmt->execute([$warehouse_id, $item_id, $start_date]);
         $priorByLot = [];
@@ -229,12 +234,15 @@ try {
 
         // 6. Future transactions after end_date grouped by lot_id (only for legacy fallback without transactions)
         $futStmt = $pdo2->prepare("
-            SELECT COALESCE(lot_id, 0) as lot_id,
-                COALESCE(SUM(CASE WHEN transaction_type = 'IN' THEN qty_in ELSE 0 END), 0) as future_in,
-                COALESCE(SUM(CASE WHEN transaction_type = 'OUT' THEN qty_out ELSE 0 END), 0) as future_out
-            FROM inv_stock_transactions
-            WHERE warehouse_id = ? AND item_id = ? AND transaction_date > ?
-            GROUP BY COALESCE(lot_id, 0)
+            SELECT COALESCE(t.lot_id, 0) as lot_id,
+                COALESCE(SUM(CASE WHEN t.transaction_type = 'IN' THEN t.qty_in ELSE 0 END), 0) as future_in,
+                COALESCE(SUM(CASE WHEN t.transaction_type = 'OUT' THEN t.qty_out ELSE 0 END), 0) as future_out
+            FROM inv_stock_transactions t
+            LEFT JOIN inv_issues iss ON t.document_type = 'ISSUE' AND t.document_id = iss.id
+            WHERE t.warehouse_id = ? AND t.item_id = ? AND t.transaction_date > ?
+              AND t.document_type <> 'CANCEL_ISSUE'
+              AND NOT (t.document_type = 'ISSUE' AND COALESCE(iss.status, '') = 'CANCELLED')
+            GROUP BY COALESCE(t.lot_id, 0)
         ");
         $futStmt->execute([$warehouse_id, $item_id, $end_date_str]);
         $futureByLot = [];

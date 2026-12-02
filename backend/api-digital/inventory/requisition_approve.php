@@ -147,7 +147,8 @@ try {
     }
 
     // 3. Create Stock Issue Document (inv_issues)
-    $issue_no = 'IS-' . date('ymd') . '-' . rand(1000, 9999);
+    $effectiveDateTime = !empty($req['request_date']) ? $req['request_date'] : date('Y-m-d H:i:s');
+    $issue_no = 'IS-' . date('ymd', strtotime($effectiveDateTime)) . '-' . rand(1000, 9999);
     $total_amount = 0;
     foreach ($items_to_issue as $ii) {
         $total_amount += ($ii['qty'] * $ii['unit_cost']);
@@ -156,11 +157,12 @@ try {
     $stmtIssue = $pdo2->prepare("
         INSERT INTO inv_issues 
         (issue_no, issue_date, warehouse_id, department_id, department_name, total_amount, requester_name, issuer_name, remark, status) 
-        VALUES (?, NOW(), ?, ?, ?, ?, ?, ?, ?, 'COMPLETED')
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'COMPLETED')
     ");
     $issueRemark = "อนุมัติจ่ายตามใบขอเบิกเลขที่: " . $req['req_no'] . ($admin_note ? " ($admin_note)" : "");
     $stmtIssue->execute([
         $issue_no,
+        $effectiveDateTime,
         $warehouse_id,
         $req['department_id'],
         $req['department_name'],
@@ -181,7 +183,7 @@ try {
     $stmtTx = $pdo2->prepare("
         INSERT INTO inv_stock_transactions 
         (warehouse_id, item_id, lot_id, document_type, document_id, transaction_type, qty_out, unit_cost, balance_qty, transaction_date, user_name, remark)
-        VALUES (?, ?, ?, 'ISSUE', ?, 'OUT', ?, ?, (SELECT balance_qty FROM inv_stock_balances WHERE warehouse_id = ? AND item_id = ?), NOW(), ?, ?)
+        VALUES (?, ?, ?, 'ISSUE', ?, 'OUT', ?, ?, (SELECT balance_qty FROM inv_stock_balances WHERE warehouse_id = ? AND item_id = ?), ?, ?, ?)
     ");
 
     $stmtUpdateReqItem = $pdo2->prepare("
@@ -207,7 +209,7 @@ try {
         // Stock transaction record
         $stmtTx->execute([
             $warehouse_id, $it['item_id'], $it['lot_id'], $issue_id, $it['qty'], $it['unit_cost'],
-            $warehouse_id, $it['item_id'], $approver_name, "อนุมัติจ่ายคำขอ " . $req['req_no']
+            $warehouse_id, $it['item_id'], $effectiveDateTime, $approver_name, "อนุมัติจ่ายคำขอ " . $req['req_no']
         ]);
     }
 

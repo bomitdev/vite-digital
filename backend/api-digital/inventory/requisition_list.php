@@ -13,16 +13,29 @@ try {
     $warehouse_id = isset($_GET['warehouse_id']) && $_GET['warehouse_id'] !== '' ? (int)$_GET['warehouse_id'] : 0;
     $status = trim($_GET['status'] ?? 'all');
     $search = trim($_GET['search'] ?? '');
-    $limit = isset($_GET['limit']) ? (int)$_GET['limit'] : 100;
+    $month = isset($_GET['month']) && $_GET['month'] !== '' ? (int)$_GET['month'] : 0;
+    $year = isset($_GET['year']) && $_GET['year'] !== '' ? (int)$_GET['year'] : 0;
+    $limit = isset($_GET['limit']) ? (int)$_GET['limit'] : 200;
     $offset = isset($_GET['offset']) ? (int)$_GET['offset'] : 0;
 
-    $where = ["1=1"];
-    $params = [];
+    $baseWhere = ["1=1"];
+    $baseParams = [];
 
     if ($warehouse_id > 0) {
-        $where[] = "r.warehouse_id = ?";
-        $params[] = $warehouse_id;
+        $baseWhere[] = "r.warehouse_id = ?";
+        $baseParams[] = $warehouse_id;
     }
+    if ($month > 0 && $month <= 12) {
+        $baseWhere[] = "MONTH(COALESCE(r.request_date, r.created_at)) = ?";
+        $baseParams[] = $month;
+    }
+    if ($year > 2000) {
+        $baseWhere[] = "YEAR(COALESCE(r.request_date, r.created_at)) = ?";
+        $baseParams[] = $year;
+    }
+
+    $where = $baseWhere;
+    $params = $baseParams;
 
     if (!empty($status) && $status !== 'all') {
         $where[] = "r.status = ?";
@@ -41,6 +54,7 @@ try {
     $whereClause = implode(" AND ", $where);
 
     // Count totals by status for badge counters
+    $baseWhereClause = implode(" AND ", $baseWhere);
     $statsSql = "
         SELECT 
             COUNT(*) as total_count,
@@ -48,9 +62,10 @@ try {
             SUM(CASE WHEN r.status = 'APPROVED' THEN 1 ELSE 0 END) as approved_count,
             SUM(CASE WHEN r.status = 'REJECTED' THEN 1 ELSE 0 END) as rejected_count
         FROM inv_requisitions r
-        WHERE " . ($warehouse_id > 0 ? "r.warehouse_id = " . (int)$warehouse_id : "1=1");
+        WHERE $baseWhereClause";
     
-    $statsStmt = $pdo2->query($statsSql);
+    $statsStmt = $pdo2->prepare($statsSql);
+    $statsStmt->execute($baseParams);
     $stats = $statsStmt->fetch(PDO::FETCH_ASSOC) ?: [
         'total_count' => 0, 'pending_count' => 0, 'approved_count' => 0, 'rejected_count' => 0
     ];
@@ -99,6 +114,7 @@ try {
         WHERE $whereClause
         ORDER BY 
             CASE WHEN r.status = 'PENDING' THEN 0 ELSE 1 END,
+            r.request_date DESC,
             r.id DESC
         LIMIT $limit OFFSET $offset
     ";
