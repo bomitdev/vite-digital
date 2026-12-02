@@ -260,17 +260,25 @@ export default {
           payload.folders = this.selectedPaths;
         }
 
-        const res = await axios.post('/backend/git_sync.php', payload);
+        const res = await axios.post('/backend/git_sync.php', payload, { timeout: 60000 });
         
         if (res.data.status === 'success') {
           this.logs = res.data.logs + "\n\n" + this.logs; // Append new logs to top
-          Swal.fire({
-            icon: 'success',
-            title: 'ดำเนินการเสร็จสิ้น',
-            text: 'กรุณาตรวจสอบผลลัพธ์ในกล่องข้อความด้านล่าง',
-            timer: 2000,
-            showConfirmButton: false
-          });
+          if (res.data.needs_npm_install) {
+            Swal.fire({
+              icon: 'warning',
+              title: 'ดึงโค้ดสำเร็จ (มีแพ็กเกจใหม่)',
+              text: 'ไฟล์ package.json มีการเปลี่ยนแปลง กรุณารัน npm install บนเครื่องนี้เพิ่มเติมหากบางหน้าเปิดไม่ได้'
+            });
+          } else {
+            Swal.fire({
+              icon: 'success',
+              title: 'ดำเนินการเสร็จสิ้น',
+              text: 'กรุณาตรวจสอบผลลัพธ์ในกล่องข้อความด้านล่าง',
+              timer: 2000,
+              showConfirmButton: false
+            });
+          }
         } else {
           if (res.data.logs) {
             this.logs = res.data.logs + "\n\n" + this.logs;

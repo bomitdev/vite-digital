@@ -179,34 +179,20 @@ if ($action === 'push') {
         exit;
     }
 
-    // 3. Auto-install npm dependencies if package.json / package-lock.json changed or node_modules is missing
+    // 3. Check if package.json / package-lock.json changed (don't block HTTP Pull with npm install while Vite is running)
     $pkgHashAfter = file_exists($projectRoot . '/package.json') ? md5_file($projectRoot . '/package.json') : '';
     $lockHashAfter = file_exists($projectRoot . '/package-lock.json') ? md5_file($projectRoot . '/package-lock.json') : '';
     $pkgChanged = ($pkgHashBefore !== $pkgHashAfter) || ($lockHashBefore !== $lockHashAfter) || !is_dir($projectRoot . '/node_modules');
 
-    $npmCmd = resolveNpmCommand();
     if ($pkgChanged) {
-        $npmInstallCmd = $npmCmd . " install --no-audit --no-fund";
-        $logOutput .= "\n--- Detected package changes: running npm install ---\n> " . $npmInstallCmd . "\n";
-        $npmCode = 0;
-        $logOutput .= runGitCommand($npmInstallCmd, $projectRoot, $npmCode) . "\n";
-        if ($npmCode !== 0) {
-            $response['status'] = 'error';
-            $response['message'] = 'Pull succeeded, but npm install failed.';
-        }
+        $response['needs_npm_install'] = true;
+        $logOutput .= "\n[คำแนะนำ] ไฟล์ package.json / package-lock.json มีการเปลี่ยนแปลง หากเปิดบางหน้าแล้วขึ้น error ให้รัน \"npm install\" บนเครื่องนี้ครับ\n";
     }
 
-    // 4. Rebuild dist/ automatically if dist/ already exists on this machine and frontend files were pulled
     $frontendTouched = count(array_intersect($validFolders, ['src', 'index.html', 'package.json', 'package-lock.json', 'vite.config.js', 'public'])) > 0;
-    if ($response['status'] === 'success' && is_dir($projectRoot . '/dist') && $frontendTouched) {
-        $buildCmd = $npmCmd . " run build";
-        $logOutput .= "\n--- Detected dist/ folder: rebuilding frontend ---\n> " . $buildCmd . "\n";
-        $buildCode = 0;
-        $logOutput .= runGitCommand($buildCmd, $projectRoot, $buildCode) . "\n";
-        if ($buildCode !== 0) {
-            $response['status'] = 'error';
-            $response['message'] = 'Pull succeeded, but npm run build failed.';
-        }
+    if (is_dir($projectRoot . '/dist') && $frontendTouched) {
+        $response['needs_build'] = true;
+        $logOutput .= "[คำแนะนำ] พบโฟลเดอร์ dist/ บนเครื่องนี้ หากใช้งานแบบ production build ให้รัน \"npm run build\" เพิ่มเติมครับ\n";
     }
     
     $response['logs'] = $logOutput;
