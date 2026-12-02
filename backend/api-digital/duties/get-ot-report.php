@@ -1,5 +1,6 @@
 <?php
 require __DIR__ . '/../../config.php';
+require_once __DIR__ . '/../../ot_fingerscan_helper.php';
 require __DIR__ . '/../../auth_utils.php';
 
 // Protect this endpoint
@@ -49,6 +50,7 @@ try {
 
     // Get number of days in the requested month
     $daysInMonth = cal_days_in_month(CAL_GREGORIAN, $month, $year);
+    $fingerscanContext = buildOtFingerscanContext($pdo3, $year, $month);
 
     // Process data to build the report structure
     $employees = [];
@@ -65,6 +67,7 @@ try {
                 'rate_weekday_special' => (int)$row['rate_weekday_special'],
                 'duties' => array_fill(1, $daysInMonth, ''),
                 'shift_type' => array_fill(1, $daysInMonth, ''), // X for weekday, O for holiday
+                'actual_time' => array_fill(1, $daysInMonth, ''),
                 'total_days' => 0,
                 'total_holiday_days' => 0,
                 'total_weekday_days' => 0,
@@ -86,6 +89,7 @@ try {
             // แสดงวันทำการและวันหยุดทั้งหมด แต่คำนวณเงินให้เฉพาะวันหยุด
             $employees[$empId]['duties'][$day] = 'IT';
             $employees[$empId]['shift_type'][$day] = $shiftType;
+            $employees[$empId]['actual_time'][$day] = resolveOtActualTime($fingerscanContext, (string)$row['name'], $dutyDateString, $isWorkingDay);
             $employees[$empId]['duties_special'][$day] = ($row['is_special'] == 2);
             
             // Track if the day has double or normal rates (handles multiple duties per day)

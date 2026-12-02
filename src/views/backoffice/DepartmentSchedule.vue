@@ -928,6 +928,45 @@
                         v-model="groupForm.notify_time"
                       />
                     </div>
+                    <div class="col-12 mt-2 pt-2 border-top">
+                      <div class="d-flex justify-content-between align-items-center mb-1">
+                        <label class="form-label small text-muted mb-0">เวรที่ต้องการแจ้งเตือน</label>
+                        <div class="d-flex gap-1">
+                          <button
+                            type="button"
+                            class="btn btn-xs btn-outline-secondary rounded-pill px-2 py-0"
+                            style="font-size: 0.72rem"
+                            @click="selectAllNotifyShifts"
+                          >
+                            ทั้งหมด
+                          </button>
+                          <button
+                            type="button"
+                            class="btn btn-xs btn-outline-secondary rounded-pill px-2 py-0"
+                            style="font-size: 0.72rem"
+                            @click="selectOtNotifyShifts"
+                          >
+                            เฉพาะคิด OT
+                          </button>
+                        </div>
+                      </div>
+                      <div class="d-flex flex-wrap gap-1">
+                        <button
+                          v-for="(st, sIdx) in groupForm.shift_types.filter((s) => String(s.code || '').trim() !== '')"
+                          :key="'ns-' + sIdx"
+                          type="button"
+                          class="btn btn-sm rounded-pill px-2 fw-semibold"
+                          :class="
+                            groupForm.notify_shift_codes.includes(st.code)
+                              ? 'btn-success'
+                              : 'btn-outline-secondary bg-white'
+                          "
+                          @click="toggleNotifyShiftCode(st.code)"
+                        >
+                          {{ st.code }}<span v-if="st.label && st.label !== st.code" class="ms-1 fw-normal opacity-75">({{ st.label }})</span>
+                        </button>
+                      </div>
+                    </div>
                   </div>
                 </div>
               </div>
@@ -1830,6 +1869,7 @@ export default {
         notify_enabled: false,
         notify_days: [1, 2, 3, 4, 5, 6, 7],
         notify_time: '08:00',
+        notify_shift_codes: [],
         scheduler_name: '',
         scheduler_position: '',
         shift_types: []
@@ -2156,6 +2196,14 @@ export default {
           .split(',')
           .map(Number)
           .filter((n) => n >= 1 && n <= 7);
+        const mappedShifts = JSON.parse(JSON.stringify(group.shift_types || [])).map((st) => ({
+          ...st,
+          is_ot: st.is_ot !== undefined ? Boolean(st.is_ot) : String(st.code || '').trim() !== 'X'
+        }));
+        const allCodes = mappedShifts.map((s) => String(s.code || '').trim()).filter(Boolean);
+        const savedNotifyCodes = Array.isArray(group.notify_shift_codes)
+          ? group.notify_shift_codes.map((c) => String(c).trim()).filter((c) => allCodes.includes(c))
+          : [];
         this.groupForm = {
           id: group.id,
           department_id: group.department_id || '',
@@ -2165,12 +2213,10 @@ export default {
           notify_enabled: Number(group.notify_enabled) === 1,
           notify_days: parsedDays.length > 0 ? parsedDays : [1, 2, 3, 4, 5, 6, 7],
           notify_time: group.notify_time || '08:00',
+          notify_shift_codes: savedNotifyCodes.length > 0 ? savedNotifyCodes : allCodes,
           scheduler_name: group.scheduler_name || '',
           scheduler_position: group.scheduler_position || '',
-          shift_types: JSON.parse(JSON.stringify(group.shift_types || [])).map((st) => ({
-            ...st,
-            is_ot: st.is_ot !== undefined ? Boolean(st.is_ot) : String(st.code || '').trim() !== 'X'
-          }))
+          shift_types: mappedShifts
         };
       } else {
         this.groupForm = {
@@ -2182,6 +2228,7 @@ export default {
           notify_enabled: false,
           notify_days: [1, 2, 3, 4, 5, 6, 7],
           notify_time: '08:00',
+          notify_shift_codes: ['ช', 'บ', 'ด', 'Call'],
           scheduler_name: '',
           scheduler_position: '',
           shift_types: [
@@ -2235,6 +2282,7 @@ export default {
           notify_enabled: this.groupForm.notify_enabled ? 1 : 0,
           notify_days: this.groupForm.notify_days,
           notify_time: this.groupForm.notify_time || '08:00',
+          notify_shift_codes: this.groupForm.notify_shift_codes,
           scheduler_name: this.groupForm.scheduler_name || '',
           scheduler_position: this.groupForm.scheduler_position || '',
           shift_types: validShifts,
@@ -2560,6 +2608,29 @@ export default {
         this.groupForm.notify_days.sort((a, b) => a - b);
       }
     },
+    toggleNotifyShiftCode(code) {
+      const idx = this.groupForm.notify_shift_codes.indexOf(code);
+      if (idx >= 0) {
+        if (this.groupForm.notify_shift_codes.length > 1) {
+          this.groupForm.notify_shift_codes.splice(idx, 1);
+        }
+      } else {
+        this.groupForm.notify_shift_codes.push(code);
+      }
+    },
+    selectAllNotifyShifts() {
+      this.groupForm.notify_shift_codes = this.groupForm.shift_types
+        .map((s) => String(s.code || '').trim())
+        .filter(Boolean);
+    },
+    selectOtNotifyShifts() {
+      const otCodes = this.groupForm.shift_types
+        .filter((s) => String(s.code || '').trim() !== '' && s.is_ot)
+        .map((s) => String(s.code).trim());
+      if (otCodes.length > 0) {
+        this.groupForm.notify_shift_codes = otCodes;
+      }
+    },
     formatNotifyDays(daysStr) {
       const arr = String(daysStr || '1,2,3,4,5,6,7')
         .split(',')
@@ -2603,6 +2674,7 @@ export default {
           channel_code: this.groupForm.notify_channel,
           title: this.groupForm.title || this.groupForm.department_name || 'ตารางเวรกลุ่มงาน',
           group_id: this.groupForm.id || 0,
+          notify_shift_codes: this.groupForm.notify_shift_codes,
           ...this.authPayload()
         });
         if (res.data?.status === 'success') {

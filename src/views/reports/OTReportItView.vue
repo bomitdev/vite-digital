@@ -649,8 +649,8 @@
           <!-- IT uses duties where value is 'IT' -->
           <template v-for="d in daysInMonth" :key="d">
             <tr v-if="emp.duties[d] === 'IT' && monthDaysInfo[d] === 'O'" style="height: 35px">
-              <td>{{ d }} {{ monthNames[selectedMonth - 1] }} {{ selectedYear + 543 }}</td>
-              <td>08.00 - 16.00 น.</td>
+              <td class="text-nowrap">{{ d }} {{ shortMonthNames[selectedMonth - 1] }} {{ selectedYear + 543 }}</td>
+              <td>{{ (emp.actual_time && emp.actual_time[d]) ? emp.actual_time[d] : (monthDaysInfo[d] === 'O' ? '08.00 - 16.00 น.' : '16.00 - 20.00 น.') }}</td>
               <td class="text-start ps-3">-ดูแลระบบคอมพิวเตอร์</td>
               <td></td>
               <td></td>
@@ -709,6 +709,20 @@ export default {
         'ตุลาคม',
         'พฤศจิกายน',
         'ธันวาคม'
+      ],
+      shortMonthNames: [
+        'ม.ค.',
+        'ก.พ.',
+        'มี.ค.',
+        'เม.ย.',
+        'พ.ค.',
+        'มิ.ย.',
+        'ก.ค.',
+        'ส.ค.',
+        'ก.ย.',
+        'ต.ค.',
+        'พ.ย.',
+        'ธ.ค.'
       ],
       isLoading: false,
       reportData: [],

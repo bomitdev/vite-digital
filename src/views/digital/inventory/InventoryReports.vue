@@ -463,7 +463,7 @@
                   </div>
 
                   <p class="text-indent mb-4 text-justify" style="line-height: 1.8;">
-                    {{ officialReport.signers.dept_name }} ได้สรุปยอดการรับ-จ่าย {{ currentWarehouseName }} 
+                    {{ officialReport.signers.dept_name }} ได้สรุปยอดการรับ-จ่าย {{ warehouseWithItemTypeLabel }} 
                     <template v-if="currentReportTab === 'monthly_official'">
                       ประจำเดือน{{ officialReport.period.thai_month }} {{ officialReport.period.year_be }}
                     </template>
@@ -1163,6 +1163,16 @@ export default {
       const wh = this.warehouses.find(w => String(w.id) === String(this.filters.warehouse_id));
       return wh ? wh.name : 'ทุกคลัง';
     },
+    currentItemTypeName() {
+      if (!this.filters.item_type_id) return '';
+      const t = this.itemTypes.find(x => String(x.id) === String(this.filters.item_type_id));
+      return t ? t.name : '';
+    },
+    warehouseWithItemTypeLabel() {
+      return this.currentItemTypeName
+        ? `${this.currentWarehouseName} (${this.currentItemTypeName})`
+        : this.currentWarehouseName;
+    },
     currentDateTimeFormatted() {
       return moment().format('DD/MM/YYYY HH:mm น.');
     },
@@ -1531,8 +1541,8 @@ export default {
         const p1Opts = { maxWidth: 160, align: 'justify', lineHeightFactor: 1.5 };
         const indentStr = '          ';
         const p1Text = mode === 'monthly_official'
-          ? `${indentStr}${this.officialReport.signers.dept_name} ได้สรุปยอดการรับ-จ่าย ${this.currentWarehouseName} ประจำเดือน${this.officialReport.period.thai_month} ${this.officialReport.period.year_be} เพื่อส่งการเงินจัดทำรายงาน ดังรายการต่อไปนี้`
-          : `${indentStr}${this.officialReport.signers.dept_name} ได้สรุปยอดการรับ-จ่าย ${this.currentWarehouseName} ระหว่างวันที่ ${this.officialReport.period.formatted_start} ถึง ${this.officialReport.period.formatted_end} เพื่อส่งการเงินจัดทำรายงาน ดังรายการต่อไปนี้`;
+          ? `${indentStr}${this.officialReport.signers.dept_name} ได้สรุปยอดการรับ-จ่าย ${this.warehouseWithItemTypeLabel} ประจำเดือน${this.officialReport.period.thai_month} ${this.officialReport.period.year_be} เพื่อส่งการเงินจัดทำรายงาน ดังรายการต่อไปนี้`
+          : `${indentStr}${this.officialReport.signers.dept_name} ได้สรุปยอดการรับ-จ่าย ${this.warehouseWithItemTypeLabel} ระหว่างวันที่ ${this.officialReport.period.formatted_start} ถึง ${this.officialReport.period.formatted_end} เพื่อส่งการเงินจัดทำรายงาน ดังรายการต่อไปนี้`;
         doc.text(p1Text, 20, 74, p1Opts);
 
         // List

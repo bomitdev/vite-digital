@@ -33,6 +33,11 @@ if (!$dt) {
     echo json_encode(['status' => 'error', 'message' => 'รูปแบบวันที่ไม่ถูกต้อง']);
     exit;
 }
+$yearNum = (int)$dt->format('Y');
+if ($yearNum < 2020 || $yearNum > 2100) {
+    echo json_encode(['status' => 'error', 'message' => 'ปี ค.ศ. ไม่ถูกต้อง กรุณาระบุปี 4 หลักให้ถูกต้อง (เช่น 2026)']);
+    exit;
+}
 $formattedDateTime = $dt->format('Y-m-d H:i:s');
 $formattedDateOnly = $dt->format('Y-m-d');
 

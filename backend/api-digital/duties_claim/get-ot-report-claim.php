@@ -5,6 +5,7 @@ header("Access-Control-Allow-Headers: Content-Type, Authorization");
 header("Content-Type: application/json; charset=UTF-8");
 
 require __DIR__ . '/../../config.php';
+require_once __DIR__ . '/../../ot_fingerscan_helper.php';
 
 $year = isset($_GET['year']) ? filter_var($_GET['year'], FILTER_VALIDATE_INT) : (int)date('Y');
 $month = isset($_GET['month']) ? filter_var($_GET['month'], FILTER_VALIDATE_INT) : (int)date('n');
@@ -50,6 +51,7 @@ try {
 
     // Get number of days in the requested month
     $daysInMonth = cal_days_in_month(CAL_GREGORIAN, $month, $year);
+    $fingerscanContext = buildOtFingerscanContext($pdo3, $year, $month);
 
     // Process data to build the report structure
     $employees = [];
@@ -70,6 +72,7 @@ try {
                 'rate_weekday' => $r_wd,
                 'duties' => array_fill(1, $daysInMonth, ''),
                 'shift_type' => array_fill(1, $daysInMonth, ''), // X for weekday, O for holiday
+                'actual_time' => array_fill(1, $daysInMonth, ''),
                 'total_days' => 0,
                 'total_amount' => 0,
                 'rate_breakdowns' => [],
@@ -104,6 +107,7 @@ try {
             $employees[$empId]['duties'][$day] = 'CLAIM';
             $employees[$empId]['shift_type'][$day] = $isWorkingDay ? 'X' : 'O';
             $employees[$empId]['duties_rate'][$day] = $appliedRate;
+            $employees[$empId]['actual_time'][$day] = resolveOtActualTime($fingerscanContext, (string)$row['name'], $dutyDateString, $isWorkingDay);
             
             if (!empty($row['is_special']) && $row['is_special'] == 2) {
                 $employees[$empId]['duties_rate_double'][$day] = $appliedRate;

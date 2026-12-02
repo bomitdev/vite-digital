@@ -20,6 +20,7 @@ function ensureDeptScheduleTables(PDO $pdo): void {
             notify_enabled TINYINT(1) DEFAULT 0,
             notify_days VARCHAR(50) DEFAULT '1,2,3,4,5,6,7',
             notify_time VARCHAR(5) DEFAULT '08:00',
+            notify_shift_codes TEXT NULL,
             last_notified_date DATE NULL,
             shift_types_json TEXT NULL,
             active TINYINT(1) DEFAULT 1,
@@ -33,7 +34,8 @@ function ensureDeptScheduleTables(PDO $pdo): void {
         'notify_enabled' => "ALTER TABLE dept_schedule_groups ADD COLUMN notify_enabled TINYINT(1) DEFAULT 0 AFTER notify_channel",
         'notify_days' => "ALTER TABLE dept_schedule_groups ADD COLUMN notify_days VARCHAR(50) DEFAULT '1,2,3,4,5,6,7' AFTER notify_enabled",
         'notify_time' => "ALTER TABLE dept_schedule_groups ADD COLUMN notify_time VARCHAR(5) DEFAULT '08:00' AFTER notify_days",
-        'last_notified_date' => "ALTER TABLE dept_schedule_groups ADD COLUMN last_notified_date DATE NULL AFTER notify_time",
+        'notify_shift_codes' => "ALTER TABLE dept_schedule_groups ADD COLUMN notify_shift_codes TEXT NULL AFTER notify_time",
+        'last_notified_date' => "ALTER TABLE dept_schedule_groups ADD COLUMN last_notified_date DATE NULL AFTER notify_shift_codes",
         'scheduler_name' => "ALTER TABLE dept_schedule_groups ADD COLUMN scheduler_name VARCHAR(255) NULL AFTER last_notified_date",
         'scheduler_position' => "ALTER TABLE dept_schedule_groups ADD COLUMN scheduler_position VARCHAR(255) NULL AFTER scheduler_name"
     ];
@@ -206,6 +208,8 @@ try {
             $g['notify_enabled'] = (int)($g['notify_enabled'] ?? 0);
             $g['notify_days'] = $g['notify_days'] ?: '1,2,3,4,5,6,7';
             $g['notify_time'] = $g['notify_time'] ?: '08:00';
+            $decodedNotifyShifts = json_decode($g['notify_shift_codes'] ?? '', true);
+            $g['notify_shift_codes'] = is_array($decodedNotifyShifts) ? array_values($decodedNotifyShifts) : [];
             $g['leader_name'] = '';
             $g['leader_position'] = '';
             $g['book_num'] = '';
@@ -342,6 +346,11 @@ try {
         if ($notify_days === '') $notify_days = '1,2,3,4,5,6,7';
         $notify_time = trim((string)($body['notify_time'] ?? '08:00'));
         if (!preg_match('/^\d{2}:\d{2}$/', $notify_time)) $notify_time = '08:00';
+        $notify_shift_codes_raw = $body['notify_shift_codes'] ?? [];
+        $notify_shift_codes = is_array($notify_shift_codes_raw)
+            ? array_values(array_unique(array_filter(array_map('trim', $notify_shift_codes_raw), fn($c) => $c !== '')))
+            : [];
+        $notifyShiftCodesJson = !empty($notify_shift_codes) ? json_encode($notify_shift_codes, JSON_UNESCAPED_UNICODE) : null;
         $shift_types = $body['shift_types'] ?? defaultShiftTypes();
         $scheduler_name = trim((string)($body['scheduler_name'] ?? ''));
         $scheduler_position = trim((string)($body['scheduler_position'] ?? ''));
@@ -362,20 +371,20 @@ try {
             }
             $stmt = $pdo2->prepare("
                 UPDATE dept_schedule_groups
-                SET department_id = ?, department_name = ?, title = ?, notify_channel = ?, notify_enabled = ?, notify_days = ?, notify_time = ?, scheduler_name = ?, scheduler_position = ?, shift_types_json = ?
+                SET department_id = ?, department_name = ?, title = ?, notify_channel = ?, notify_enabled = ?, notify_days = ?, notify_time = ?, notify_shift_codes = ?, scheduler_name = ?, scheduler_position = ?, shift_types_json = ?
                 WHERE id = ?
             ");
-            $stmt->execute([$department_id, $department_name, $title, $notify_channel !== '' ? $notify_channel : null, $notify_enabled, $notify_days, $notify_time, $scheduler_name !== '' ? $scheduler_name : null, $scheduler_position !== '' ? $scheduler_position : null, $shiftJson, $id]);
+            $stmt->execute([$department_id, $department_name, $title, $notify_channel !== '' ? $notify_channel : null, $notify_enabled, $notify_days, $notify_time, $notifyShiftCodesJson, $scheduler_name !== '' ? $scheduler_name : null, $scheduler_position !== '' ? $scheduler_position : null, $shiftJson, $id]);
         } else {
             if (!$req_is_admin) {
                 echo json_encode(['status' => 'error', 'message' => 'เฉพาะผู้ดูแลระบบเท่านั้นที่สร้างกลุ่มตารางเวรใหม่ได้'], JSON_UNESCAPED_UNICODE);
                 exit;
             }
             $stmt = $pdo2->prepare("
-                INSERT INTO dept_schedule_groups (department_id, department_name, title, notify_channel, notify_enabled, notify_days, notify_time, scheduler_name, scheduler_position, shift_types_json, created_by)
-                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                INSERT INTO dept_schedule_groups (department_id, department_name, title, notify_channel, notify_enabled, notify_days, notify_time, notify_shift_codes, scheduler_name, scheduler_position, shift_types_json, created_by)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
             ");
-            $stmt->execute([$department_id, $department_name, $title, $notify_channel !== '' ? $notify_channel : null, $notify_enabled, $notify_days, $notify_time, $scheduler_name !== '' ? $scheduler_name : null, $scheduler_position !== '' ? $scheduler_position : null, $shiftJson, $created_by]);
+            $stmt->execute([$department_id, $department_name, $title, $notify_channel !== '' ? $notify_channel : null, $notify_enabled, $notify_days, $notify_time, $notifyShiftCodesJson, $scheduler_name !== '' ? $scheduler_name : null, $scheduler_position !== '' ? $scheduler_position : null, $shiftJson, $created_by]);
             $id = (int)$pdo2->lastInsertId();
         }
 
@@ -748,6 +757,9 @@ try {
                 $groupData = $found;
                 if ($title !== '') $groupData['title'] = $title;
             }
+        }
+        if (isset($body['notify_shift_codes']) && is_array($body['notify_shift_codes'])) {
+            $groupData['notify_shift_codes'] = $body['notify_shift_codes'];
         }
 
         require_once __DIR__ . '/../../moph_notify_helper.php';

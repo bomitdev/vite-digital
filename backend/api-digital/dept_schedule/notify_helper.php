@@ -19,13 +19,21 @@ function getThaiDayDateLabel(string $ymd): string
  * Find up to $maxShiftDays upcoming days (starting from $startDate, scanning $scanDays ahead)
  * that have at least 1 scheduled shift in $groupId.
  */
-function fetchUpcomingDeptShiftDays(PDO $pdo, int $groupId, string $startDate, int $maxShiftDays = 2, int $scanDays = 14): array
+function fetchUpcomingDeptShiftDays(PDO $pdo, int $groupId, string $startDate, int $maxShiftDays = 2, int $scanDays = 14, array $allowedShiftCodes = []): array
 {
+    $shiftFilterSql = '';
+    $shiftParams = [];
+    if (!empty($allowedShiftCodes)) {
+        $placeholders = implode(',', array_fill(0, count($allowedShiftCodes), '?'));
+        $shiftFilterSql = " AND e.shift_code IN ($placeholders)";
+        $shiftParams = array_values($allowedShiftCodes);
+    }
+
     $stmt = $pdo->prepare("
         SELECT m.person_name, m.phone, e.shift_code
         FROM dept_schedule_entries e
         JOIN dept_schedule_members m ON e.member_id = m.id
-        WHERE e.group_id = ? AND e.duty_year = ? AND e.duty_month = ? AND e.duty_day = ? AND m.active = 1
+        WHERE e.group_id = ? AND e.duty_year = ? AND e.duty_month = ? AND e.duty_day = ? AND m.active = 1{$shiftFilterSql}
         ORDER BY m.sort_order ASC, m.id ASC
     ");
 
@@ -36,7 +44,7 @@ function fetchUpcomingDeptShiftDays(PDO $pdo, int $groupId, string $startDate, i
         $m = (int)date('n', strtotime($ymd));
         $d = (int)date('j', strtotime($ymd));
 
-        $stmt->execute([$groupId, $y, $m, $d]);
+        $stmt->execute(array_merge([$groupId, $y, $m, $d], $shiftParams));
         $rows = $stmt->fetchAll(PDO::FETCH_ASSOC);
         if (!empty($rows)) {
             $result[] = [
@@ -69,7 +77,18 @@ function buildDeptScheduleFlexPayload(PDO $pdo, array $group, string $startDate,
         }
     }
 
-    $daysList = $groupId > 0 ? fetchUpcomingDeptShiftDays($pdo, $groupId, $startDate, 2, 14) : [];
+    $allowedShiftCodes = [];
+    $rawNotifyShifts = $group['notify_shift_codes'] ?? null;
+    if (is_array($rawNotifyShifts)) {
+        $allowedShiftCodes = array_values(array_filter(array_map('trim', $rawNotifyShifts), fn($c) => $c !== ''));
+    } elseif (is_string($rawNotifyShifts) && trim($rawNotifyShifts) !== '') {
+        $decodedShifts = json_decode($rawNotifyShifts, true);
+        if (is_array($decodedShifts)) {
+            $allowedShiftCodes = array_values(array_filter(array_map('trim', $decodedShifts), fn($c) => $c !== ''));
+        }
+    }
+
+    $daysList = $groupId > 0 ? fetchUpcomingDeptShiftDays($pdo, $groupId, $startDate, 2, 14, $allowedShiftCodes) : [];
 
     if (empty($daysList) && !$isTest) {
         return null;
