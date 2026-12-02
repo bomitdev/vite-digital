@@ -3,6 +3,7 @@
 require_once __DIR__ . '/cors.php';
 require_once __DIR__ . '/auth_utils.php'; // Ensure user is authenticated, though maybe optional for local use.
 session_start();
+@set_time_limit(300);
 
 // Optionally protect this endpoint to authenticated users only:
 // if (!isset($_SESSION['user_id'])) {
@@ -28,16 +29,32 @@ $projectRoot = realpath(__DIR__ . '/..'); // Go up one level to the git root
 $gitPath = '"C:/Program Files/Git/cmd/git.exe"';
 // If using Linux/Mac, you can change this back to 'git' or '/usr/bin/git'
 
-// Helper function to execute command and return output
-function runGitCommand(string $command, string $cwd) {
+// Helper function to execute command and return output + exit code
+function runGitCommand(string $command, string $cwd, ?int &$exitCode = null) {
     global $gitPath;
     // Replace the default "git " with our resolved path
     $command = preg_replace('/^git /', $gitPath . ' ', $command);
     
     // 2>&1 redirects stderr to stdout so we can capture error messages
-    $fullCommand = "cd " . escapeshellarg($cwd) . " && " . $command . " 2>&1";
-    $output = shell_exec($fullCommand);
-    return $output;
+    $fullCommand = "cd /d " . escapeshellarg($cwd) . " && " . $command . " 2>&1";
+    $lines = [];
+    $code = 0;
+    exec($fullCommand, $lines, $code);
+    $exitCode = $code;
+    return implode("\n", $lines);
+}
+
+function resolveNpmCommand(): string {
+    $candidates = [
+        'C:/Program Files/nodejs/npm.cmd',
+        'C:/Program Files (x86)/nodejs/npm.cmd',
+    ];
+    foreach ($candidates as $path) {
+        if (file_exists($path)) {
+            return '"' . $path . '"';
+        }
+    }
+    return 'npm';
 }
 
 $response = [
@@ -87,10 +104,15 @@ if ($action === 'push') {
     // 3. Push
     $pushCommand = "git push origin main"; // Assuming branch is main
     $logOutput .= "> " . $pushCommand . "\n";
-    $pushResult = runGitCommand($pushCommand, $projectRoot);
+    $pushCode = 0;
+    $pushResult = runGitCommand($pushCommand, $projectRoot, $pushCode);
     $logOutput .= $pushResult . "\n";
     
     $response['logs'] = $logOutput;
+    if ($pushCode !== 0) {
+        $response['status'] = 'error';
+        $response['message'] = 'Git push failed. Check logs for details.';
+    }
 
 } else if ($action === 'pull') {
     $folders = isset($input['folders']) && is_array($input['folders']) ? $input['folders'] : [];
@@ -101,23 +123,91 @@ if ($action === 'push') {
     }
 
     $logOutput = "--- Starting Git Pull (Restore) ---\n";
+    $pkgHashBefore = file_exists($projectRoot . '/package.json') ? md5_file($projectRoot . '/package.json') : '';
+    $lockHashBefore = file_exists($projectRoot . '/package-lock.json') ? md5_file($projectRoot . '/package-lock.json') : '';
     
     // 1. Fetch latest from origin
     $fetchCommand = "git fetch origin";
     $logOutput .= "> " . $fetchCommand . "\n";
-    $logOutput .= runGitCommand($fetchCommand, $projectRoot) . "\n";
+    $fetchCode = 0;
+    $logOutput .= runGitCommand($fetchCommand, $projectRoot, $fetchCode) . "\n";
+
+    if ($fetchCode !== 0) {
+        $response['status'] = 'error';
+        $response['message'] = 'Git fetch failed. Check network or remote repository.';
+        $response['logs'] = $logOutput;
+        echo json_encode($response);
+        exit;
+    }
+
+    // Filter to paths that actually exist on origin/main so one missing path never aborts checkout
+    $treeOutput = runGitCommand("git ls-tree --name-only origin/main", $projectRoot);
+    $remoteEntries = array_flip(array_filter(array_map('trim', explode("\n", $treeOutput))));
+    $validFolders = [];
+    foreach ($folders as $folder) {
+        if (preg_match('/^[a-zA-Z0-9_\-\.\/]+$/', $folder)) {
+            $topLevel = explode('/', $folder)[0];
+            if (isset($remoteEntries[$topLevel])) {
+                $validFolders[] = $folder;
+            }
+        }
+    }
+
+    if (empty($validFolders)) {
+        $response['status'] = 'error';
+        $response['message'] = 'No matching paths found on origin/main.';
+        $response['logs'] = $logOutput;
+        echo json_encode($response);
+        exit;
+    }
     
     // 2. Checkout specific folders to match origin/main (Overwrite local)
     $checkoutCommand = "git checkout origin/main --";
-    foreach ($folders as $folder) {
-        // Simple security check to prevent command injection
-        if (preg_match('/^[a-zA-Z0-9_\-\.\/]+$/', $folder)) {
-            $checkoutCommand .= " " . escapeshellarg($folder);
-        }
+    foreach ($validFolders as $folder) {
+        $checkoutCommand .= " " . escapeshellarg($folder);
     }
     
     $logOutput .= "> " . $checkoutCommand . "\n";
-    $logOutput .= runGitCommand($checkoutCommand, $projectRoot) . "\n";
+    $checkoutCode = 0;
+    $logOutput .= runGitCommand($checkoutCommand, $projectRoot, $checkoutCode) . "\n";
+
+    if ($checkoutCode !== 0) {
+        $response['status'] = 'error';
+        $response['message'] = 'Git checkout failed. Check logs for details.';
+        $response['logs'] = $logOutput;
+        echo json_encode($response);
+        exit;
+    }
+
+    // 3. Auto-install npm dependencies if package.json / package-lock.json changed or node_modules is missing
+    $pkgHashAfter = file_exists($projectRoot . '/package.json') ? md5_file($projectRoot . '/package.json') : '';
+    $lockHashAfter = file_exists($projectRoot . '/package-lock.json') ? md5_file($projectRoot . '/package-lock.json') : '';
+    $pkgChanged = ($pkgHashBefore !== $pkgHashAfter) || ($lockHashBefore !== $lockHashAfter) || !is_dir($projectRoot . '/node_modules');
+
+    $npmCmd = resolveNpmCommand();
+    if ($pkgChanged) {
+        $npmInstallCmd = $npmCmd . " install --no-audit --no-fund";
+        $logOutput .= "\n--- Detected package changes: running npm install ---\n> " . $npmInstallCmd . "\n";
+        $npmCode = 0;
+        $logOutput .= runGitCommand($npmInstallCmd, $projectRoot, $npmCode) . "\n";
+        if ($npmCode !== 0) {
+            $response['status'] = 'error';
+            $response['message'] = 'Pull succeeded, but npm install failed.';
+        }
+    }
+
+    // 4. Rebuild dist/ automatically if dist/ already exists on this machine and frontend files were pulled
+    $frontendTouched = count(array_intersect($validFolders, ['src', 'index.html', 'package.json', 'package-lock.json', 'vite.config.js', 'public'])) > 0;
+    if ($response['status'] === 'success' && is_dir($projectRoot . '/dist') && $frontendTouched) {
+        $buildCmd = $npmCmd . " run build";
+        $logOutput .= "\n--- Detected dist/ folder: rebuilding frontend ---\n> " . $buildCmd . "\n";
+        $buildCode = 0;
+        $logOutput .= runGitCommand($buildCmd, $projectRoot, $buildCode) . "\n";
+        if ($buildCode !== 0) {
+            $response['status'] = 'error';
+            $response['message'] = 'Pull succeeded, but npm run build failed.';
+        }
+    }
     
     $response['logs'] = $logOutput;
 

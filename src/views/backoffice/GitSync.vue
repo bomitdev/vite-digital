@@ -272,6 +272,9 @@ export default {
             showConfirmButton: false
           });
         } else {
+          if (res.data.logs) {
+            this.logs = res.data.logs + "\n\n" + this.logs;
+          }
           Swal.fire('เกิดข้อผิดพลาด', res.data.message || 'Unknown error', 'error');
         }
       } catch (err) {
