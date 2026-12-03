@@ -5,7 +5,8 @@ $settingsFile = __DIR__ . '/../../config_settings.json';
 
 // Default settings
 $settings = [
-    'is_otp_enabled' => true
+    'is_otp_enabled' => true,
+    'is_login_alert_enabled' => true
 ];
 
 if (file_exists($settingsFile)) {

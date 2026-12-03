@@ -437,7 +437,7 @@ export default {
             this.$router.push('/login');
           });
         } else {
-          alert('เกิดข้อผิดพลาดในการเชื่อมต่อข้อมูล: ' + error.message);
+          Swal.fire('เกิดข้อผิดพลาด', 'เกิดข้อผิดพลาดในการเชื่อมต่อข้อมูล: ' + error.message, 'error');
         }
       } finally {
         this.loading = false;
@@ -574,12 +574,8 @@ export default {
       }
 
       if (!printingData || printingData.length === 0) {
-        if (typeof Swal !== 'undefined') {
-          Swal.close(); // Close loading
-          Swal.fire({ title: 'Warning', text: 'รอประมวลผลเวลาเข้า-ออก', icon: 'warning' });
-        } else {
-          alert('ไม่พบข้อมูลสำหรับ Export PDF');
-        }
+        Swal.close(); // Close loading
+        Swal.fire({ title: 'แจ้งเตือน', text: 'ไม่พบข้อมูลสำหรับ Export PDF', icon: 'warning' });
         return;
       }
 

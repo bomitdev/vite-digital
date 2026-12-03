@@ -10,7 +10,23 @@
             <small class="text-muted">User Access Management</small>
           </div>
         </div>
-        <div class="d-flex align-items-center gap-3">
+        <div class="d-flex flex-wrap align-items-center gap-2">
+          <div v-if="canEdit" class="form-check form-switch bg-white rounded-pill shadow-sm px-3 py-2 border d-flex align-items-center gap-2">
+            <input 
+              class="form-check-input m-0 ms-1" 
+              type="checkbox" 
+              id="loginAlertToggleSwitch" 
+              v-model="isLoginAlertEnabled"
+              @change="toggleLoginAlertSetting"
+              :disabled="isSavingLoginAlert"
+              style="width: 2.5em; height: 1.25em; cursor: pointer;"
+            >
+            <label class="form-check-label fw-bold mb-0 ms-2" for="loginAlertToggleSwitch" style="cursor: pointer;" :class="isLoginAlertEnabled ? 'text-primary' : 'text-secondary'">
+              <i class="bi bi-bell-fill me-1"></i>
+              แจ้งเตือน Login: {{ isLoginAlertEnabled ? 'เปิด' : 'ปิด' }}
+              <span v-if="isSavingLoginAlert" class="spinner-border spinner-border-sm ms-2"></span>
+            </label>
+          </div>
           <div v-if="canEdit" class="form-check form-switch bg-white rounded-pill shadow-sm px-4 py-2 border d-flex align-items-center gap-2">
             <input 
               class="form-check-input m-0 ms-1" 
@@ -376,6 +392,7 @@
 
 <script>
 import axios from 'axios';
+import Swal from 'sweetalert2';
 import { Modal } from 'bootstrap';
 import Chart from 'chart.js/auto';
 import * as XLSX from 'xlsx';
@@ -402,7 +419,9 @@ export default {
 
       // OTP Setting
       isOtpEnabled: true,
-      isSavingOtp: false
+      isSavingOtp: false,
+      isLoginAlertEnabled: true,
+      isSavingLoginAlert: false
     };
   },
   created() {
@@ -582,7 +601,7 @@ export default {
           this.availableAccess = response.data.data;
         } else {
           console.error('Access List Error:', response.data.message);
-          alert('Failed to load access list: ' + response.data.message);
+          Swal.fire('เกิดข้อผิดพลาด', 'ไม่สามารถโหลดรายการสิทธิ์ได้: ' + response.data.message, 'error');
         }
       } catch (error) {
         console.error('Error fetching access list', error);
@@ -637,10 +656,10 @@ export default {
           // Refresh list to be sure
           this.fetchUsers();
         } else {
-          alert('Error: ' + response.data.message);
+          Swal.fire('เกิดข้อผิดพลาด', response.data.message || 'บันทึกไม่สำเร็จ', 'error');
         }
       } catch (error) {
-        alert('Save failed: ' + error.message);
+        Swal.fire('เกิดข้อผิดพลาด', 'บันทึกไม่สำเร็จ: ' + error.message, 'error');
       } finally {
         this.saving = false;
       }
@@ -859,14 +878,25 @@ export default {
       try {
         const response = await axios.get('/backend/api-digital/settings/get_otp_setting.php');
         if (response.data.status === 'success') {
-          this.isOtpEnabled = response.data.data.is_otp_enabled;
+          this.isOtpEnabled = response.data.data.is_otp_enabled !== false;
+          this.isLoginAlertEnabled = response.data.data.is_login_alert_enabled !== false;
         }
       } catch (error) {
         console.error('Error fetching OTP setting', error);
       }
     },
     async toggleOtpSetting() {
-      if (!confirm(`คุณต้องการ ${this.isOtpEnabled ? 'เปิด' : 'ปิด'} การบังคับใช้ OTP สำหรับทุกคนใช่หรือไม่?`)) {
+      const actionLabel = this.isOtpEnabled ? 'เปิด' : 'ปิด';
+      const result = await Swal.fire({
+        icon: 'question',
+        title: `ยืนยันการ${actionLabel} OTP`,
+        text: `คุณต้องการ ${actionLabel} การบังคับใช้ OTP สำหรับทุกคนใช่หรือไม่?`,
+        showCancelButton: true,
+        confirmButtonText: 'ยืนยัน',
+        cancelButtonText: 'ยกเลิก',
+        reverseButtons: true
+      });
+      if (!result.isConfirmed) {
         this.isOtpEnabled = !this.isOtpEnabled; // Revert switch if cancelled
         return;
       }
@@ -879,14 +909,48 @@ export default {
           headers: { Authorization: `Bearer ${token}` }
         });
         if (response.data.status !== 'success') {
-          alert('Failed to save settings: ' + response.data.message);
+          Swal.fire('เกิดข้อผิดพลาด', 'ไม่สามารถบันทึกการตั้งค่าได้: ' + response.data.message, 'error');
           this.isOtpEnabled = !this.isOtpEnabled;
         }
       } catch (error) {
-        alert('Save failed: ' + error.message);
+        Swal.fire('เกิดข้อผิดพลาด', 'บันทึกไม่สำเร็จ: ' + error.message, 'error');
         this.isOtpEnabled = !this.isOtpEnabled;
       } finally {
         this.isSavingOtp = false;
+      }
+    },
+    async toggleLoginAlertSetting() {
+      const actionLabel = this.isLoginAlertEnabled ? 'เปิด' : 'ปิด';
+      const result = await Swal.fire({
+        icon: 'question',
+        title: `ยืนยันการ${actionLabel}แจ้งเตือน Login`,
+        text: `คุณต้องการ ${actionLabel} การส่ง MOPH Alert หลังเข้าสู่ระบบใช่หรือไม่?`,
+        showCancelButton: true,
+        confirmButtonText: 'ยืนยัน',
+        cancelButtonText: 'ยกเลิก',
+        reverseButtons: true
+      });
+      if (!result.isConfirmed) {
+        this.isLoginAlertEnabled = !this.isLoginAlertEnabled;
+        return;
+      }
+      this.isSavingLoginAlert = true;
+      try {
+        const token = localStorage.getItem('user_token');
+        const response = await axios.post('/backend/api-digital/settings/save_otp_setting.php', {
+          is_login_alert_enabled: this.isLoginAlertEnabled
+        }, {
+          headers: { Authorization: `Bearer ${token}` }
+        });
+        if (response.data.status !== 'success') {
+          Swal.fire('เกิดข้อผิดพลาด', 'ไม่สามารถบันทึกการตั้งค่าได้: ' + response.data.message, 'error');
+          this.isLoginAlertEnabled = !this.isLoginAlertEnabled;
+        }
+      } catch (error) {
+        Swal.fire('เกิดข้อผิดพลาด', 'บันทึกไม่สำเร็จ: ' + error.message, 'error');
+        this.isLoginAlertEnabled = !this.isLoginAlertEnabled;
+      } finally {
+        this.isSavingLoginAlert = false;
       }
     }
   },

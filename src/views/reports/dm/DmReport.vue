@@ -48,6 +48,7 @@
 
 <script>
 import axios from 'axios';
+import Swal from 'sweetalert2';
 
 export default {
   data() {
@@ -69,7 +70,7 @@ export default {
         // อัพเดทข้อมูลผู้ป่วย
         if (response.data && response.data.error) {
           this.patients = [];
-          alert(response.data.error);
+          Swal.fire('เกิดข้อผิดพลาด', response.data.error, 'error');
         } else {
           this.patients = response.data;
         }

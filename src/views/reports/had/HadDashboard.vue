@@ -812,6 +812,7 @@
 
 <script>
 import axios from 'axios';
+import Swal from 'sweetalert2';
 import Chart from 'chart.js/auto';
 
 export default {
@@ -1253,7 +1254,7 @@ export default {
         document.body.removeChild(link);
       } catch (err) {
         console.error('Export error:', err);
-        alert('เกิดข้อผิดพลาดในการส่งออกไฟล์');
+        Swal.fire('เกิดข้อผิดพลาด', 'เกิดข้อผิดพลาดในการส่งออกไฟล์', 'error');
       }
     },
 

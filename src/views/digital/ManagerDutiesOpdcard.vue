@@ -194,6 +194,7 @@
 
 <script>
 import axios from 'axios';
+import Swal from 'sweetalert2';
 
 export default {
   name: 'DutyManager',
@@ -282,7 +283,7 @@ export default {
               btn.classList.replace('btn-outline-success', 'btn-success');
             }, 2000);
           } else {
-            alert('เกิดข้อผิดพลาด: ' + response.data.message);
+            Swal.fire('เกิดข้อผิดพลาด', response.data.message || 'ไม่สามารถบันทึกได้', 'error');
           }
         })
         .catch((error) => console.error(error));
@@ -292,25 +293,35 @@ export default {
         .post(`${this.apiUrl}?action=updateDuty`, this.currentDuty)
         .then((response) => {
           if (response.data.message === 'Update successful') {
-            alert('บันทึกข้อมูลเรียบร้อย');
+            Swal.fire({ icon: 'success', title: 'บันทึกข้อมูลเรียบร้อย', timer: 1500, showConfirmButton: false });
             this.showModal = false;
             this.fetchDuties();
           } else {
-            alert('เกิดข้อผิดพลาด: ' + response.data.message);
+            Swal.fire('เกิดข้อผิดพลาด', response.data.message || 'ไม่สามารถบันทึกได้', 'error');
           }
         })
         .catch((error) => console.error(error));
     },
-    deleteDuty(id) {
-      if (confirm('คุณต้องการลบข้อมูลนี้ใช่หรือไม่?')) {
+    async deleteDuty(id) {
+      const result = await Swal.fire({
+        icon: 'warning',
+        title: 'ยืนยันการลบข้อมูล',
+        text: 'คุณต้องการลบข้อมูลนี้ใช่หรือไม่?',
+        showCancelButton: true,
+        confirmButtonText: 'ลบข้อมูล',
+        cancelButtonText: 'ยกเลิก',
+        confirmButtonColor: '#dc2626',
+        reverseButtons: true
+      });
+      if (result.isConfirmed) {
         axios
           .post(`${this.apiUrl}?action=deleteDuty`, { id: id })
           .then((response) => {
             if (response.data.message === 'Delete successful') {
-              alert('ลบข้อมูลเรียบร้อย');
+              Swal.fire({ icon: 'success', title: 'ลบข้อมูลเรียบร้อย', timer: 1500, showConfirmButton: false });
               this.fetchDuties();
             } else {
-              alert('เกิดข้อผิดพลาด: ' + response.data.message);
+              Swal.fire('เกิดข้อผิดพลาด', response.data.message || 'ไม่สามารถลบได้', 'error');
             }
           })
           .catch((error) => console.error(error));

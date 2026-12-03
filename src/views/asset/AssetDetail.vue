@@ -395,7 +395,17 @@ export default {
       }
     },
     async deleteSoftware(id) {
-      if (!confirm('Delete this software?')) return;
+      const result = await Swal.fire({
+        icon: 'warning',
+        title: 'ยืนยันการลบซอฟต์แวร์',
+        text: 'คุณต้องการลบรายการซอฟต์แวร์นี้ใช่หรือไม่?',
+        showCancelButton: true,
+        confirmButtonText: 'ลบ',
+        cancelButtonText: 'ยกเลิก',
+        confirmButtonColor: '#dc2626',
+        reverseButtons: true
+      });
+      if (!result.isConfirmed) return;
       try {
         const res = await axios.post('/api-digital/asset/delete_software.php', { id });
         if (res.data.status === 'success') this.open(this.asset.id);

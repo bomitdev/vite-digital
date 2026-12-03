@@ -30,7 +30,7 @@ if (!$isAdmin) {
 $input = file_get_contents('php://input');
 $data = json_decode($input, true);
 
-if (!isset($data['is_otp_enabled'])) {
+if (!is_array($data) || (!isset($data['is_otp_enabled']) && !isset($data['is_login_alert_enabled']))) {
     http_response_code(400);
     echo json_encode(['status' => 'error', 'message' => 'Invalid data']);
     exit;
@@ -38,8 +38,21 @@ if (!isset($data['is_otp_enabled'])) {
 
 $settingsFile = __DIR__ . '/../../config_settings.json';
 $settings = [
-    'is_otp_enabled' => (bool)$data['is_otp_enabled']
+    'is_otp_enabled' => true,
+    'is_login_alert_enabled' => true,
 ];
+if (file_exists($settingsFile)) {
+    $existing = json_decode(file_get_contents($settingsFile), true);
+    if (is_array($existing)) {
+        $settings = array_merge($settings, $existing);
+    }
+}
+if (isset($data['is_otp_enabled'])) {
+    $settings['is_otp_enabled'] = (bool)$data['is_otp_enabled'];
+}
+if (isset($data['is_login_alert_enabled'])) {
+    $settings['is_login_alert_enabled'] = (bool)$data['is_login_alert_enabled'];
+}
 
 if (file_put_contents($settingsFile, json_encode($settings, JSON_PRETTY_PRINT))) {
     echo json_encode(['status' => 'success', 'message' => 'Settings saved successfully']);

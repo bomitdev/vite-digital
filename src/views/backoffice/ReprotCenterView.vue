@@ -767,7 +767,7 @@ const saveStatus = async () => {
       if (statusForm.value.success_date_only && statusForm.value.success_time_only) {
         successDate = `${statusForm.value.success_date_only} ${statusForm.value.success_time_only}:00`;
       } else {
-        alert('กรุณาระบุวันที่และเวลาที่เสร็จสิ้น');
+        await Swal.fire('กรุณากรอกข้อมูล', 'กรุณาระบุวันที่และเวลาที่เสร็จสิ้น', 'warning');
         return;
       }
     }
@@ -829,14 +829,14 @@ const saveData = async () => {
 
     const response = await axios.post(url, payload);
     if (response.data.status === 'success') {
-      alert('บันทึกสำเร็จ!');
+      await Swal.fire({ icon: 'success', title: 'บันทึกสำเร็จ!', timer: 1500, showConfirmButton: false });
       closeModal();
       fetchData();
     } else {
-      alert('เกิดข้อผิดพลาดจาก Server: ' + response.data.message);
+      Swal.fire('เกิดข้อผิดพลาดจาก Server', response.data.message || 'ไม่สามารถบันทึกได้', 'error');
     }
   } catch (err) {
-    alert('เกิดข้อผิดพลาด: ' + err.message);
+    Swal.fire('เกิดข้อผิดพลาด', err.message, 'error');
   } finally {
     isSaving.value = false;
   }
@@ -879,28 +879,55 @@ const getStatusName = (id) => {
 };
 
 // แก้ไขฟังก์ชัน Logout ให้ถูกต้อง
-const logout = () => {
-  if (confirm('คุณต้องการออกจากระบบใช่หรือไม่?')) {
+const logout = async () => {
+  const result = await Swal.fire({
+    icon: 'question',
+    title: 'ยืนยันการออกจากระบบ',
+    text: 'คุณต้องการออกจากระบบใช่หรือไม่?',
+    showCancelButton: true,
+    confirmButtonText: '<i class="bi bi-box-arrow-right me-1"></i> ออกจากระบบ',
+    cancelButtonText: 'ยกเลิก',
+    confirmButtonColor: '#dc2626',
+    cancelButtonColor: '#64748b',
+    reverseButtons: true
+  });
+  if (result.isConfirmed) {
     localStorage.removeItem('user_token');
+    await Swal.fire({
+      icon: 'success',
+      title: 'ออกจากระบบเรียบร้อยแล้ว',
+      timer: 1000,
+      showConfirmButton: false
+    });
     router.push('/login');
   }
 };
 
 const deleteItem = async (id) => {
-  if (!confirm('ยืนยันการลบข้อมูล?')) return;
+  const result = await Swal.fire({
+    icon: 'warning',
+    title: 'ยืนยันการลบข้อมูล?',
+    text: 'ข้อมูลที่ลบแล้วจะไม่สามารถกู้คืนได้',
+    showCancelButton: true,
+    confirmButtonText: 'ลบข้อมูล',
+    cancelButtonText: 'ยกเลิก',
+    confirmButtonColor: '#dc2626',
+    reverseButtons: true
+  });
+  if (!result.isConfirmed) return;
   try {
     const response = await axios.post('/api-hosoffice/delete_report.php', {
       data_id: id
     });
     if (response.data.status === 'success') {
-      alert('ลบข้อมูลสำเร็จ');
+      await Swal.fire({ icon: 'success', title: 'ลบข้อมูลสำเร็จ', timer: 1500, showConfirmButton: false });
       closeModal(); // Close modal if open
       fetchData();
     } else {
-      alert('เกิดข้อผิดพลาด: ' + response.data.message);
+      Swal.fire('เกิดข้อผิดพลาด', response.data.message || 'ไม่สามารถลบได้', 'error');
     }
   } catch (err) {
-    alert('Error: ' + err.message);
+    Swal.fire('เกิดข้อผิดพลาด', err.message, 'error');
   }
 };
 

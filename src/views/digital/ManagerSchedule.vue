@@ -1134,47 +1134,97 @@
       class="modal fade show d-block"
       tabindex="-1"
       role="dialog"
-      style="background-color: rgba(0, 0, 0, 0.5)"
+      style="background-color: rgba(15, 23, 42, 0.55); backdrop-filter: blur(4px);"
+      @click.self="closeProcessModal"
     >
-      <div class="modal-dialog modal-sm modal-dialog-centered" role="document">
-        <div class="modal-content">
-          <div class="modal-header bg-warning-subtle text-dark border-0">
-            <h5 class="modal-title fw-bold"><i class="bi bi-gear-fill me-2"></i>ประมวลผลเวลา</h5>
+      <div class="modal-dialog modal-dialog-centered" style="max-width: 440px;" role="document">
+        <div class="modal-content border-0 rounded-4 shadow-lg overflow-hidden">
+          <div class="modal-header bg-white border-bottom px-4 py-3 d-flex align-items-center justify-content-between">
+            <div class="d-flex align-items-center gap-3">
+              <div
+                class="rounded-3 d-flex align-items-center justify-content-center bg-warning-subtle text-warning-emphasis"
+                style="width: 42px; height: 42px;"
+              >
+                <i class="bi bi-clock-history fs-5"></i>
+              </div>
+              <div>
+                <h5 class="modal-title fw-bold mb-0 text-dark">ประมวลผลเวลาเข้า-ออก</h5>
+                <small class="text-muted">คำนวณเวลาสแกนนิ้วประจำเดือนใหม่</small>
+              </div>
+            </div>
             <button type="button" class="btn-close" @click="closeProcessModal"></button>
           </div>
-          <div class="modal-body p-4">
-            <p class="small text-muted mb-3">
-              เลือกเดือนและปีที่ต้องการประมวลผล (ข้อมูลเดิมจะถูกล้าง)
-            </p>
-            <div class="mb-3">
-              <label class="form-label fw-bold small">เดือน</label>
-              <select class="form-select" v-model="processForm.month">
-                <option v-for="(m, i) in months" :key="i" :value="i + 1">{{ m }}</option>
-              </select>
-            </div>
-            <div class="mb-3">
-              <label class="form-label fw-bold small">ปี (ค.ศ.)</label>
-              <select class="form-select" v-model="processForm.year">
-                <option
-                  v-for="y in [currentYear - 1, currentYear, currentYear + 1]"
-                  :key="y"
-                  :value="y"
+          <div class="modal-body p-4 bg-light-subtle">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+              <span class="small fw-semibold text-secondary">เลือกช่วงเวลา</span>
+              <div class="d-flex gap-1">
+                <button
+                  type="button"
+                  class="btn btn-xs btn-outline-secondary rounded-pill px-2 py-0 bg-white"
+                  style="font-size: 0.75rem;"
+                  @click="
+                    processForm.month = new Date().getMonth() + 1;
+                    processForm.year = new Date().getFullYear();
+                  "
                 >
-                  {{ y }}
-                </option>
-              </select>
+                  เดือนนี้
+                </button>
+                <button
+                  type="button"
+                  class="btn btn-xs btn-outline-secondary rounded-pill px-2 py-0 bg-white"
+                  style="font-size: 0.75rem;"
+                  @click="
+                    (() => {
+                      const d = new Date();
+                      d.setMonth(d.getMonth() - 1);
+                      processForm.month = d.getMonth() + 1;
+                      processForm.year = d.getFullYear();
+                    })()
+                  "
+                >
+                  เดือนที่แล้ว
+                </button>
+              </div>
+            </div>
+
+            <div class="row g-3 mb-3">
+              <div class="col-7">
+                <label class="form-label fw-semibold small text-dark mb-1">เดือน</label>
+                <select class="form-select rounded-3 shadow-xs" v-model="processForm.month">
+                  <option v-for="(m, i) in months" :key="i" :value="i + 1">{{ m }}</option>
+                </select>
+              </div>
+              <div class="col-5">
+                <label class="form-label fw-semibold small text-dark mb-1">ปี (พ.ศ.)</label>
+                <select class="form-select rounded-3 shadow-xs" v-model="processForm.year">
+                  <option
+                    v-for="y in [currentYear - 1, currentYear, currentYear + 1]"
+                    :key="y"
+                    :value="y"
+                  >
+                    {{ y + 543 }} ({{ y }})
+                  </option>
+                </select>
+              </div>
+            </div>
+
+            <div class="alert alert-warning border-0 bg-warning-subtle text-dark rounded-3 d-flex align-items-start gap-2 mb-0 py-2 px-3 small">
+              <i class="bi bi-exclamation-triangle-fill text-warning-emphasis mt-1"></i>
+              <div>
+                ข้อมูลสรุปเวลาเดิมของเดือนที่เลือกจะถูกล้างและคำนวณใหม่จากบันทึกสแกนนิ้วล่าสุด
+              </div>
             </div>
           </div>
-          <div class="modal-footer border-0 pt-0">
-            <button type="button" class="btn btn-secondary btn-sm" @click="closeProcessModal">
+          <div class="modal-footer bg-white border-top px-4 py-3 d-flex justify-content-end gap-2">
+            <button type="button" class="btn btn-light border rounded-pill px-4" @click="closeProcessModal">
               ยกเลิก
             </button>
             <button
               type="button"
-              class="btn btn-warning btn-sm fw-bold"
+              class="btn btn-warning text-dark fw-bold rounded-pill px-4 shadow-xs"
               @click="confirmProcessTime"
             >
-              ยืนยันประมวลผล
+              <i class="bi bi-play-circle-fill me-1"></i>ยืนยันประมวลผล
             </button>
           </div>
         </div>
@@ -1789,9 +1839,26 @@ export default {
     goHome() {
       this.$router.push('/home-backoffice');
     },
-    logout() {
-      if (confirm('คุณต้องการออกจากระบบใช่หรือไม่?')) {
+    async logout() {
+      const result = await Swal.fire({
+        icon: 'question',
+        title: 'ยืนยันการออกจากระบบ',
+        text: 'คุณต้องการออกจากระบบใช่หรือไม่?',
+        showCancelButton: true,
+        confirmButtonText: '<i class="bi bi-box-arrow-right me-1"></i> ออกจากระบบ',
+        cancelButtonText: 'ยกเลิก',
+        confirmButtonColor: '#dc2626',
+        cancelButtonColor: '#64748b',
+        reverseButtons: true
+      });
+      if (result.isConfirmed) {
         localStorage.removeItem('user_token'); // ล้าง Token
+        await Swal.fire({
+          icon: 'success',
+          title: 'ออกจากระบบเรียบร้อยแล้ว',
+          timer: 1000,
+          showConfirmButton: false
+        });
         this.$router.push('/login'); // กลับหน้า Login
       }
     },
@@ -2380,16 +2447,16 @@ export default {
         if (response.data.status === 'success') {
           this.staffList = response.data.data;
         } else {
-          alert('ไม่สามารถดึงรายชื่อเจ้าหน้าที่ได้: ' + response.data.message);
+          Swal.fire('เกิดข้อผิดพลาด', 'ไม่สามารถดึงรายชื่อเจ้าหน้าที่ได้: ' + response.data.message, 'error');
         }
       } catch (error) {
         console.error('Fetch Staff Error:', error);
-        alert('เกิดข้อผิดพลาดในการดึงรายชื่อ');
+        Swal.fire('เกิดข้อผิดพลาด', 'เกิดข้อผิดพลาดในการดึงรายชื่อ', 'error');
       }
     },
     async submitScanForm() {
       if (!this.scanForm.target_user_id) {
-        alert('กรุณาเลือกชื่อเจ้าหน้าที่');
+        Swal.fire('แจ้งเตือน', 'กรุณาเลือกชื่อเจ้าหน้าที่', 'warning');
         return;
       }
 
@@ -2404,7 +2471,7 @@ export default {
       }
 
       if (entriesPayload.length === 0) {
-        alert('กรุณากรอกเวลาที่ต้องการเพิ่มอย่างน้อย 1 รายการ');
+        Swal.fire('แจ้งเตือน', 'กรุณากรอกเวลาที่ต้องการเพิ่มอย่างน้อย 1 รายการ', 'warning');
         return;
       }
 
@@ -2422,14 +2489,20 @@ export default {
         );
 
         if (response.data.status === 'success') {
-          alert(`เพิ่มข้อมูลเรียบร้อยแล้ว (${response.data.message})`);
+          Swal.fire({
+            icon: 'success',
+            title: 'เพิ่มข้อมูลเรียบร้อยแล้ว',
+            text: response.data.message,
+            timer: 1800,
+            showConfirmButton: false
+          });
           this.closeScanModal();
         } else {
-          alert('Error: ' + response.data.message);
+          Swal.fire('เกิดข้อผิดพลาด', response.data.message || 'ไม่สามารถบันทึกได้', 'error');
         }
       } catch (error) {
         console.error('Submit Error:', error);
-        alert('เกิดข้อผิดพลาดในการบันทึก');
+        Swal.fire('เกิดข้อผิดพลาด', 'เกิดข้อผิดพลาดในการบันทึก', 'error');
       }
     },
     processTime() {
@@ -2442,13 +2515,30 @@ export default {
       this.showProcessModal = false;
     },
     async confirmProcessTime() {
-      if (
-        !confirm(
-          `ยืนยันการประมวลผลเวลาประจำเดือน ${this.months[this.processForm.month - 1]} ${this.processForm.year}?\nข้อมูลเก่าในระบบสำหรับเดือนนี้จะถูกล้างและคำนวณใหม่`
-        )
-      ) {
+      const monthLabel = `${this.months[this.processForm.month - 1]} ${this.processForm.year}`;
+      const result = await Swal.fire({
+        icon: 'warning',
+        title: 'ยืนยันการประมวลผลเวลา',
+        html: `ต้องการประมวลผลเวลาประจำเดือน <b>${monthLabel}</b> ใช่หรือไม่?<br><small class="text-muted">ข้อมูลเก่าในระบบสำหรับเดือนนี้จะถูกล้างและคำนวณใหม่</small>`,
+        showCancelButton: true,
+        confirmButtonText: 'ยืนยันประมวลผล',
+        cancelButtonText: 'ยกเลิก',
+        confirmButtonColor: '#eab308',
+        cancelButtonColor: '#64748b',
+        reverseButtons: true
+      });
+      if (!result.isConfirmed) {
         return;
       }
+
+      Swal.fire({
+        title: 'กำลังประมวลผลเวลา...',
+        text: `กรุณารอสักครู่ (${monthLabel})`,
+        allowOutsideClick: false,
+        didOpen: () => {
+          Swal.showLoading();
+        }
+      });
 
       try {
         const token = localStorage.getItem('user_token');
@@ -2464,7 +2554,13 @@ export default {
         );
 
         if (response.data.status === 'success') {
-          alert('ประมวลผลเสร็จสิ้น');
+          await Swal.fire({
+            icon: 'success',
+            title: 'ประมวลผลเสร็จสิ้น',
+            text: `ประมวลผลเวลาประจำเดือน ${monthLabel} เรียบร้อยแล้ว`,
+            timer: 1800,
+            showConfirmButton: false
+          });
           this.closeProcessModal();
           // if processed month == view month, refresh
           if (
@@ -2474,11 +2570,11 @@ export default {
             this.fetchSchedule();
           }
         } else {
-          alert('เกิดข้อผิดพลาด: ' + response.data.message);
+          Swal.fire('เกิดข้อผิดพลาด', response.data.message || 'ไม่สามารถประมวลผลได้', 'error');
         }
       } catch (error) {
         console.error('Process Error', error);
-        alert('เกิดข้อผิดพลาดในการเชื่อมต่อ');
+        Swal.fire('เกิดข้อผิดพลาด', 'เกิดข้อผิดพลาดในการเชื่อมต่อเซิร์ฟเวอร์', 'error');
       }
     },
 
@@ -2533,17 +2629,26 @@ export default {
         if (response.data.status === 'success') {
           this.checkTimeLogs = response.data.data;
         } else {
-          alert('ไม่สามารถดึงข้อมูลได้: ' + response.data.message);
+          Swal.fire('เกิดข้อผิดพลาด', 'ไม่สามารถดึงข้อมูลได้: ' + response.data.message, 'error');
         }
       } catch (error) {
         console.error('Check Time Error', error);
-        alert('เกิดข้อผิดพลาดในการเชื่อมต่อ');
+        Swal.fire('เกิดข้อผิดพลาด', 'เกิดข้อผิดพลาดในการเชื่อมต่อ', 'error');
       } finally {
         this.isCheckTimeLoading = false;
       }
     },
     async updateFingerScan(log) {
-      if (!confirm(`ยืนยันการแก้ไขข้อมูล ${log.date} เวลา ${log.time} (${log.type})?`)) return;
+      const result = await Swal.fire({
+        icon: 'question',
+        title: 'ยืนยันการแก้ไขข้อมูล',
+        text: `ต้องการแก้ไขข้อมูล ${log.date} เวลา ${log.time} (${log.type}) ใช่หรือไม่?`,
+        showCancelButton: true,
+        confirmButtonText: 'บันทึก',
+        cancelButtonText: 'ยกเลิก',
+        reverseButtons: true
+      });
+      if (!result.isConfirmed) return;
 
       try {
         const token = localStorage.getItem('user_token');
@@ -2561,17 +2666,27 @@ export default {
         );
 
         if (response.data.status === 'success') {
-          alert('บันทึกข้อมูลสำเร็จ');
+          Swal.fire({ icon: 'success', title: 'บันทึกข้อมูลสำเร็จ', timer: 1500, showConfirmButton: false });
         } else {
-          alert('เกิดข้อผิดพลาด: ' + response.data.message);
+          Swal.fire('เกิดข้อผิดพลาด', response.data.message || 'ไม่สามารถบันทึกได้', 'error');
         }
       } catch (error) {
         console.error('Update Error', error);
-        alert('เกิดข้อผิดพลาดในการบันทึก');
+        Swal.fire('เกิดข้อผิดพลาด', 'เกิดข้อผิดพลาดในการบันทึก', 'error');
       }
     },
     async deleteFingerScan(log) {
-      if (!confirm(`ยืนยันการลบรายการ ${log.date} เวลา ${log.time} หรือไม่?`)) return;
+      const result = await Swal.fire({
+        icon: 'warning',
+        title: 'ยืนยันการลบรายการ',
+        text: `ต้องการลบรายการ ${log.date} เวลา ${log.time} หรือไม่?`,
+        showCancelButton: true,
+        confirmButtonText: 'ลบรายการ',
+        cancelButtonText: 'ยกเลิก',
+        confirmButtonColor: '#dc2626',
+        reverseButtons: true
+      });
+      if (!result.isConfirmed) return;
 
       try {
         const token = localStorage.getItem('user_token');
@@ -2587,13 +2702,13 @@ export default {
 
         if (response.data.status === 'success') {
           this.checkTimeLogs = this.checkTimeLogs.filter((l) => l.id !== log.id);
-          alert('ลบข้อมูลสำเร็จ');
+          Swal.fire({ icon: 'success', title: 'ลบข้อมูลสำเร็จ', timer: 1500, showConfirmButton: false });
         } else {
-          alert('เกิดข้อผิดพลาด: ' + response.data.message);
+          Swal.fire('เกิดข้อผิดพลาด', response.data.message || 'ไม่สามารถลบได้', 'error');
         }
       } catch (error) {
         console.error('Delete Error', error);
-        alert('เกิดข้อผิดพลาดในการลบ');
+        Swal.fire('เกิดข้อผิดพลาด', 'เกิดข้อผิดพลาดในการลบ', 'error');
       }
     },
 
@@ -2632,12 +2747,16 @@ export default {
       }
     },
     async generateWorkingDays() {
-      if (
-        !confirm(
-          `ยืนยันการสร้างข้อมูลวันทำการสำหรับเดือน ${this.months[this.workingDaysForm.month - 1]} ${this.workingDaysForm.year}?`
-        )
-      )
-        return;
+      const result = await Swal.fire({
+        icon: 'question',
+        title: 'ยืนยันการสร้างข้อมูลวันทำการ',
+        text: `ต้องการสร้างข้อมูลวันทำการสำหรับเดือน ${this.months[this.workingDaysForm.month - 1]} ${this.workingDaysForm.year} ใช่หรือไม่?`,
+        showCancelButton: true,
+        confirmButtonText: 'ยืนยัน',
+        cancelButtonText: 'ยกเลิก',
+        reverseButtons: true
+      });
+      if (!result.isConfirmed) return;
 
       this.isLoadingWorkingDays = true;
       try {
@@ -2654,21 +2773,30 @@ export default {
         );
 
         if (res.data.status === 'success') {
-          alert(res.data.message);
+          Swal.fire({ icon: 'success', title: 'สำเร็จ', text: res.data.message, timer: 1800, showConfirmButton: false });
           this.fetchWorkingDays();
         } else {
-          alert('Failed: ' + res.data.message);
+          Swal.fire('ไม่สำเร็จ', res.data.message || 'ไม่สามารถสร้างข้อมูลได้', 'error');
         }
       } catch (e) {
         console.error(e);
-        alert('Error generating dates');
+        Swal.fire('เกิดข้อผิดพลาด', 'Error generating dates', 'error');
       } finally {
         this.isLoadingWorkingDays = false;
       }
     },
     async deleteWorkingDay(dateObj) {
-      if (!confirm(`ยืนยันการลบวันที่ ${this.formatDate(dateObj.gov_date)} ออกจากวันทำการ?`))
-        return;
+      const result = await Swal.fire({
+        icon: 'warning',
+        title: 'ยืนยันการลบวันทำการ',
+        text: `ต้องการลบวันที่ ${this.formatDate(dateObj.gov_date)} ออกจากวันทำการใช่หรือไม่?`,
+        showCancelButton: true,
+        confirmButtonText: 'ลบ',
+        cancelButtonText: 'ยกเลิก',
+        confirmButtonColor: '#dc2626',
+        reverseButtons: true
+      });
+      if (!result.isConfirmed) return;
 
       try {
         const token = localStorage.getItem('user_token');
@@ -2685,11 +2813,11 @@ export default {
         if (res.data.status === 'success') {
           this.workingDaysList = this.workingDaysList.filter((d) => d.gov_id !== dateObj.gov_id);
         } else {
-          alert('Failed: ' + res.data.message);
+          Swal.fire('ไม่สำเร็จ', res.data.message || 'ไม่สามารถลบได้', 'error');
         }
       } catch (e) {
         console.error(e);
-        alert('Error deleting date');
+        Swal.fire('เกิดข้อผิดพลาด', 'Error deleting date', 'error');
       }
     },
 
@@ -2879,20 +3007,20 @@ export default {
           role === 'administrator';
 
         if (!isAllowedRole) {
-          alert('คุณไม่มีสิทธิ์เข้าถึงหน้านี้ (เฉพาะผู้ดูแลระบบ หรือผู้ได้รับสิทธิ์จัดตารางเวร IT)');
+          await Swal.fire('ไม่มีสิทธิ์เข้าถึง', 'คุณไม่มีสิทธิ์เข้าถึงหน้านี้ (เฉพาะผู้ดูแลระบบ หรือผู้ได้รับสิทธิ์จัดตารางเวร IT)', 'warning');
           this.$router.push('/home-backoffice');
           return;
         }
 
         this.hasAccess = true;
       } else {
-        alert('ไม่สามารถตรวจสอบสิทธิ์ได้');
+        await Swal.fire('ไม่สามารถตรวจสอบสิทธิ์ได้', 'กรุณาเข้าสู่ระบบใหม่อีกครั้ง', 'error');
         this.$router.push('/home-backoffice');
         return;
       }
     } catch (error) {
       console.error(error);
-      alert('เกิดข้อผิดพลาดในการตรวจสอบสิทธิ์');
+      await Swal.fire('เกิดข้อผิดพลาด', 'เกิดข้อผิดพลาดในการตรวจสอบสิทธิ์', 'error');
       this.$router.push('/home-backoffice');
       return;
     }

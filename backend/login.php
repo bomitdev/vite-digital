@@ -5,6 +5,7 @@ session_start();
 require_once "./config.php";
 require_once "./auth_utils.php";
 require_once "./audit_log_helper.php";
+require_once "./moph_alert_helper.php";
 
 $data = json_decode(file_get_contents("php://input"), true);
 $username = $data['username'] ?? '';
@@ -128,6 +129,14 @@ try {
                 'details' => "เข้าสู่ระบบสำเร็จ ({$user['officer_login_name']})",
             ], $pdo3 ?? null);
         }
+
+        sendLoginSuccessMophAlert(
+            $pdo3 ?? null,
+            (int)$user['officer_id'],
+            (string)$user['officer_name'],
+            (string)$user['officer_login_name'],
+            (string)($user['HR_CID'] ?? '')
+        );
 
         echo json_encode([
             "success" => true,

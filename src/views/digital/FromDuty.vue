@@ -108,6 +108,7 @@
 
 <script>
 import axios from 'axios';
+import Swal from 'sweetalert2';
 
 export default {
   data() {
@@ -167,11 +168,17 @@ export default {
       }
     },
     async copyFromOpdCard() {
-      if (
-        !confirm(
-          `คุณต้องการคัดลอกตารางเวรจาก "ห้องบัตร" ประจำเดือน ${this.months[this.copyMonth - 1]} ${this.copyYear} มาลงใน "ตารางเวร IT" ใช่หรือไม่?\n\n(คำเตือน: ข้อมูลเวร IT ของเดือนนี้จะถูกลบและแทนที่ด้วยข้อมูลจากห้องบัตรทั้งหมด!)`
-        )
-      ) {
+      const result = await Swal.fire({
+        icon: 'warning',
+        title: 'ยืนยันการคัดลอกตารางเวร',
+        html: `คุณต้องการคัดลอกตารางเวรจาก <b>"ห้องบัตร"</b> ประจำเดือน <b>${this.months[this.copyMonth - 1]} ${this.copyYear}</b> มาลงใน <b>"ตารางเวร IT"</b> ใช่หรือไม่?<br><small class="text-danger">(คำเตือน: ข้อมูลเวร IT ของเดือนนี้จะถูกลบและแทนที่ด้วยข้อมูลจากห้องบัตรทั้งหมด!)</small>`,
+        showCancelButton: true,
+        confirmButtonText: 'ยืนยันคัดลอก',
+        cancelButtonText: 'ยกเลิก',
+        confirmButtonColor: '#eab308',
+        reverseButtons: true
+      });
+      if (!result.isConfirmed) {
         return;
       }
       try {
@@ -189,15 +196,16 @@ export default {
 
         if (response.data.status === 'success') {
           this.message = response.data.message;
+          Swal.fire({ icon: 'success', title: 'คัดลอกสำเร็จ', text: response.data.message, timer: 2000, showConfirmButton: false });
           setTimeout(() => {
             this.message = '';
           }, 5000);
         } else {
-          alert('เกิดข้อผิดพลาด: ' + response.data.message);
+          Swal.fire('เกิดข้อผิดพลาด', response.data.message || 'ไม่สามารถคัดลอกได้', 'error');
         }
       } catch (error) {
         console.error('Copy Error', error);
-        alert('เกิดข้อผิดพลาดในการเชื่อมต่อ');
+        Swal.fire('เกิดข้อผิดพลาด', 'เกิดข้อผิดพลาดในการเชื่อมต่อ', 'error');
       }
     }
   }

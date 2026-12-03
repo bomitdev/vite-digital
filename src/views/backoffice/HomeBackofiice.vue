@@ -1522,6 +1522,7 @@
 
 <script>
 import axios from 'axios';
+import Swal from 'sweetalert2';
 
 export default {
   // ... (rest of script remains the same)
@@ -1636,13 +1637,19 @@ export default {
     async goToReportCenter() {
       // Check if Admin
       if (this.isAdmin) {
-        if (
-          confirm(
-            'คุณต้องการไปหน้าจัดการรายงาน (Admin) หรือไม่? กด OK เพื่อไป Admin, Cancel เพื่อไปดูรายงาน'
-          )
-        ) {
+        const result = await Swal.fire({
+          icon: 'question',
+          title: 'เลือกหน้าจัดการรายงาน',
+          text: 'คุณต้องการไปหน้าจัดการรายงาน (Admin) หรือดูรายงานทั่วไป?',
+          showCancelButton: true,
+          confirmButtonText: 'หน้าจัดการ (Admin)',
+          cancelButtonText: 'ดูรายงานทั่วไป',
+          confirmButtonColor: '#4f46e5',
+          cancelButtonColor: '#64748b'
+        });
+        if (result.isConfirmed) {
           this.$router.push({ path: '/report-center/admin' });
-        } else {
+        } else if (result.dismiss === Swal.DismissReason.cancel) {
           this.$router.push({ path: '/report-center' });
         }
       } else {
@@ -1653,14 +1660,14 @@ export default {
       if (this.isAdmin) {
         this.$router.push({ path: path });
       } else {
-        alert('คุณไม่มีสิทธิ์เข้าถึงเมนูนี้ (เฉพาะสิทธิ์ผู้ดูแลระบบ)');
+        Swal.fire('ไม่มีสิทธิ์เข้าถึง', 'คุณไม่มีสิทธิ์เข้าถึงเมนูนี้ (เฉพาะสิทธิ์ผู้ดูแลระบบ)', 'warning');
       }
     },
     async checkITAccessAndGo(path) {
       if (this.isItAdmin || this.isAdmin) {
         this.$router.push({ path: path });
       } else {
-        alert('คุณไม่มีสิทธิ์เข้าถึงเมนูนี้ (เฉพาะสิทธิ์งานบริการ IT)');
+        Swal.fire('ไม่มีสิทธิ์เข้าถึง', 'คุณไม่มีสิทธิ์เข้าถึงเมนูนี้ (เฉพาะสิทธิ์งานบริการ IT)', 'warning');
       }
     },
     async goToManagerSchedule() {
@@ -1865,9 +1872,26 @@ export default {
 
       this.visibleMenuCount = totalVisible;
     },
-    logout() {
-      if (confirm('คุณต้องการออกจากระบบใช่หรือไม่?')) {
+    async logout() {
+      const result = await Swal.fire({
+        icon: 'question',
+        title: 'ยืนยันการออกจากระบบ',
+        text: 'คุณต้องการออกจากระบบใช่หรือไม่?',
+        showCancelButton: true,
+        confirmButtonText: '<i class="bi bi-box-arrow-right me-1"></i> ออกจากระบบ',
+        cancelButtonText: 'ยกเลิก',
+        confirmButtonColor: '#dc2626',
+        cancelButtonColor: '#64748b',
+        reverseButtons: true
+      });
+      if (result.isConfirmed) {
         localStorage.removeItem('user_token');
+        await Swal.fire({
+          icon: 'success',
+          title: 'ออกจากระบบเรียบร้อยแล้ว',
+          timer: 1000,
+          showConfirmButton: false
+        });
         this.$router.push('/login');
       }
     }
