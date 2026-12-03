@@ -20,6 +20,7 @@ try {
     }
 
     $category_name = trim($data->category_name);
+    $parent_key = !empty($data->parent_key) ? trim((string)$data->parent_key) : null;
     // Generate a simple key based on timestamp or transliteration if needed.
     // For simplicity, we'll use a prefix with a random string or timestamp.
     $category_key = 'cat_' . time() . '_' . rand(100, 999);
@@ -28,10 +29,16 @@ try {
         $category_key = trim($data->category_key);
     }
 
-    $sql = "INSERT INTO document_categories (category_key, category_name) VALUES (:key, :name)";
+    $colChk = $pdo2->query("SHOW COLUMNS FROM document_categories LIKE 'parent_key'")->fetch(PDO::FETCH_ASSOC);
+    if (!$colChk) {
+        $pdo2->exec("ALTER TABLE document_categories ADD COLUMN parent_key VARCHAR(100) NULL DEFAULT NULL AFTER category_name");
+    }
+
+    $sql = "INSERT INTO document_categories (category_key, category_name, parent_key) VALUES (:key, :name, :parent_key)";
     $stmt = $pdo2->prepare($sql);
     $stmt->bindParam(':key', $category_key);
     $stmt->bindParam(':name', $category_name);
+    $stmt->bindParam(':parent_key', $parent_key);
     
     if ($stmt->execute()) {
         echo json_encode(["status" => "success", "message" => "เพิ่มหมวดหมู่สำเร็จ", "category_key" => $category_key]);

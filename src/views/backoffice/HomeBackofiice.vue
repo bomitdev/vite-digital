@@ -56,10 +56,39 @@
 
       <!-- Menu Grid -->
       <div class="row justify-content-center g-4 fade-in-up delay-100">
-        <div class="col-12">
-          <div class="d-flex align-items-center mb-4 px-2">
-            <div class="bg-primary rounded-pill me-3" style="width: 5px; height: 25px"></div>
-            <h4 class="fw-bold text-dark m-0">เมนูหลัก</h4>
+        <div class="col-12" ref="menuGrid">
+          <div class="d-flex flex-wrap align-items-center justify-content-between gap-3 mb-4 px-2">
+            <div class="d-flex align-items-center">
+              <div class="bg-primary rounded-pill me-3" style="width: 5px; height: 25px"></div>
+              <h4 class="fw-bold text-dark m-0">เมนูหลัก</h4>
+              <span
+                v-if="menuSearch.trim() !== '' && visibleMenuCount >= 0"
+                class="badge bg-primary-subtle text-primary rounded-pill ms-2 px-2 py-1"
+              >
+                พบ {{ visibleMenuCount }} เมนู
+              </span>
+            </div>
+            <div class="input-group shadow-sm rounded-pill overflow-hidden bg-white border" style="max-width: 340px;">
+              <span class="input-group-text bg-white border-0 ps-3 text-muted">
+                <i class="bi bi-search"></i>
+              </span>
+              <input
+                type="text"
+                class="form-control border-0 shadow-none bg-white"
+                v-model="menuSearch"
+                placeholder="ค้นหาเมนู... (เช่น เบิกวัสดุ, ตารางเวร)"
+                @keydown.esc="menuSearch = ''"
+              />
+              <button
+                v-if="menuSearch"
+                type="button"
+                class="btn btn-link text-muted border-0 pe-3 text-decoration-none"
+                @click="menuSearch = ''"
+                title="ล้างคำค้นหา"
+              >
+                <i class="bi bi-x-circle-fill"></i>
+              </button>
+            </div>
           </div>
 
           <!-- Category 1: บริการไอทีและทรัพย์สิน (IT Support & Assets) -->
@@ -1172,6 +1201,22 @@
               </div>
             </div>
           </template>
+
+          <div
+            v-if="menuSearch.trim() !== '' && visibleMenuCount === 0"
+            class="text-center py-5 bg-white rounded-4 shadow-sm border my-3"
+          >
+            <i class="bi bi-search fs-1 text-muted opacity-50 d-block mb-2"></i>
+            <h6 class="fw-bold text-dark mb-1">ไม่พบเมนูที่ตรงกับ "{{ menuSearch }}"</h6>
+            <p class="text-muted small mb-3">ลองใช้คำค้นหาอื่น เช่น เบิก, คลัง, ตารางเวร, รายงาน</p>
+            <button
+              type="button"
+              class="btn btn-sm btn-outline-primary rounded-pill px-3"
+              @click="menuSearch = ''"
+            >
+              แสดงเมนูทั้งหมด
+            </button>
+          </div>
         </div>
       </div>
     </div>
@@ -1496,7 +1541,9 @@ export default {
       hasDeptScheduleAccess: false,
       showDeptScheduleModal: false,
       loadingDeptGroups: false,
-      deptScheduleGroups: []
+      deptScheduleGroups: [],
+      menuSearch: '',
+      visibleMenuCount: -1
     };
   },
   computed: {
@@ -1787,11 +1834,47 @@ export default {
       this.showWarehouseModal = false;
       this.$router.push({ path: '/inventory-dashboard', query: { tab: 'settings' } });
     },
+    filterMenuCards() {
+      const root = this.$refs.menuGrid;
+      if (!root) return;
+      const q = String(this.menuSearch || '').trim().toLowerCase();
+      let totalVisible = 0;
+
+      const rows = root.querySelectorAll('.row');
+      rows.forEach((row) => {
+        const cols = Array.from(row.children).filter((el) => el.querySelector('.nav-card'));
+        if (cols.length === 0) return;
+
+        let rowVisible = 0;
+        cols.forEach((col) => {
+          const text = (col.textContent || '').toLowerCase();
+          const matched = q === '' || text.includes(q);
+          col.style.display = matched ? '' : 'none';
+          if (matched) {
+            rowVisible++;
+            totalVisible++;
+          }
+        });
+
+        row.style.display = q !== '' && rowVisible === 0 ? 'none' : '';
+        const prev = row.previousElementSibling;
+        if (prev && prev.tagName === 'H6') {
+          prev.style.display = q !== '' && rowVisible === 0 ? 'none' : '';
+        }
+      });
+
+      this.visibleMenuCount = totalVisible;
+    },
     logout() {
       if (confirm('คุณต้องการออกจากระบบใช่หรือไม่?')) {
         localStorage.removeItem('user_token');
         this.$router.push('/login');
       }
+    }
+  },
+  watch: {
+    menuSearch() {
+      this.$nextTick(() => this.filterMenuCards());
     }
   },
   mounted() {

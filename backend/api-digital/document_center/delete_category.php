@@ -33,6 +33,15 @@ try {
         exit;
     }
 
+    $subStmt = $pdo2->prepare("SELECT COUNT(*) as cnt FROM document_categories WHERE parent_key = :key");
+    $subStmt->bindParam(':key', $category_key);
+    $subStmt->execute();
+    $subRes = $subStmt->fetch(PDO::FETCH_ASSOC);
+    if (($subRes['cnt'] ?? 0) > 0) {
+        echo json_encode(["status" => "error", "message" => "ไม่สามารถลบได้ เนื่องจากยังมีประเภทย่อยอยู่ในหมวดหมู่นี้"]);
+        exit;
+    }
+
     $sql = "DELETE FROM document_categories WHERE category_key = :key";
     $stmt = $pdo2->prepare($sql);
     $stmt->bindParam(':key', $category_key);

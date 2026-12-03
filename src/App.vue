@@ -80,17 +80,75 @@
               <i class="bi bi-info-circle-fill"></i> <span>ข้อมูลสำคัญ</span>
             </a>
             <ul
-              class="dropdown-menu dropdown-menu-end animate slideIn"
+              class="dropdown-menu dropdown-menu-end animate slideIn important-dropdown"
               :class="{ show: activeDropdown === 'important' }"
               aria-labelledby="importantLinks"
             >
               <li><h6 class="dropdown-header">เอกสาร & ระเบียบ</h6></li>
-              <li v-for="cat in docCategories" :key="cat.category_key">
-                <RouterLink class="dropdown-item" :to="`/docs/${cat.category_key}`">
-                  <i class="bi bi-file-earmark-text"></i> {{ cat.category_name }}
-                </RouterLink>
-              </li>
-              <li class="nav-item dropdown-submenu">
+              <template v-for="cat in docCategoryTree" :key="cat.category_key">
+                <li
+                  v-if="(cat.children && cat.children.length > 0) || (cat.files && cat.files.length > 0)"
+                  class="nav-item dropdown-submenu dropend"
+                  @mouseenter="activeSubmenu = cat.category_key"
+                  @mouseleave="activeSubmenu = null"
+                >
+                  <RouterLink
+                    class="dropdown-item dropdown-toggle d-flex align-items-center justify-content-between"
+                    :to="`/docs/${cat.category_key}`"
+                  >
+                    <span>
+                      <i class="bi" :class="cat.children && cat.children.length > 0 ? 'bi-folder2-open' : 'bi-file-earmark-text'"></i>
+                      {{ cat.category_name }}
+                    </span>
+                  </RouterLink>
+                  <ul
+                    class="dropdown-menu submenu-scroll"
+                    :class="{ show: activeSubmenu === cat.category_key }"
+                  >
+                    <li v-if="cat.children && cat.children.length > 0">
+                      <RouterLink class="dropdown-item bg-light fw-bold" :to="`/docs/${cat.category_key}`">
+                        <i class="bi bi-grid"></i> {{ cat.category_name }} (ทั้งหมด)
+                      </RouterLink>
+                    </li>
+                    <template v-for="sub in cat.children" :key="sub.category_key">
+                      <li v-if="sub.files && sub.files.length > 0">
+                        <h6 class="dropdown-header text-primary fw-bold mt-1">{{ sub.category_name }}</h6>
+                      </li>
+                      <li v-else>
+                        <RouterLink class="dropdown-item" :to="`/docs/${sub.category_key}`">
+                          <i class="bi bi-folder"></i> {{ sub.category_name }}
+                        </RouterLink>
+                      </li>
+                      <li v-for="sf in sub.files" :key="'sf-' + sf.id">
+                        <a
+                          class="dropdown-item ps-4"
+                          :href="`/backend/api-digital/uploads/${encodeURIComponent(sf.file_path)}`"
+                          target="_blank"
+                          rel="noopener"
+                        >
+                          <i class="bi bi-file-earmark-pdf text-danger"></i> {{ sf.file_name }}
+                        </a>
+                      </li>
+                    </template>
+                    <li v-for="f in cat.files" :key="'f-' + f.id">
+                      <a
+                        class="dropdown-item"
+                        :href="`/backend/api-digital/uploads/${encodeURIComponent(f.file_path)}`"
+                        target="_blank"
+                        rel="noopener"
+                      >
+                        <i class="bi bi-file-earmark-pdf text-danger"></i> {{ f.file_name }}
+                      </a>
+                    </li>
+                  </ul>
+                </li>
+                <li v-else>
+                  <RouterLink class="dropdown-item" :to="`/docs/${cat.category_key}`">
+                    <i class="bi bi-file-earmark-text"></i> {{ cat.category_name }}
+                  </RouterLink>
+                </li>
+              </template>
+              <li class="nav-item dropdown-submenu dropend">
                 <RouterLink class="dropdown-item dropdown-toggle" to="/structure">
                   <i class="bi bi-diagram-3"></i> ผังองค์กร
                 </RouterLink>
@@ -471,7 +529,7 @@
 </template>
 
 <script setup>
-import { onMounted, onUnmounted, ref } from 'vue';
+import { computed, onMounted, onUnmounted, ref } from 'vue';
 import { useRouter, useRoute } from 'vue-router';
 import AppFooter from './components/AppFooter.vue';
 
@@ -486,6 +544,21 @@ let timeoutInterval = null;
 // =========================
 const orgMenu = ref([]);
 const docCategories = ref([]);
+const docCategoryTree = computed(() => {
+  const list = docCategories.value || [];
+  const roots = list.filter((c) => !c.parent_key);
+  const byParent = {};
+  for (const c of list) {
+    if (c.parent_key) {
+      if (!byParent[c.parent_key]) byParent[c.parent_key] = [];
+      byParent[c.parent_key].push(c);
+    }
+  }
+  return roots.map((r) => ({
+    ...r,
+    children: byParent[r.category_key] || []
+  }));
+});
 const activeDropdown = ref(null);
 const activeSubmenu = ref(null);
 const isAdminUser = ref(false);
@@ -869,16 +942,39 @@ onUnmounted(() => {
 /* =========================
    SUBMENU
 ========================= */
+.important-dropdown {
+  overflow: visible !important;
+}
+
 .dropdown-submenu {
   position: relative;
 }
 
+.dropdown-submenu.dropend > .dropdown-toggle::after {
+  display: inline-block;
+  margin-left: 0.4em;
+  vertical-align: middle;
+  content: "";
+  border-top: 0.3em solid transparent;
+  border-right: 0;
+  border-bottom: 0.3em solid transparent;
+  border-left: 0.35em solid;
+}
+
 .dropdown-submenu .dropdown-menu {
-  top: 0;
+  top: -4px;
   left: 100%;
-  margin-left: 0.5rem;
+  right: auto;
+  margin-top: 0 !important;
+  margin-left: 0.2rem;
   display: none;
   z-index: 1060;
+}
+
+@media (min-width: 992px) {
+  .dropdown-submenu:hover > .dropdown-menu {
+    display: block;
+  }
 }
 
 .dropdown-submenu .dropdown-menu.show {

@@ -25,6 +25,13 @@ try {
         throw new Exception("No file uploaded.");
     }
 
+    $category = isset($_POST['category']) ? trim((string)$_POST['category']) : 'general';
+    $stSub = $pdo2->prepare("SELECT COUNT(*) FROM document_categories WHERE parent_key = ?");
+    $stSub->execute([$category]);
+    if ((int)$stSub->fetchColumn() > 0) {
+        throw new Exception("หมวดหมู่นี้มีประเภทย่อย กรุณาเลือกประเภทย่อยก่อนอัปโหลดเอกสาร");
+    }
+
     $file = $_FILES['pdf_file'];
     $uploadDir = __DIR__ . '/../uploads/';
     if (!is_dir($uploadDir)) {
