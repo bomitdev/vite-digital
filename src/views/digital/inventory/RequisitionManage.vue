@@ -257,7 +257,7 @@
                 <td class="small text-muted text-nowrap">
                   <span>{{ formatDate(req.request_date) }}</span>
                   <button
-                    v-if="canApproveRequisition(req) || isInventoryAdmin || isSystemAdmin"
+                    v-if="isSystemAdmin"
                     type="button"
                     class="btn btn-link btn-sm p-0 ms-1 text-primary align-baseline"
                     title="แก้ไขวันที่ขอเบิก"
@@ -1052,14 +1052,8 @@ export default {
       return n1 !== '' && n1 === n2;
     },
     canEditRequisition(req) {
-      if (!req) return false;
-      if (req.status === 'PENDING') {
-        return this.canApproveRequisition(req) || this.isOwnRequisition(req);
-      }
-      if (req.status === 'APPROVED') {
-        return this.canApproveRequisition(req);
-      }
-      return false;
+      if (!req || !this.isSystemAdmin) return false;
+      return req.status === 'PENDING' || req.status === 'APPROVED';
     },
     canCancelRequisition(req) {
       if (!req || req.status === 'APPROVED') return false;
