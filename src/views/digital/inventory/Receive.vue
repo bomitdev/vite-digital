@@ -405,7 +405,40 @@
                 <span class="badge bg-success-subtle text-success border rounded-pill">{{ receiptHistory.length }} ใบ</span>
               </div>
               <div class="d-flex flex-wrap align-items-center gap-2">
-                <div class="input-group input-group-sm" style="width: 260px;">
+                <select
+                  class="form-select form-select-sm"
+                  style="width: auto; min-width: 150px;"
+                  v-model="receiptHistoryItemTypeId"
+                  @change="fetchReceiptsHistory"
+                >
+                  <option value="">ทุกประเภทพัสดุ</option>
+                  <option v-for="t in itemTypes" :key="'rh-type-' + t.id" :value="String(t.id)">
+                    {{ t.code ? `[${t.code}] ` : '' }}{{ t.name }}
+                  </option>
+                </select>
+                <select
+                  class="form-select form-select-sm"
+                  style="width: auto;"
+                  v-model="receiptHistoryMonth"
+                  @change="fetchReceiptsHistory"
+                >
+                  <option value="">ทุกเดือน</option>
+                  <option v-for="(mName, mIdx) in thaiMonthNames" :key="'rh-m-' + mIdx" :value="String(mIdx + 1)">
+                    {{ mName }}
+                  </option>
+                </select>
+                <select
+                  class="form-select form-select-sm"
+                  style="width: auto;"
+                  v-model="receiptHistoryYear"
+                  @change="fetchReceiptsHistory"
+                >
+                  <option value="">ทุกปี</option>
+                  <option v-for="yr in receiptHistoryYearOptions" :key="'rh-y-' + yr" :value="String(yr)">
+                    พ.ศ. {{ yr + 543 }}
+                  </option>
+                </select>
+                <div class="input-group input-group-sm" style="width: 240px;">
                   <span class="input-group-text bg-white"><i class="bi bi-search text-muted"></i></span>
                   <input
                     type="text"
@@ -432,6 +465,30 @@
                   <i class="bi bi-arrow-clockwise me-1"></i>รีเฟรช
                 </button>
               </div>
+            </div>
+            <!-- สรุปยอดรับเข้าแยกตามประเภทพัสดุ -->
+            <div v-if="receiptTypeSummary.length > 0" class="px-4 py-2 bg-light border-bottom d-flex flex-wrap align-items-center gap-2">
+              <span class="small fw-bold text-secondary me-1">
+                <i class="bi bi-pie-chart-fill text-success me-1"></i>สรุปตามประเภท:
+              </span>
+              <button
+                v-for="ts in receiptTypeSummary"
+                :key="'ts-' + ts.item_type_id"
+                type="button"
+                class="btn btn-sm rounded-pill px-3 py-1 d-inline-flex align-items-center gap-1"
+                :class="String(receiptHistoryItemTypeId) === String(ts.item_type_id) ? 'btn-success shadow-xs' : 'btn-white bg-white border text-dark'"
+                style="font-size: 0.78rem;"
+                @click="toggleReceiptTypeFilter(ts.item_type_id)"
+              >
+                <span class="fw-semibold">{{ ts.item_type_code ? `[${ts.item_type_code}] ` : '' }}{{ ts.item_type_name }}:</span>
+                <span class="fw-bold" :class="String(receiptHistoryItemTypeId) === String(ts.item_type_id) ? 'text-white' : 'text-success'">
+                  {{ formatCurrency(ts.total_amount) }} บ.
+                </span>
+                <span class="opacity-75">({{ ts.item_count }} รายการ)</span>
+              </button>
+              <span class="ms-auto badge bg-success-subtle text-success border border-success-subtle rounded-pill px-3 py-2" style="font-size: 0.8rem;">
+                รวมทั้งหมด: {{ formatCurrency(receiptTypeSummaryTotal) }} บาท
+              </span>
             </div>
             <div class="card-body p-0">
               <div v-if="loadingReceipts" class="text-center py-4 text-muted">
@@ -466,7 +523,16 @@
                       <td class="text-center">
                         <span class="badge bg-secondary-subtle text-dark border rounded-pill">{{ rc.item_count }} รายการ</span>
                       </td>
-                      <td class="text-end fw-bold text-success">{{ formatCurrency(rc.total_amount) }}</td>
+                      <td class="text-end fw-bold text-success">
+                        <div>{{ formatCurrency(rc.total_amount) }}</div>
+                        <small
+                          v-if="receiptHistoryItemTypeId && Number(rc.bill_total_amount) !== Number(rc.total_amount)"
+                          class="text-muted fw-normal"
+                          style="font-size: 0.72rem;"
+                        >
+                          ทั้งบิล {{ formatCurrency(rc.bill_total_amount) }}
+                        </small>
+                      </td>
                       <td class="small">{{ rc.receiver_name || '-' }}</td>
                       <td class="text-center">
                         <a
@@ -1243,8 +1309,12 @@ export default {
       isDropdownOpen: false,
       isSubmitting: false,
       receiptHistory: [],
+      receiptTypeSummary: [],
       loadingReceipts: false,
       receiptHistorySearch: '',
+      receiptHistoryItemTypeId: '',
+      receiptHistoryMonth: '',
+      receiptHistoryYear: '',
       receiptHistoryPage: 1,
       receiptHistoryPageSize: 10,
       showReceiptDetailModal: false,
@@ -1327,6 +1397,16 @@ export default {
     paginatedReceipts() {
       const start = (this.receiptHistoryPage - 1) * this.receiptHistoryPageSize;
       return this.receiptHistory.slice(start, start + this.receiptHistoryPageSize);
+    },
+    receiptTypeSummaryTotal() {
+      return this.receiptTypeSummary.reduce((sum, ts) => sum + (Number(ts.total_amount) || 0), 0);
+    },
+    thaiMonthNames() {
+      return ['มกราคม', 'กุมภาพันธ์', 'มีนาคม', 'เมษายน', 'พฤษภาคม', 'มิถุนายน', 'กรกฎาคม', 'สิงหาคม', 'กันยายน', 'ตุลาคม', 'พฤศจิกายน', 'ธันวาคม'];
+    },
+    receiptHistoryYearOptions() {
+      const y = new Date().getFullYear();
+      return [y - 2, y - 1, y, y + 1];
     },
     editReceiptTotal() {
       return (this.editReceiptForm.items || []).reduce(
@@ -1607,9 +1687,16 @@ export default {
       if (!dt) return '-';
       return moment(dt).format('DD/MM/YYYY HH:mm');
     },
+    toggleReceiptTypeFilter(typeId) {
+      const target = String(typeId || '');
+      if (!target || target === '0') return;
+      this.receiptHistoryItemTypeId = String(this.receiptHistoryItemTypeId) === target ? '' : target;
+      this.fetchReceiptsHistory();
+    },
     async fetchReceiptsHistory() {
       if (!this.form.warehouse_id) {
         this.receiptHistory = [];
+        this.receiptTypeSummary = [];
         return;
       }
       this.loadingReceipts = true;
@@ -1622,9 +1709,19 @@ export default {
         if (this.receiptHistorySearch.trim()) {
           params.set('search', this.receiptHistorySearch.trim());
         }
+        if (this.receiptHistoryItemTypeId) {
+          params.set('item_type_id', this.receiptHistoryItemTypeId);
+        }
+        if (this.receiptHistoryMonth) {
+          params.set('month', this.receiptHistoryMonth);
+        }
+        if (this.receiptHistoryYear) {
+          params.set('year', this.receiptHistoryYear);
+        }
         const res = await axios.get(`/api-digital/inventory/receipts_list.php?${params.toString()}`);
         if (res.data?.status === 'success') {
           this.receiptHistory = res.data.data || [];
+          this.receiptTypeSummary = res.data.type_summary || [];
         }
       } catch (err) {
         console.error('Error fetching receipts history:', err);

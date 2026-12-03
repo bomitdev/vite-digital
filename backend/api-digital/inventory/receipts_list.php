@@ -96,6 +96,12 @@ try {
     }
 
     $warehouse_id = isset($_GET['warehouse_id']) && $_GET['warehouse_id'] !== '' ? (int)$_GET['warehouse_id'] : 0;
+    $item_type_id = isset($_GET['item_type_id']) && $_GET['item_type_id'] !== '' ? (int)$_GET['item_type_id'] : 0;
+    $filter_month = isset($_GET['month']) && $_GET['month'] !== '' ? (int)$_GET['month'] : 0;
+    $filter_year = isset($_GET['year']) && $_GET['year'] !== '' ? (int)$_GET['year'] : 0;
+    if ($filter_year > 2400) {
+        $filter_year -= 543;
+    }
     $search = trim((string)($_GET['search'] ?? ''));
     $limit = isset($_GET['limit']) ? max(10, min(200, (int)$_GET['limit'])) : 50;
 
@@ -107,31 +113,84 @@ try {
         $params[] = $warehouse_id;
     }
 
+    if ($filter_month >= 1 && $filter_month <= 12) {
+        $where[] = "MONTH(r.receipt_date) = ?";
+        $params[] = $filter_month;
+    }
+
+    if ($filter_year > 0) {
+        $where[] = "YEAR(r.receipt_date) = ?";
+        $params[] = $filter_year;
+    }
+
     if ($search !== '') {
         $where[] = "(r.receipt_no LIKE ? OR r.invoice_no LIKE ? OR v.vendor_name LIKE ? OR r.receiver_name LIKE ? OR r.remark LIKE ?)";
         $like = "%{$search}%";
         array_push($params, $like, $like, $like, $like, $like);
     }
 
+    $whereSql = implode(" AND ", $where);
+
+    // Summary by item type (across all matching receipts before item_type filter)
+    $summarySql = "
+        SELECT
+            COALESCE(i.item_type_id, 0) AS item_type_id,
+            COALESCE(it.code, '') AS item_type_code,
+            COALESCE(it.name, 'ไม่ระบุประเภท') AS item_type_name,
+            COUNT(DISTINCT r.id) AS receipt_count,
+            COUNT(ri.id) AS item_count,
+            COALESCE(SUM(ri.qty), 0) AS total_qty,
+            COALESCE(SUM(ri.qty * ri.unit_cost), 0) AS total_amount
+        FROM inv_receipts r
+        LEFT JOIN inv_vendors v ON r.vendor_id = v.id
+        JOIN inv_receipt_items ri ON ri.receipt_id = r.id
+        LEFT JOIN inv_items i ON ri.item_id = i.id
+        LEFT JOIN inv_item_types it ON i.item_type_id = it.id
+        WHERE {$whereSql}
+        GROUP BY COALESCE(i.item_type_id, 0), COALESCE(it.code, ''), COALESCE(it.name, 'ไม่ระบุประเภท')
+        ORDER BY total_amount DESC, item_type_name ASC
+    ";
+    $stmtSum = $pdo2->prepare($summarySql);
+    $stmtSum->execute($params);
+    $typeSummary = $stmtSum->fetchAll(PDO::FETCH_ASSOC);
+
+    $listWhere = $where;
+    $listParams = $params;
+    $itemCountExpr = "(SELECT COUNT(*) FROM inv_receipt_items ri WHERE ri.receipt_id = r.id)";
+    $amountExpr = "r.total_amount";
+
+    if ($item_type_id > 0) {
+        $listWhere[] = "EXISTS (SELECT 1 FROM inv_receipt_items ri2 JOIN inv_items i2 ON ri2.item_id = i2.id WHERE ri2.receipt_id = r.id AND i2.item_type_id = ?)";
+        $listParams[] = $item_type_id;
+        $itemCountExpr = "(SELECT COUNT(*) FROM inv_receipt_items ri2 JOIN inv_items i2 ON ri2.item_id = i2.id WHERE ri2.receipt_id = r.id AND i2.item_type_id = " . (int)$item_type_id . ")";
+        $amountExpr = "(SELECT COALESCE(SUM(ri2.qty * ri2.unit_cost), 0) FROM inv_receipt_items ri2 JOIN inv_items i2 ON ri2.item_id = i2.id WHERE ri2.receipt_id = r.id AND i2.item_type_id = " . (int)$item_type_id . ")";
+    }
+
     $sql = "
         SELECT r.id, r.receipt_no, r.receipt_date, r.warehouse_id, r.invoice_no,
-               r.total_amount, r.receiver_name, r.remark, r.attachment_url, r.attachment_name, r.status,
+               r.total_amount AS bill_total_amount,
+               {$amountExpr} AS total_amount,
+               r.receiver_name, r.remark, r.attachment_url, r.attachment_name, r.status,
                COALESCE(v.vendor_name, '') AS vendor_name,
                COALESCE(w.name, '') AS warehouse_name,
-               (SELECT COUNT(*) FROM inv_receipt_items ri WHERE ri.receipt_id = r.id) AS item_count
+               {$itemCountExpr} AS item_count
         FROM inv_receipts r
         LEFT JOIN inv_vendors v ON r.vendor_id = v.id
         LEFT JOIN inv_warehouses w ON r.warehouse_id = w.id
-        WHERE " . implode(" AND ", $where) . "
+        WHERE " . implode(" AND ", $listWhere) . "
         ORDER BY r.receipt_date DESC, r.id DESC
         LIMIT {$limit}
     ";
 
     $stmt = $pdo2->prepare($sql);
-    $stmt->execute($params);
+    $stmt->execute($listParams);
     $rows = $stmt->fetchAll(PDO::FETCH_ASSOC);
 
-    echo json_encode(['status' => 'success', 'data' => $rows], JSON_UNESCAPED_UNICODE);
+    echo json_encode([
+        'status' => 'success',
+        'data' => $rows,
+        'type_summary' => $typeSummary
+    ], JSON_UNESCAPED_UNICODE);
 } catch (Exception $e) {
     http_response_code(500);
     echo json_encode(['status' => 'error', 'message' => $e->getMessage()], JSON_UNESCAPED_UNICODE);

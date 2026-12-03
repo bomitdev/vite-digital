@@ -261,7 +261,7 @@ function handleReceipts($pdo, $warehouse_id, $category_id, $vendor_id, $start_da
     }
 
     if ($search !== '') {
-        $where[] = "(r.receipt_no LIKE ? OR r.invoice_no LIKE ? OR i.item_name LIKE ? OR i.item_code LIKE ? OR v.name LIKE ?)";
+        $where[] = "(r.receipt_no LIKE ? OR r.invoice_no LIKE ? OR i.item_name LIKE ? OR i.item_code LIKE ? OR v.vendor_name LIKE ?)";
         $params[] = "%$search%";
         $params[] = "%$search%";
         $params[] = "%$search%";
@@ -278,7 +278,7 @@ function handleReceipts($pdo, $warehouse_id, $category_id, $vendor_id, $start_da
             r.receipt_no,
             r.receipt_date,
             w.name as warehouse_name,
-            v.name as vendor_name,
+            v.vendor_name as vendor_name,
             po.po_number,
             r.invoice_no,
             i.item_code,
@@ -332,7 +332,7 @@ function handleReceipts($pdo, $warehouse_id, $category_id, $vendor_id, $start_da
  * 4. Outward / Issue Report
  */
 function handleIssues($pdo, $warehouse_id, $category_id, $start_date, $end_date, $search) {
-    $where = ["1=1"];
+    $where = ["COALESCE(iss.status, '') != 'CANCELLED'"];
     $params = [];
 
     if ($warehouse_id) {
@@ -459,11 +459,14 @@ function handleMovement($pdo, $warehouse_id, $category_id, $start_date, $end_dat
             u.name as unit_name,
             COALESCE(NULLIF(i.standard_price, 0), NULLIF(i.last_purchase_price, 0), 0) as unit_price,
             
-            -- Beginning balance before start_date
+            -- Beginning balance before start_date (exclude cancelled issues and CANCEL_ISSUE reversals)
             COALESCE((
                 SELECT SUM(CASE WHEN t.transaction_type = 'IN' THEN t.qty_in ELSE -t.qty_out END)
                 FROM inv_stock_transactions t
+                LEFT JOIN inv_issues iss ON t.document_type = 'ISSUE' AND t.document_id = iss.id
                 WHERE t.item_id = i.id AND t.transaction_date < ? $whConditionTx
+                  AND t.document_type <> 'CANCEL_ISSUE'
+                  AND NOT (t.document_type = 'ISSUE' AND COALESCE(iss.status, '') = 'CANCELLED')
             ), 0) as beginning_qty,
             
             -- Period IN
@@ -471,6 +474,7 @@ function handleMovement($pdo, $warehouse_id, $category_id, $start_date, $end_dat
                 SELECT SUM(t.qty_in)
                 FROM inv_stock_transactions t
                 WHERE t.item_id = i.id AND t.transaction_type = 'IN' 
+                  AND t.document_type <> 'CANCEL_ISSUE'
                   AND t.transaction_date BETWEEN ? AND ? $whConditionTx
             ), 0) as in_qty,
             
@@ -478,7 +482,9 @@ function handleMovement($pdo, $warehouse_id, $category_id, $start_date, $end_dat
             COALESCE((
                 SELECT SUM(t.qty_out)
                 FROM inv_stock_transactions t
+                LEFT JOIN inv_issues iss ON t.document_type = 'ISSUE' AND t.document_id = iss.id
                 WHERE t.item_id = i.id AND t.transaction_type = 'OUT'
+                  AND NOT (t.document_type = 'ISSUE' AND COALESCE(iss.status, '') = 'CANCELLED')
                   AND t.transaction_date BETWEEN ? AND ? $whConditionTx
             ), 0) as out_qty
             
