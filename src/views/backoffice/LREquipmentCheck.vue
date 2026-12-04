@@ -87,62 +87,94 @@
       </ul>
 
       <!-- TAB 1: Checklist -->
-      <div v-if="activeTab === 'check'" class="row g-3">
-        <div v-if="loading" class="col-12 text-center py-5">
+      <div v-if="activeTab === 'check'" class="card border-0 shadow-sm rounded-4 overflow-hidden">
+        <div v-if="loading" class="text-center py-5">
           <div class="spinner-border text-primary"></div>
         </div>
-        <div v-for="eq in equipments" :key="eq.id" class="col-12 col-md-6 col-xl-4">
-          <div
-            class="card border-0 shadow-sm rounded-4 h-100"
-            :class="eq.current_session ? (eq.current_session.overall_status === 'ISSUE' ? 'border-start border-4 border-danger' : 'border-start border-4 border-success') : ''"
-          >
-            <div class="card-body p-4 d-flex flex-column">
-              <div class="d-flex justify-content-between align-items-start gap-2 mb-2">
-                <div>
-                  <span class="badge bg-light text-primary border me-1">{{ eq.code }}</span>
-                  <span class="badge bg-secondary-subtle text-secondary">{{ frequencyLabel(eq.frequency) }}</span>
-                </div>
-                <span v-if="!eq.current_session" class="badge bg-warning-subtle text-warning-emphasis rounded-pill px-2 py-1">
-                  ยังไม่ตรวจ
-                </span>
-                <span v-else-if="eq.current_session.overall_status === 'NORMAL'" class="badge bg-success-subtle text-success rounded-pill px-2 py-1">
-                  <i class="bi bi-check-circle-fill me-1"></i>พร้อมใช้
-                </span>
-                <span v-else class="badge bg-danger-subtle text-danger rounded-pill px-2 py-1">
-                  <i class="bi bi-exclamation-triangle-fill me-1"></i>พบปัญหา
-                </span>
-              </div>
-
-              <h6 class="fw-bold text-dark mb-1">{{ eq.name }}</h6>
-              <div class="small text-muted mb-3">
-                <i class="bi bi-geo-alt me-1"></i>{{ eq.location || 'ห้องคลอด (LR)' }} • {{ eq.items.length }} หัวข้อตรวจ
-              </div>
-
-              <div v-if="eq.current_session" class="bg-light rounded-3 p-2 px-3 small text-muted mb-3">
-                <div>ผู้ตรวจ: <strong class="text-dark">{{ eq.current_session.checker_name }}</strong></div>
-                <div>บันทึกเมื่อ: {{ formatDateTime(eq.current_session.updated_at) }}</div>
-              </div>
-
-              <div class="mt-auto d-flex gap-2">
-                <button
-                  type="button"
-                  class="btn btn-sm btn-success rounded-pill px-3 flex-grow-1 fw-semibold"
-                  @click="quickPassAll(eq)"
-                  :disabled="savingCheck || hasNumericItems(eq)"
-                  :title="hasNumericItems(eq) ? 'อุปกรณ์นี้มีช่องกรอกตัวเลข กรุณากดตรวจรายละเอียด' : 'ติ๊กปกติทั้งหมดและบันทึกทันที'"
-                >
-                  <i class="bi bi-check-all me-1"></i>ปกติทั้งหมด
-                </button>
-                <button
-                  type="button"
-                  class="btn btn-sm btn-outline-primary rounded-pill px-3 fw-semibold"
-                  @click="openCheckModal(eq)"
-                >
-                  <i class="bi bi-pencil-square me-1"></i>ตรวจรายละเอียด
-                </button>
-              </div>
-            </div>
-          </div>
+        <div v-else class="table-responsive">
+          <table class="table table-hover align-middle mb-0">
+            <thead class="table-light">
+              <tr>
+                <th class="ps-4" style="width: 95px;">รหัส</th>
+                <th>รายการอุปกรณ์ / จุดติดตั้ง / คงเหลือล่าสุด</th>
+                <th class="text-center text-nowrap" style="width: 100px;">ความถี่</th>
+                <th class="text-center text-nowrap" style="width: 120px;">สถานะ</th>
+                <th style="width: 190px;">ผู้ตรวจ / เวลา</th>
+                <th class="text-end pe-4 text-nowrap" style="width: 260px;">ตรวจเช็ก</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr v-if="equipments.length === 0">
+                <td colspan="6" class="text-center py-4 text-muted">ยังไม่มีรายการอุปกรณ์</td>
+              </tr>
+              <tr
+                v-for="eq in equipments"
+                :key="eq.id"
+                :class="eq.current_session?.overall_status === 'ISSUE' ? 'table-danger' : ''"
+              >
+                <td class="ps-4 text-nowrap">
+                  <span class="badge bg-light text-primary border">{{ eq.code }}</span>
+                </td>
+                <td>
+                  <div class="fw-bold text-dark">{{ eq.name }}</div>
+                  <div class="small text-muted">
+                    <i class="bi bi-geo-alt me-1"></i>{{ eq.location || 'ห้องคลอด (LR)' }} • {{ eq.items.length }} หัวข้อตรวจ
+                  </div>
+                  <div v-if="stockSummaryItems(eq).length > 0" class="mt-1 d-flex flex-wrap gap-1">
+                    <span
+                      v-for="si in stockSummaryItems(eq)"
+                      :key="'si-' + si.id"
+                      class="badge rounded-pill px-2 py-1"
+                      :class="si.min_val !== null && si.current_qty !== null && si.current_qty < si.min_val ? 'bg-danger-subtle text-danger border border-danger-subtle' : 'bg-info-subtle text-dark border'"
+                    >
+                      {{ si.item_label }}: คงเหลือ <strong>{{ si.current_qty ?? si.target_qty ?? 0 }}</strong> {{ si.unit_label }}
+                    </span>
+                  </div>
+                </td>
+                <td class="text-center text-nowrap">
+                  <span class="badge bg-secondary-subtle text-secondary rounded-pill px-2">{{ frequencyLabel(eq.frequency) }}</span>
+                </td>
+                <td class="text-center text-nowrap">
+                  <span v-if="!eq.current_session" class="badge bg-warning-subtle text-warning-emphasis rounded-pill px-3 py-1">
+                    ยังไม่ตรวจ
+                  </span>
+                  <span v-else-if="eq.current_session.overall_status === 'NORMAL'" class="badge bg-success-subtle text-success rounded-pill px-3 py-1">
+                    <i class="bi bi-check-circle-fill me-1"></i>พร้อมใช้
+                  </span>
+                  <span v-else class="badge bg-danger-subtle text-danger rounded-pill px-3 py-1">
+                    <i class="bi bi-exclamation-triangle-fill me-1"></i>พบปัญหา
+                  </span>
+                </td>
+                <td class="small">
+                  <template v-if="eq.current_session">
+                    <div class="fw-semibold text-dark">{{ eq.current_session.checker_name }}</div>
+                    <div class="text-muted">{{ formatDateTime(eq.current_session.updated_at) }}</div>
+                  </template>
+                  <span v-else class="text-muted">-</span>
+                </td>
+                <td class="text-end pe-4 text-nowrap">
+                  <div class="d-inline-flex gap-1">
+                    <button
+                      type="button"
+                      class="btn btn-sm btn-success rounded-pill px-3 fw-semibold"
+                      @click="quickPassAll(eq)"
+                      :disabled="savingCheck || hasNumericItems(eq)"
+                      :title="hasNumericItems(eq) ? 'อุปกรณ์นี้มีช่องกรอกตัวเลข/จำนวน กรุณากดตรวจรายละเอียด' : 'ติ๊กปกติทั้งหมดและบันทึกทันที'"
+                    >
+                      <i class="bi bi-check-all me-1"></i>ปกติทั้งหมด
+                    </button>
+                    <button
+                      type="button"
+                      class="btn btn-sm btn-outline-primary rounded-pill px-3 fw-semibold"
+                      @click="openCheckModal(eq)"
+                    >
+                      <i class="bi bi-pencil-square me-1"></i>ตรวจรายละเอียด
+                    </button>
+                  </div>
+                </td>
+              </tr>
+            </tbody>
+          </table>
         </div>
       </div>
 
@@ -154,7 +186,7 @@
               <tr>
                 <th class="ps-4">วันที่ / เวร</th>
                 <th>อุปกรณ์</th>
-                <th>หมวดหมู่</th>
+                <th>รายละเอียด / ใช้ไป-คงเหลือ</th>
                 <th>ผู้ตรวจ</th>
                 <th class="text-center">ผลตรวจ</th>
                 <th>หมายเหตุ</th>
@@ -169,8 +201,38 @@
                   <strong>{{ formatDate(h.check_date) }}</strong>
                   <span class="badge bg-light text-dark border ms-1">เวร {{ h.shift_code }}</span>
                 </td>
-                <td class="fw-semibold">{{ h.equipment_code }} - {{ h.equipment_name }}</td>
-                <td class="small text-muted">{{ h.category }}</td>
+                <td>
+                  <div class="fw-semibold">{{ h.equipment_code }} - {{ h.equipment_name }}</div>
+                  <small class="text-muted">{{ h.category }}</small>
+                </td>
+                <td class="small">
+                  <div v-if="getHistoryStockAndNumberDetails(h).length > 0" class="d-flex flex-column gap-1">
+                    <div v-for="(d, di) in getHistoryStockAndNumberDetails(h)" :key="di">
+                      <span class="fw-medium">{{ d.item_label }}:</span>
+                      <template v-if="d.check_type === 'STOCK'">
+                        <span class="badge bg-warning-subtle text-dark border ms-1">ใช้ไป {{ d.used_qty ?? 0 }} {{ d.unit_label }}</span>
+                        <span
+                          class="badge border ms-1"
+                          :class="d.status === 'FAIL' ? 'bg-danger-subtle text-danger' : 'bg-success-subtle text-success'"
+                        >
+                          คงเหลือ {{ d.remaining_qty ?? '-' }} {{ d.unit_label }}
+                        </span>
+                      </template>
+                      <template v-else-if="d.check_type === 'NUMBER'">
+                        <span
+                          class="badge border ms-1"
+                          :class="d.status === 'FAIL' ? 'bg-danger-subtle text-danger' : 'bg-info-subtle text-dark'"
+                        >
+                          {{ d.measured_value || '-' }} {{ d.unit_label }}
+                        </span>
+                      </template>
+                    </div>
+                  </div>
+                  <div v-else-if="getHistoryFailedDetails(h).length > 0" class="text-danger">
+                    พบปัญหา: {{ getHistoryFailedDetails(h).map(d => d.item_label).join(', ') }}
+                  </div>
+                  <span v-else class="text-muted">ตรวจครบปกติ</span>
+                </td>
                 <td class="small">{{ h.checker_name }}</td>
                 <td class="text-center">
                   <span v-if="h.overall_status === 'NORMAL'" class="badge bg-success-subtle text-success rounded-pill px-3">พร้อมใช้</span>
@@ -603,6 +665,15 @@ export default {
     },
     hasNumericItems(eq) {
       return (eq.items || []).some((it) => it.check_type === 'NUMBER' || it.check_type === 'STOCK');
+    },
+    stockSummaryItems(eq) {
+      return (eq.items || []).filter((it) => it.check_type === 'STOCK');
+    },
+    getHistoryStockAndNumberDetails(h) {
+      return (h.details || []).filter((d) => d.check_type === 'STOCK' || d.check_type === 'NUMBER');
+    },
+    getHistoryFailedDetails(h) {
+      return (h.details || []).filter((d) => d.status === 'FAIL');
     },
     formatDate(d) {
       if (!d) return '';

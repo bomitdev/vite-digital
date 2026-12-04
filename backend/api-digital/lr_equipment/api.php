@@ -311,6 +311,27 @@ try {
             LIMIT 30
         ");
         $history = $histStmt ? $histStmt->fetchAll(PDO::FETCH_ASSOC) : [];
+        if (!empty($history)) {
+            $hIds = array_map(fn($h) => (int)$h['id'], $history);
+            $hPh = implode(',', array_fill(0, count($hIds), '?'));
+            $stHDet = $pdo2->prepare("
+                SELECT d.session_id, d.status, d.measured_value, d.used_qty, d.remaining_qty, d.remark,
+                       ci.item_label, ci.check_type, ci.unit_label
+                FROM lr_check_details d
+                JOIN lr_checklist_items ci ON d.checklist_item_id = ci.id
+                WHERE d.session_id IN ($hPh)
+                ORDER BY ci.sort_order ASC, d.id ASC
+            ");
+            $stHDet->execute($hIds);
+            $hDetMap = [];
+            foreach ($stHDet->fetchAll(PDO::FETCH_ASSOC) as $hd) {
+                $hDetMap[(int)$hd['session_id']][] = $hd;
+            }
+            foreach ($history as &$h) {
+                $h['details'] = $hDetMap[(int)$h['id']] ?? [];
+            }
+            unset($h);
+        }
 
         // Notify settings
         $notifyChannel = (string)($pdo2->query("SELECT setting_value FROM lr_settings WHERE setting_key = 'notify_channel' LIMIT 1")->fetchColumn() ?: '');
