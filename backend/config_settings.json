@@ -1,4 +1,4 @@
 {
     "is_otp_enabled": false,
-    "is_login_alert_enabled": false
+    "is_login_alert_enabled": true
 }

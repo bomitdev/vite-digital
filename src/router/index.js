@@ -95,6 +95,11 @@ const routes = [
     meta: { requiresAuth: true }
   },
   {
+    path: '/lr-equipment-check',
+    component: () => import('../views/backoffice/LREquipmentCheck.vue'),
+    meta: { requiresAuth: true }
+  },
+  {
     path: '/user-manager',
     component: () => import('../views/backoffice/UserManagerView.vue'),
     meta: { requiresAuth: true } // ต้องล็อกอิน

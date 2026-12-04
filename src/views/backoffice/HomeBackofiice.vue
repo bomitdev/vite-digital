@@ -1142,6 +1142,37 @@
                   </div>
                 </div>
               </div>
+              <!-- LR Medical Equipment Checklist -->
+              <div
+                class="col-6 col-md-4 col-lg-3"
+                v-if="hasPermission(['menu_lr_equipment']) || isAdmin"
+              >
+                <div
+                  class="nav-card h-100 bg-white rounded-4 shadow-sm p-4 position-relative overflow-hidden cursor-pointer group border border-danger-subtle"
+                  @click="$router.push('/lr-equipment-check')"
+                >
+                  <div class="position-relative z-1 d-flex flex-column h-100">
+                    <div
+                      class="icon-box-small bg-danger-subtle text-danger rounded-3 mb-2 d-inline-flex align-items-center justify-content-center"
+                    >
+                      <i class="bi bi-heart-pulse-fill fs-4"></i>
+                    </div>
+                    <h6 class="fw-bold text-dark mb-1 text-truncate" title="เช็กอุปกรณ์ห้องคลอด (LR)">
+                      เช็กอุปกรณ์ห้องคลอด (LR)
+                    </h6>
+                    <p class="text-muted small mb-2 flex-grow-1" style="font-size: 0.75rem">
+                      ตรวจเช็กเครื่องมือแพทย์รายเวร & รายงาน HA
+                    </p>
+                    <div
+                      class="d-flex align-items-center text-danger fw-bold small mt-auto"
+                      style="font-size: 0.75rem"
+                    >
+                      เข้าใช้งาน
+                      <i class="bi bi-arrow-right ms-1 transition-transform group-hover-translate-x"></i>
+                    </div>
+                  </div>
+                </div>
+              </div>
               <!-- Git Sync -->
               <div class="col-6 col-md-4 col-lg-3" v-if="userProfile?.username === 'suriya'">
                 <div
@@ -1173,8 +1204,8 @@
                   </div>
                 </div>
               </div>
-              <!-- Central Audit Logs (Admin Only) -->
-              <div class="col-6 col-md-4 col-lg-3" v-if="isAdmin">
+              <!-- Central Audit Logs (Suriya Only) -->
+              <div class="col-6 col-md-4 col-lg-3" v-if="userProfile?.username === 'suriya'">
                 <div
                   class="nav-card h-100 bg-white rounded-4 shadow-sm p-3 position-relative overflow-hidden cursor-pointer group border border-primary-subtle"
                   @click="$router.push('/audit-logs')"
@@ -1560,6 +1591,7 @@ export default {
         'menu_borrow_it',
         'menu_revenue_report',
         'menu_projects',
+        'menu_lr_equipment',
         'backoffice_staff_all'
       ]);
     },

@@ -1,12 +1,54 @@
 <template>
   <div class="document-manager">
-    <div class="d-flex justify-content-between align-items-center mb-4">
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
       <h2 class="section-title mb-0">
         <i class="bi bi-folder2-open me-2"></i> {{ title || formatCategory(category) }}
+        <span v-if="files.length > 0" class="badge bg-primary-subtle text-primary rounded-pill fs-6 ms-2 px-2 py-1">
+          {{ files.length }} รายการ
+        </span>
       </h2>
-      <button v-if="isEditable" class="btn btn-primary btn-upload" @click="showUploadModal">
-        <i class="bi bi-cloud-upload me-2"></i> อัปโหลดเอกสาร
-      </button>
+      <div class="d-flex flex-wrap align-items-center gap-2">
+        <div v-if="files.length > 0" class="input-group input-group-sm" style="width: 220px;">
+          <span class="input-group-text bg-white"><i class="bi bi-search text-muted"></i></span>
+          <input
+            type="text"
+            class="form-control"
+            v-model="searchQuery"
+            placeholder="ค้นหาชื่อเอกสาร..."
+          />
+          <button
+            v-if="searchQuery"
+            type="button"
+            class="btn btn-outline-secondary"
+            @click="searchQuery = ''"
+          >
+            <i class="bi bi-x"></i>
+          </button>
+        </div>
+        <div v-if="files.length > 0" class="btn-group btn-group-sm" role="group" aria-label="View mode">
+          <button
+            type="button"
+            class="btn"
+            :class="viewMode === 'list' ? 'btn-primary' : 'btn-outline-secondary bg-white'"
+            @click="viewMode = 'list'"
+            title="มุมมองรายการ"
+          >
+            <i class="bi bi-list-ul"></i>
+          </button>
+          <button
+            type="button"
+            class="btn"
+            :class="viewMode === 'grid' ? 'btn-primary' : 'btn-outline-secondary bg-white'"
+            @click="viewMode = 'grid'"
+            title="มุมมองการ์ด"
+          >
+            <i class="bi bi-grid-fill"></i>
+          </button>
+        </div>
+        <button v-if="isEditable" class="btn btn-primary btn-upload" @click="showUploadModal">
+          <i class="bi bi-cloud-upload me-2"></i> อัปโหลดเอกสาร
+        </button>
+      </div>
     </div>
 
     <div v-if="loading" class="text-center py-5">
@@ -15,13 +57,93 @@
       </div>
     </div>
 
-    <div v-else-if="files.length === 0" class="text-center py-5 empty-state">
+    <div v-else-if="filteredFiles.length === 0" class="text-center py-5 empty-state">
       <i class="bi bi-inbox fs-1 text-muted"></i>
-      <p class="text-muted mt-2">ไม่พบเอกสารในหมวดนี้</p>
+      <p class="text-muted mt-2">
+        {{ searchQuery ? `ไม่พบเอกสารที่ตรงกับ "${searchQuery}"` : 'ไม่พบเอกสารในหมวดนี้' }}
+      </p>
     </div>
 
+    <!-- List View (Default) -->
+    <div v-else-if="viewMode === 'list'" class="card border-0 shadow-sm rounded-4 overflow-hidden">
+      <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+          <thead class="table-light">
+            <tr>
+              <th class="ps-4 text-center" style="width: 60px;">#</th>
+              <th>ชื่อเอกสาร</th>
+              <th class="text-nowrap" style="width: 170px;">วันที่อัปโหลด</th>
+              <th class="text-end pe-4 text-nowrap" style="width: 180px;">จัดการ</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr
+              v-for="(file, idx) in filteredFiles"
+              :key="'list-' + file.id"
+              class="cursor-pointer"
+              @click="openFile(file)"
+            >
+              <td class="ps-4 text-center text-muted small fw-semibold">{{ idx + 1 }}</td>
+              <td>
+                <div class="d-flex align-items-center gap-2">
+                  <i
+                    class="bi fs-4 flex-shrink-0"
+                    :class="isImage(file.file_name) ? 'bi-file-earmark-image-fill text-primary' : 'bi-file-earmark-pdf-fill text-danger'"
+                  ></i>
+                  <div>
+                    <div class="fw-semibold text-dark">{{ file.file_name }}</div>
+                    <span
+                      v-if="!isImage(file.file_name) && pdfPageCounts[file.id]"
+                      class="badge bg-secondary-subtle text-secondary rounded-pill"
+                      style="font-size: 0.7rem;"
+                    >
+                      {{ pdfPageCounts[file.id] }} หน้า
+                    </span>
+                  </div>
+                </div>
+              </td>
+              <td class="small text-muted text-nowrap">
+                <i class="bi bi-calendar-event me-1"></i>{{ formatDate(file.uploaded_at) }}
+              </td>
+              <td class="text-end pe-4 text-nowrap" @click.stop>
+                <div class="d-inline-flex gap-1">
+                  <button
+                    type="button"
+                    class="btn btn-sm btn-outline-primary rounded-pill px-3"
+                    @click="openFile(file)"
+                    title="เปิดดูเอกสาร"
+                  >
+                    <i class="bi bi-eye me-1"></i>เปิดดู
+                  </button>
+                  <button
+                    v-if="isEditable"
+                    type="button"
+                    class="btn btn-sm btn-outline-warning text-dark rounded-pill px-2"
+                    @click="renameFile(file)"
+                    title="แก้ไขชื่อเอกสาร"
+                  >
+                    <i class="bi bi-pencil-square"></i>
+                  </button>
+                  <button
+                    v-if="isEditable"
+                    type="button"
+                    class="btn btn-sm btn-outline-danger rounded-pill px-2"
+                    @click="confirmDelete(file)"
+                    title="ลบเอกสาร"
+                  >
+                    <i class="bi bi-trash"></i>
+                  </button>
+                </div>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- Grid View -->
     <div v-else class="row g-3">
-      <div v-for="file in files" :key="file.id" class="col-6 col-md-4 col-lg-3">
+      <div v-for="file in filteredFiles" :key="file.id" class="col-6 col-md-4 col-lg-3">
         <div class="card h-100 document-card shadow-sm overflow-hidden" @click="openFile(file)">
           <div class="pdf-cover-box bg-light d-flex align-items-center justify-content-center position-relative border-bottom">
             <img
@@ -176,7 +298,7 @@
 </template>
 
 <script setup>
-import { ref, onMounted, watch } from 'vue';
+import { ref, computed, onMounted, watch } from 'vue';
 import axios from 'axios';
 import Swal from 'sweetalert2';
 import * as pdfjsLib from 'pdfjs-dist';
@@ -199,6 +321,13 @@ const props = defineProps({
 });
 
 const files = ref([]);
+const viewMode = ref('list');
+const searchQuery = ref('');
+const filteredFiles = computed(() => {
+  const q = String(searchQuery.value || '').trim().toLowerCase();
+  if (!q) return files.value;
+  return files.value.filter((f) => String(f.file_name || '').toLowerCase().includes(q));
+});
 const loading = ref(false);
 const fileInput = ref(null);
 const pdfCovers = ref({});
@@ -384,6 +513,46 @@ const deleteFile = async (file) => {
       title: 'เกิดข้อผิดพลาด',
       text: 'ไม่สามารถลบไฟล์ได้'
     });
+  }
+};
+
+const renameFile = async (file) => {
+  const { value: newName } = await Swal.fire({
+    title: 'แก้ไขชื่อเอกสาร',
+    input: 'text',
+    inputLabel: 'ชื่อเอกสารที่แสดง',
+    inputValue: file.file_name,
+    showCancelButton: true,
+    confirmButtonText: 'บันทึก',
+    cancelButtonText: 'ยกเลิก',
+    reverseButtons: true,
+    inputValidator: (val) => {
+      if (!val || !val.trim()) {
+        return 'กรุณาระบุชื่อเอกสาร';
+      }
+    }
+  });
+
+  if (newName && newName.trim() !== file.file_name) {
+    try {
+      const res = await axios.post('/backend/api-digital/document_center/update_file_name.php', {
+        id: file.id,
+        file_name: newName.trim()
+      });
+      if (res.data?.status === 'success') {
+        file.file_name = newName.trim();
+        Swal.fire({
+          icon: 'success',
+          title: 'แก้ไขชื่อเรียบร้อยแล้ว',
+          timer: 1300,
+          showConfirmButton: false
+        });
+      } else {
+        Swal.fire('เกิดข้อผิดพลาด', res.data?.message || 'ไม่สามารถแก้ไขชื่อได้', 'error');
+      }
+    } catch (error) {
+      Swal.fire('เกิดข้อผิดพลาด', 'ไม่สามารถเชื่อมต่อเซิร์ฟเวอร์ได้', 'error');
+    }
   }
 };
 

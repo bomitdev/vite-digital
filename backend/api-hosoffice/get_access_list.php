@@ -8,6 +8,12 @@ header("Access-Control-Allow-Headers: Content-Type, Access-Control-Allow-Headers
 require '../config.php';
 
 try {
+    // Ensure LR equipment checklist menu permission exists
+    $pdo3->exec("
+        INSERT IGNORE INTO `10985_hos_access` (`access_id`, `access_name`, `access_status`)
+        VALUES ('menu_lr_equipment', 'เมนู - เช็กอุปกรณ์ห้องคลอด (LR)', 'Y')
+    ");
+
     // Assuming table name is 10985_hos_access based on request
     $sql = "SELECT access_id, access_name FROM `10985_hos_access` WHERE access_status = 'Y' ORDER BY access_name ASC";
     $stmt = $pdo3->prepare($sql);
