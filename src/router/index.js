@@ -100,6 +100,21 @@ const routes = [
     meta: { requiresAuth: true }
   },
   {
+    path: '/medication-error',
+    component: () => import('../views/backoffice/MedicationErrorView.vue'),
+    meta: { requiresAuth: true }
+  },
+  {
+    path: '/lr-risk-checklist',
+    component: () => import('../views/backoffice/LRRiskChecklistView.vue'),
+    meta: { requiresAuth: true }
+  },
+  {
+    path: '/ok-emergency',
+    component: () => import('../views/backoffice/OKEmergencyView.vue'),
+    meta: { requiresAuth: true }
+  },
+  {
     path: '/user-manager',
     component: () => import('../views/backoffice/UserManagerView.vue'),
     meta: { requiresAuth: true } // ต้องล็อกอิน

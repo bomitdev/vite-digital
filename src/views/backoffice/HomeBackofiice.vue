@@ -562,7 +562,15 @@
                   </div>
                 </div>
               </div>
+            </div>
+          </template>
 
+          <!-- Category: ห้องคลอด (LR) -->
+          <template v-if="showLrCategory">
+            <h6 class="fw-bold text-secondary mb-3 mt-4 border-bottom pb-2">
+              <i class="bi bi-heart-pulse-fill me-2 text-danger"></i>ห้องคลอด (LR)
+            </h6>
+            <div class="row g-3">
               <!-- LR Medical Equipment Checklist -->
               <div
                 class="col-6 col-md-4 col-lg-3"
@@ -586,6 +594,102 @@
                     </p>
                     <div
                       class="d-flex align-items-center text-danger fw-bold small mt-auto"
+                      style="font-size: 0.75rem"
+                    >
+                      เข้าใช้งาน
+                      <i class="bi bi-arrow-right ms-1 transition-transform group-hover-translate-x"></i>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Medication Error Recording Form -->
+              <div
+                class="col-6 col-md-4 col-lg-3"
+                v-if="hasPermission(['menu_med_error'])"
+              >
+                <div
+                  class="nav-card h-100 bg-white rounded-4 shadow-sm p-4 position-relative overflow-hidden cursor-pointer group border border-warning-subtle"
+                  @click="$router.push('/medication-error')"
+                >
+                  <div class="position-relative z-1 d-flex flex-column h-100">
+                    <div
+                      class="icon-box-small bg-warning-subtle text-warning-emphasis rounded-3 mb-2 d-inline-flex align-items-center justify-content-center"
+                    >
+                      <i class="bi bi-capsule-pill fs-4"></i>
+                    </div>
+                    <h6 class="fw-bold text-dark mb-1 text-truncate" title="ความคลาดเคลื่อนทางยา (ME)">
+                      ความคลาดเคลื่อนทางยา (ME)
+                    </h6>
+                    <p class="text-muted small mb-2 flex-grow-1" style="font-size: 0.75rem">
+                      แบบฟอร์มบันทึกความคลาดเคลื่อนทางยา (A–I)
+                    </p>
+                    <div
+                      class="d-flex align-items-center text-warning-emphasis fw-bold small mt-auto"
+                      style="font-size: 0.75rem"
+                    >
+                      เข้าใช้งาน
+                      <i class="bi bi-arrow-right ms-1 transition-transform group-hover-translate-x"></i>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- LR Risk Checklist (FM-LR-133) -->
+              <div
+                class="col-6 col-md-4 col-lg-3"
+                v-if="hasPermission(['menu_lr_risk'])"
+              >
+                <div
+                  class="nav-card h-100 bg-white rounded-4 shadow-sm p-4 position-relative overflow-hidden cursor-pointer group border border-info-subtle"
+                  @click="$router.push('/lr-risk-checklist')"
+                >
+                  <div class="position-relative z-1 d-flex flex-column h-100">
+                    <div
+                      class="icon-box-small bg-info-subtle text-info-emphasis rounded-3 mb-2 d-inline-flex align-items-center justify-content-center"
+                    >
+                      <i class="bi bi-shield-check fs-4"></i>
+                    </div>
+                    <h6 class="fw-bold text-dark mb-1 text-truncate" title="ตรวจสอบความเสี่ยงห้องคลอด (LR)">
+                      ความเสี่ยงห้องคลอด (LR)
+                    </h6>
+                    <p class="text-muted small mb-2 flex-grow-1" style="font-size: 0.75rem">
+                      รายการตรวจสอบความเสี่ยงรายเวร (FM-LR-133)
+                    </p>
+                    <div
+                      class="d-flex align-items-center text-info-emphasis fw-bold small mt-auto"
+                      style="font-size: 0.75rem"
+                    >
+                      เข้าใช้งาน
+                      <i class="bi bi-arrow-right ms-1 transition-transform group-hover-translate-x"></i>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- OK Emergency Table -->
+              <div
+                class="col-6 col-md-4 col-lg-3"
+                v-if="hasPermission(['menu_ok_emergency'])"
+              >
+                <div
+                  class="nav-card h-100 bg-white rounded-4 shadow-sm p-4 position-relative overflow-hidden cursor-pointer group border border-success-subtle"
+                  @click="$router.push('/ok-emergency')"
+                >
+                  <div class="position-relative z-1 d-flex flex-column h-100">
+                    <div
+                      class="icon-box-small bg-success-subtle text-success rounded-3 mb-2 d-inline-flex align-items-center justify-content-center"
+                    >
+                      <i class="bi bi-bag-plus-fill fs-4"></i>
+                    </div>
+                    <h6 class="fw-bold text-dark mb-1 text-truncate" title="ตาราง OK Emergency">
+                      ตาราง OK Emergency
+                    </h6>
+                    <p class="text-muted small mb-2 flex-grow-1" style="font-size: 0.75rem">
+                      เช็กยาและอุปกรณ์ฉุกเฉินรายเวร (40 รายการ)
+                    </p>
+                    <div
+                      class="d-flex align-items-center text-success fw-bold small mt-auto"
                       style="font-size: 0.75rem"
                     >
                       เข้าใช้งาน
@@ -1592,8 +1696,15 @@ export default {
         'menu_borrow_it',
         'menu_revenue_report',
         'menu_projects',
-        'menu_lr_equipment',
         'backoffice_staff_all'
+      ]);
+    },
+    showLrCategory() {
+      return this.hasPermission([
+        'menu_lr_equipment',
+        'menu_med_error',
+        'menu_lr_risk',
+        'menu_ok_emergency'
       ]);
     },
     hasGMAccess() {

@@ -8,10 +8,14 @@ header("Access-Control-Allow-Headers: Content-Type, Access-Control-Allow-Headers
 require '../config.php';
 
 try {
-    // Ensure LR equipment checklist menu permission exists
+    // Ensure LR equipment checklist, Medication Error, LR Risk & OK Emergency menu permissions exist
     $pdo3->exec("
         INSERT IGNORE INTO `10985_hos_access` (`access_id`, `access_name`, `access_status`)
-        VALUES ('menu_lr_equipment', 'เมนู - เช็กอุปกรณ์ห้องคลอด (LR)', 'Y')
+        VALUES
+          ('menu_lr_equipment', 'เมนู - เช็กอุปกรณ์ห้องคลอด (LR)', 'Y'),
+          ('menu_med_error', 'เมนู - บันทึกความคลาดเคลื่อนทางยา (Medication Error)', 'Y'),
+          ('menu_lr_risk', 'เมนู - ตรวจสอบความเสี่ยงห้องคลอด (LR)', 'Y'),
+          ('menu_ok_emergency', 'เมนู - ตาราง OK Emergency (ห้องคลอด LR)', 'Y')
     ");
 
     // Assuming table name is 10985_hos_access based on request
