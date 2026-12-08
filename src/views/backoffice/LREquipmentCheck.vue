@@ -597,9 +597,18 @@ export default {
             note: sess.note || ''
           };
         } else {
+          const carriedQty =
+            it?.current_qty !== null && it?.current_qty !== undefined
+              ? Number(it.current_qty)
+              : Number(it?.target_qty ?? 0);
+          const isShort =
+            it?.check_type === 'STOCK' &&
+            it?.target_qty !== null &&
+            it?.target_qty !== undefined &&
+            carriedQty < Number(it.target_qty);
           entries[eq.id] = {
-            overall_status: 'NORMAL',
-            remaining_qty: it?.check_type === 'STOCK' ? Number(it.target_qty ?? 0) : null,
+            overall_status: isShort ? 'ISSUE' : 'NORMAL',
+            remaining_qty: it?.check_type === 'STOCK' ? carriedQty : null,
             measured_value: '',
             note: ''
           };

@@ -498,14 +498,17 @@ export default {
       for (const item of this.items) {
         const key = `${this.shiftFormDate}|${this.shiftFormCode}|${item.id}`;
         const existing = this.shiftLogsMap[key];
-        entries[item.id] = existing
-          ? { ...existing }
-          : {
-              actual_qty: Number(item.std_qty || 0),
-              status: 'OK',
-              exp_date: '',
-              note: ''
-            };
+        if (existing) {
+          entries[item.id] = { ...existing };
+        } else {
+          const carried = item.current_qty !== null && item.current_qty !== undefined ? Number(item.current_qty) : Number(item.std_qty || 0);
+          entries[item.id] = {
+            actual_qty: carried,
+            status: carried >= Number(item.std_qty || 0) ? 'OK' : 'SHORT',
+            exp_date: '',
+            note: ''
+          };
+        }
       }
       this.shiftEntries = entries;
     },
@@ -562,7 +565,7 @@ export default {
           items: payloadItems
         });
         if (res.data?.status === 'success') {
-          await this.fetchShiftLogs();
+          await Promise.all([this.fetchItems(), this.fetchShiftLogs()]);
           Swal.fire({
             toast: true,
             position: 'top-end',

@@ -15,10 +15,19 @@ function ensureOkEmergencyTables(PDO $pdo): void {
             id INT AUTO_INCREMENT PRIMARY KEY,
             item_name VARCHAR(255) NOT NULL,
             std_qty INT NOT NULL DEFAULT 1,
+            current_qty INT NULL DEFAULT NULL,
             sort_order INT NOT NULL DEFAULT 0,
             active TINYINT(1) DEFAULT 1
         ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4
     ");
+
+    try {
+        if (!$pdo->query("SHOW COLUMNS FROM ok_emergency_items LIKE 'current_qty'")->fetch()) {
+            $pdo->exec("ALTER TABLE ok_emergency_items ADD COLUMN current_qty INT NULL DEFAULT NULL AFTER std_qty");
+        }
+    } catch (Throwable $e) {
+        // ignore
+    }
 
     $pdo->exec("
         CREATE TABLE IF NOT EXISTS ok_emergency_shift_logs (
@@ -103,7 +112,7 @@ try {
     $action = $_GET['action'] ?? ($body['action'] ?? 'items');
 
     if ($action === 'items') {
-        $rows = $pdo2->query("SELECT id, item_name, std_qty, sort_order FROM ok_emergency_items WHERE active = 1 ORDER BY sort_order ASC, id ASC")->fetchAll(PDO::FETCH_ASSOC);
+        $rows = $pdo2->query("SELECT id, item_name, std_qty, COALESCE(current_qty, std_qty) AS current_qty, sort_order FROM ok_emergency_items WHERE active = 1 ORDER BY sort_order ASC, id ASC")->fetchAll(PDO::FETCH_ASSOC);
         echo json_encode(['status' => 'success', 'data' => $rows], JSON_UNESCAPED_UNICODE);
         exit;
     }
@@ -177,6 +186,7 @@ try {
                 note = VALUES(note),
                 inspector_name = VALUES(inspector_name)
         ");
+        $stUpdCur = $pdo2->prepare("UPDATE ok_emergency_items SET current_qty = ? WHERE id = ?");
         foreach ($items as $it) {
             $itemId = (int)($it['item_id'] ?? 0);
             if ($itemId <= 0) continue;
@@ -185,6 +195,7 @@ try {
             $exp = trim($it['exp_date'] ?? '') ?: null;
             $note = trim($it['note'] ?? '');
             $stmt->execute([$logDate, $shiftCode, $itemId, $qty, $status, $exp, $note, $inspectorName]);
+            $stUpdCur->execute([$qty, $itemId]);
         }
         $pdo2->commit();
 
@@ -214,6 +225,7 @@ try {
                 inspector_name = VALUES(inspector_name)
         ");
         $stmt->execute([$logDate, $shiftCode, $itemId, $qty, $status, $inspectorName]);
+        $pdo2->prepare("UPDATE ok_emergency_items SET current_qty = ? WHERE id = ?")->execute([$qty, $itemId]);
 
         echo json_encode(['status' => 'success'], JSON_UNESCAPED_UNICODE);
         exit;
