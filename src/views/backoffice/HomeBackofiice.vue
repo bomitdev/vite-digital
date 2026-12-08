@@ -562,6 +562,38 @@
                   </div>
                 </div>
               </div>
+
+              <!-- LR Medical Equipment Checklist -->
+              <div
+                class="col-6 col-md-4 col-lg-3"
+                v-if="hasPermission(['menu_lr_equipment'])"
+              >
+                <div
+                  class="nav-card h-100 bg-white rounded-4 shadow-sm p-4 position-relative overflow-hidden cursor-pointer group border border-danger-subtle"
+                  @click="$router.push('/lr-equipment-check')"
+                >
+                  <div class="position-relative z-1 d-flex flex-column h-100">
+                    <div
+                      class="icon-box-small bg-danger-subtle text-danger rounded-3 mb-2 d-inline-flex align-items-center justify-content-center"
+                    >
+                      <i class="bi bi-heart-pulse-fill fs-4"></i>
+                    </div>
+                    <h6 class="fw-bold text-dark mb-1 text-truncate" title="เช็กอุปกรณ์ห้องคลอด (LR)">
+                      เช็กอุปกรณ์ห้องคลอด (LR)
+                    </h6>
+                    <p class="text-muted small mb-2 flex-grow-1" style="font-size: 0.75rem">
+                      ตรวจเช็กเครื่องมือแพทย์รายเวร & รายงาน HA
+                    </p>
+                    <div
+                      class="d-flex align-items-center text-danger fw-bold small mt-auto"
+                      style="font-size: 0.75rem"
+                    >
+                      เข้าใช้งาน
+                      <i class="bi bi-arrow-right ms-1 transition-transform group-hover-translate-x"></i>
+                    </div>
+                  </div>
+                </div>
+              </div>
             </div>
           </template>
 
@@ -1138,37 +1170,6 @@
                       <i
                         class="bi bi-arrow-right ms-1 transition-transform group-hover-translate-x"
                       ></i>
-                    </div>
-                  </div>
-                </div>
-              </div>
-              <!-- LR Medical Equipment Checklist -->
-              <div
-                class="col-6 col-md-4 col-lg-3"
-                v-if="hasPermission(['menu_lr_equipment']) || isAdmin"
-              >
-                <div
-                  class="nav-card h-100 bg-white rounded-4 shadow-sm p-4 position-relative overflow-hidden cursor-pointer group border border-danger-subtle"
-                  @click="$router.push('/lr-equipment-check')"
-                >
-                  <div class="position-relative z-1 d-flex flex-column h-100">
-                    <div
-                      class="icon-box-small bg-danger-subtle text-danger rounded-3 mb-2 d-inline-flex align-items-center justify-content-center"
-                    >
-                      <i class="bi bi-heart-pulse-fill fs-4"></i>
-                    </div>
-                    <h6 class="fw-bold text-dark mb-1 text-truncate" title="เช็กอุปกรณ์ห้องคลอด (LR)">
-                      เช็กอุปกรณ์ห้องคลอด (LR)
-                    </h6>
-                    <p class="text-muted small mb-2 flex-grow-1" style="font-size: 0.75rem">
-                      ตรวจเช็กเครื่องมือแพทย์รายเวร & รายงาน HA
-                    </p>
-                    <div
-                      class="d-flex align-items-center text-danger fw-bold small mt-auto"
-                      style="font-size: 0.75rem"
-                    >
-                      เข้าใช้งาน
-                      <i class="bi bi-arrow-right ms-1 transition-transform group-hover-translate-x"></i>
                     </div>
                   </div>
                 </div>
@@ -2156,9 +2157,108 @@ export default {
   line-height: 1;
 }
 
+.nav-card .icon-box,
+.nav-card .icon-box-small {
+  transition: transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1), filter 0.3s ease;
+}
+
+.nav-card .icon-box i,
+.nav-card .icon-box-small i {
+  display: inline-block;
+  animation: menuIconFloat 3.4s ease-in-out infinite;
+  transition: transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.row > [class*="col-"]:nth-child(2n) .nav-card .icon-box-small i {
+  animation-delay: 0.4s;
+}
+.row > [class*="col-"]:nth-child(3n) .nav-card .icon-box-small i {
+  animation-delay: 0.8s;
+}
+.row > [class*="col-"]:nth-child(4n) .nav-card .icon-box-small i {
+  animation-delay: 1.2s;
+}
+
+.nav-card .icon-box-small i.bi-heart-pulse-fill {
+  animation: menuHeartbeat 1.7s ease-in-out infinite;
+}
+
+.nav-card .icon-box-small i.bi-gear-fill,
+.nav-card .icon-box-small i.bi-gear {
+  animation: menuSlowSpin 9s linear infinite;
+}
+
 .nav-card:hover .icon-box,
 .nav-card:hover .icon-box-small {
-  transform: scale(1.08);
+  transform: scale(1.12) translateY(-3px);
+}
+
+.nav-card:hover .icon-box i,
+.nav-card:hover .icon-box-small i {
+  animation: menuIconPop 0.55s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.nav-card:hover .icon-box-small i.bi-gear-fill,
+.nav-card:hover .icon-box-small i.bi-gear {
+  animation: menuSlowSpin 1.6s linear infinite;
+}
+
+@keyframes menuIconFloat {
+  0%, 100% {
+    transform: translateY(0px);
+  }
+  50% {
+    transform: translateY(-3px);
+  }
+}
+
+@keyframes menuIconPop {
+  0% {
+    transform: scale(1) rotate(0deg);
+  }
+  35% {
+    transform: scale(1.22) rotate(-8deg);
+  }
+  70% {
+    transform: scale(1.12) rotate(6deg);
+  }
+  100% {
+    transform: scale(1.14) rotate(0deg);
+  }
+}
+
+@keyframes menuHeartbeat {
+  0%, 100% {
+    transform: scale(1);
+  }
+  15% {
+    transform: scale(1.18);
+  }
+  30% {
+    transform: scale(1);
+  }
+  45% {
+    transform: scale(1.14);
+  }
+  60% {
+    transform: scale(1);
+  }
+}
+
+@keyframes menuSlowSpin {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .nav-card .icon-box i,
+  .nav-card .icon-box-small i {
+    animation: none !important;
+  }
 }
 
 .nav-card h6,

@@ -114,16 +114,16 @@
                 <i class="bi bi-copy me-1"></i> คัดลอกเดือนก่อน
               </button>
               <button
+                v-if="!isLocked"
                 type="button"
-                class="btn btn-sm rounded-pill px-3 fw-semibold text-nowrap"
-                :class="isLocked ? 'btn-warning text-dark' : 'btn-outline-secondary'"
-                @click="toggleScheduleLock(!isLocked)"
+                class="btn btn-outline-secondary btn-sm rounded-pill px-3 fw-semibold text-nowrap"
+                @click="toggleScheduleLock(true)"
                 :disabled="togglingLock"
-                :title="isLocked ? 'ปลดล็อกเพื่อแก้ไขตารางเวร' : 'ล็อกตารางเวรป้องกันการแก้ไขโดยไม่ตั้งใจ'"
+                title="ล็อกตารางเวรป้องกันการแก้ไขโดยไม่ตั้งใจ"
               >
                 <span v-if="togglingLock" class="spinner-border spinner-border-sm me-1"></span>
-                <i v-else class="bi me-1" :class="isLocked ? 'bi-unlock-fill' : 'bi-lock-fill'"></i>
-                {{ isLocked ? 'ปลดล็อกแก้ไข' : 'ล็อกตาราง' }}
+                <i v-else class="bi bi-lock-fill me-1"></i>
+                ล็อกตาราง
               </button>
             </div>
           </div>
@@ -131,7 +131,7 @@
           <!-- Document & Export Toolbar -->
           <div
             v-if="selectedGroup && members.length > 0"
-            class="mt-3 px-3 py-2 rounded-3 bg-light border d-flex flex-wrap align-items-center justify-content-between gap-2"
+            class="mt-2 px-3 py-2 rounded-3 bg-light border d-flex flex-wrap align-items-center justify-content-between gap-2"
           >
             <div class="small fw-bold text-secondary d-flex align-items-center gap-1">
               <i class="bi bi-file-earmark-check text-primary"></i>
@@ -145,10 +145,36 @@
               >
                 <i class="bi bi-file-earmark-text me-1"></i> บันทึกข้อความขอขึ้นเวร
               </button>
+              <div
+                v-if="otButtonGroups.length > 1"
+                class="btn-group btn-group-sm shadow-xs"
+                role="group"
+                aria-label="สรุป OT เพื่อเบิก"
+              >
+                <button
+                  type="button"
+                  class="btn btn-outline-success fw-semibold text-nowrap bg-white"
+                  title="สรุป OT ทุกเวรที่คิด OT"
+                  @click="openOtReportModal([])"
+                >
+                  <i class="bi bi-cash-coin me-1"></i> สรุป OT: ทั้งหมด
+                </button>
+                <button
+                  v-for="grp in otButtonGroups"
+                  :key="'ot-btn-' + grp.key"
+                  type="button"
+                  class="btn btn-outline-success fw-semibold text-nowrap bg-white"
+                  :title="grp.title"
+                  @click="openOtReportModal(grp.codes)"
+                >
+                  {{ grp.label }}
+                </button>
+              </div>
               <button
+                v-else
                 type="button"
                 class="btn btn-outline-success btn-sm rounded-pill px-3 fw-semibold text-nowrap bg-white"
-                @click="openOtReportModal"
+                @click="openOtReportModal(otButtonGroups[0]?.codes || [])"
               >
                 <i class="bi bi-cash-coin me-1"></i> สรุป OT เพื่อเบิก
               </button>
@@ -340,52 +366,52 @@
       <!-- Today's On-Call Banner -->
       <div
         v-if="isCurrentMonth && todayOnCall.length > 0"
-        class="card border-0 shadow-sm rounded-4 mb-4 oncall-banner d-print-none print-hide"
+        class="card border-0 shadow-sm rounded-4 mb-2 oncall-banner d-print-none print-hide"
       >
-        <div
-          class="card-body p-3 px-4 d-flex flex-wrap align-items-center justify-content-between gap-3"
-        >
-          <div class="d-flex align-items-center gap-3">
-            <span
-              class="badge bg-success-subtle text-success border border-success-subtle rounded-pill px-3 py-2 fw-semibold"
-            >
-              <i class="bi bi-broadcast me-1"></i> เวรประจำวันนี้ ({{ currentDay }}
-              {{ months[selectedMonth - 1] }})
-            </span>
-            <div class="d-flex flex-wrap gap-2">
-              <div
-                v-for="oc in todayOnCall"
-                :key="oc.member.id"
-                class="oncall-chip d-inline-flex align-items-center gap-2"
+        <div class="card-body py-2 px-3">
+          <div class="d-flex flex-wrap align-items-center justify-content-between gap-2">
+            <div class="d-flex flex-wrap align-items-center gap-2" style="min-width: 0; flex: 1">
+              <span
+                class="badge bg-success-subtle text-success border border-success-subtle rounded-pill px-3 py-1 fw-semibold text-nowrap"
               >
-                <span class="shift-badge" :style="{ backgroundColor: getShiftColor(oc.shift) }">
-                  {{ oc.shift }}
-                </span>
-                <span class="fw-semibold text-dark">{{ oc.member.person_name }}</span>
-                <small v-if="oc.member.phone" class="text-muted font-monospace">
-                  <i class="bi bi-telephone me-1"></i>{{ oc.member.phone }}
-                </small>
+                <i class="bi bi-broadcast me-1"></i> เวรประจำวันนี้ ({{ currentDay }}
+                {{ months[selectedMonth - 1] }})
+              </span>
+              <div class="d-flex flex-wrap gap-2">
+                <div
+                  v-for="oc in todayOnCall"
+                  :key="oc.member.id"
+                  class="oncall-chip d-inline-flex align-items-center gap-2 py-1 px-2"
+                >
+                  <span class="shift-badge" :style="{ backgroundColor: getShiftColor(oc.shift) }">
+                    {{ oc.shift }}
+                  </span>
+                  <span class="fw-semibold text-dark small">{{ oc.member.person_name }}</span>
+                  <small v-if="oc.member.phone" class="text-muted font-monospace" style="font-size: 0.75rem">
+                    <i class="bi bi-telephone me-1"></i>{{ oc.member.phone }}
+                  </small>
+                </div>
               </div>
             </div>
+            <button
+              v-if="selectedGroup?.notify_channel && canEditSchedule"
+              type="button"
+              class="btn btn-success btn-sm rounded-pill px-3 fw-semibold shadow-xs text-nowrap flex-shrink-0 print-hide"
+              @click="sendTodayNotify"
+              :disabled="sendingNotify"
+            >
+              <span v-if="sendingNotify" class="spinner-border spinner-border-sm me-1"></span>
+              <i v-else class="bi bi-bell-fill me-1"></i>
+              ส่งแจ้งเตือนเวรวันนี้ (MOPH)
+            </button>
           </div>
-          <button
-            v-if="selectedGroup?.notify_channel && canEditSchedule"
-            type="button"
-            class="btn btn-success btn-sm rounded-pill px-3 fw-semibold shadow-xs print-hide"
-            @click="sendTodayNotify"
-            :disabled="sendingNotify"
-          >
-            <span v-if="sendingNotify" class="spinner-border spinner-border-sm me-1"></span>
-            <i v-else class="bi bi-bell-fill me-1"></i>
-            ส่งแจ้งเตือนเวรวันนี้ (MOPH)
-          </button>
         </div>
       </div>
 
       <!-- Locked Banner -->
       <div
         v-if="isLocked"
-        class="alert alert-warning border border-warning-subtle rounded-4 shadow-sm mb-4 d-flex flex-wrap align-items-center justify-content-between gap-2 print-hide"
+        class="alert alert-warning border border-warning-subtle rounded-4 shadow-sm mb-2 py-2 px-3 d-flex flex-wrap align-items-center justify-content-between gap-2 print-hide"
       >
         <div class="d-flex align-items-center gap-2">
           <i class="bi bi-lock-fill fs-5 text-warning-emphasis"></i>
@@ -440,15 +466,34 @@
             >
               <i class="bi bi-eraser me-1"></i> ล้างช่อง
             </button>
+            <button
+              type="button"
+              class="btn btn-sm rounded-pill px-3 fw-semibold"
+              :class="multiShiftMode ? 'btn-primary' : 'btn-outline-primary'"
+              @click="toggleMultiShiftMode"
+              title="เปิดเพื่อคลิกเพิ่มเวรควบในวันเดียวกันได้สูงสุด 3 เวร (เช่น ช/บ/ด)"
+            >
+              <i class="bi me-1" :class="multiShiftMode ? 'bi-layers-fill' : 'bi-layers'"></i>
+              {{ multiShiftMode ? 'ลงเวรควบ: เปิด (สูงสุด 3 เวร/วัน)' : 'ลงเวรควบ (ช/บ/ด)' }}
+            </button>
           </div>
 
-          <button
-            type="button"
-            class="btn btn-outline-primary btn-sm rounded-pill px-3 fw-semibold"
-            @click="openAddMemberModal"
-          >
-            <i class="bi bi-person-plus-fill me-1"></i> เพิ่มเจ้าหน้าที่ในตารางเวร
-          </button>
+          <div class="d-flex flex-wrap gap-2">
+            <button
+              type="button"
+              class="btn btn-outline-success btn-sm rounded-pill px-3 fw-semibold"
+              @click="openMemberRatesModal"
+            >
+              <i class="bi bi-sliders me-1"></i> จัดการเรท OT พนักงาน
+            </button>
+            <button
+              type="button"
+              class="btn btn-outline-primary btn-sm rounded-pill px-3 fw-semibold"
+              @click="openAddMemberModal"
+            >
+              <i class="bi bi-person-plus-fill me-1"></i> เพิ่มเจ้าหน้าที่ในตารางเวร
+            </button>
+          </div>
         </div>
       </div>
 
@@ -594,17 +639,28 @@
                     }"
                     @click="canEditSchedule && !isLocked && toggleCell(m, day)"
                   >
-                    <span
+                    <div
                       v-if="m.duties && m.duties[String(day)]"
-                      class="duty-pill"
-                      :style="{ backgroundColor: getShiftColor(m.duties[String(day)]) }"
+                      class="d-inline-flex flex-column align-items-center"
+                      style="gap: 2px; line-height: 1"
                     >
-                      {{ m.duties[String(day)] }}
-                    </span>
+                      <span
+                        v-for="sc in parseShiftCodes(m.duties[String(day)])"
+                        :key="sc"
+                        class="duty-pill"
+                        :class="{ 'duty-pill-mini': parseShiftCodes(m.duties[String(day)]).length > 1 }"
+                        :style="{ backgroundColor: getShiftColor(sc) }"
+                      >
+                        {{ sc }}
+                      </span>
+                    </div>
                   </td>
 
-                  <td class="text-center fw-bold text-primary total-col">
-                    {{ countMemberShifts(m) }}
+                  <td class="text-center fw-bold text-primary total-col" :title="`ทำงาน ${countMemberShifts(m)} วัน / OT ${countMemberOtShifts(m)} วัน`">
+                    <div>{{ countMemberShifts(m) }}</div>
+                    <div v-if="countMemberOtShifts(m) > 0" class="text-success fw-semibold" style="font-size: 0.65rem; line-height: 1">
+                      OT {{ countMemberOtShifts(m) }}
+                    </div>
                   </td>
                 </tr>
               </tbody>
@@ -983,12 +1039,15 @@
                   <i class="bi bi-plus me-1"></i> เพิ่มรหัสเวร
                 </button>
               </div>
+              <div class="text-muted mb-2" style="font-size: 0.78rem">
+                * ช่อง <b>จับคู่กลุ่ม OT</b>: พิมพ์ชื่อกลุ่มเดียวกัน (เช่น <code>2</code>) เพื่อให้รหัสเวรนั้นออกปุ่มสรุป OT เดียวกัน และกำหนด <b>ราคา/เวร</b> แยกตามรหัสเวรได้
+              </div>
               <div
                 v-for="(st, idx) in groupForm.shift_types"
                 :key="idx"
                 class="row g-2 align-items-center mb-2"
               >
-                <div class="col-2">
+                <div class="col-3 col-md-1">
                   <input
                     type="text"
                     class="form-control form-control-sm"
@@ -996,7 +1055,7 @@
                     placeholder="รหัส"
                   />
                 </div>
-                <div class="col-4">
+                <div class="col-6 col-md-3">
                   <input
                     type="text"
                     class="form-control form-control-sm"
@@ -1004,14 +1063,14 @@
                     placeholder="ความหมาย (เช่น เวรเช้า)"
                   />
                 </div>
-                <div class="col-2">
+                <div class="col-3 col-md-1">
                   <input
                     type="color"
                     class="form-control form-control-color form-control-sm w-100"
                     v-model="st.color"
                   />
                 </div>
-                <div class="col-3">
+                <div class="col-4 col-md-2">
                   <div class="form-check form-switch mb-0 d-flex align-items-center gap-1">
                     <input
                       class="form-check-input mt-0"
@@ -1027,6 +1086,31 @@
                     >
                       {{ st.is_ot ? 'คิด OT' : 'ไม่คิด OT' }}
                     </label>
+                  </div>
+                </div>
+                <div class="col-4 col-md-2">
+                  <input
+                    type="text"
+                    class="form-control form-control-sm"
+                    v-model="st.ot_group"
+                    :disabled="!st.is_ot"
+                    placeholder="กลุ่ม OT (เช่น 2)"
+                    title="ตั้งชื่อกลุ่มเดียวกันเพื่อจับคู่ออกปุ่ม OT เดียวกัน"
+                  />
+                </div>
+                <div class="col-3 col-md-2">
+                  <div class="input-group input-group-sm">
+                    <input
+                      type="number"
+                      min="0"
+                      step="10"
+                      class="form-control text-end"
+                      v-model.number="st.ot_rate"
+                      :disabled="!st.is_ot"
+                      placeholder="ราคา"
+                      title="อัตราค่าตอบแทนต่อเวร (บาท)"
+                    />
+                    <span class="input-group-text">฿</span>
                   </div>
                 </div>
                 <div class="col-1 text-end">
@@ -1624,12 +1708,38 @@
             <div class="card border-0 shadow-sm rounded-4 mb-3 ot-report-controls">
               <div class="card-body p-3">
                 <div class="row g-3 align-items-end">
-                  <div class="col-md-4">
+                  <div class="col-md-3">
                     <label class="form-label small fw-bold mb-1">เกณฑ์การนับเวรเบิก OT</label>
                     <select class="form-select form-select-sm" v-model="otForm.countMode" @change="onOtCountModeChange">
                       <option value="holidays">เฉพาะวันหยุด (เสาร์-อาทิตย์ / นักขัตฤกษ์)</option>
                       <option value="all">รวมทุกเวรในตาราง (วันธรรมดา + วันหยุด)</option>
                     </select>
+                  </div>
+                  <div class="col-md-4">
+                    <label class="form-label small fw-bold mb-1">รหัสเวรที่นำมาคิด OT (เลือกได้หลายเวร)</label>
+                    <div class="d-flex flex-wrap gap-1">
+                      <button
+                        type="button"
+                        class="btn btn-sm rounded-pill px-2 py-0"
+                        style="font-size: 0.78rem; height: 28px"
+                        :class="otForm.shiftFilters.length === 0 ? 'btn-success fw-semibold' : 'btn-outline-secondary bg-white'"
+                        @click="otForm.shiftFilters = []"
+                      >
+                        ทั้งหมด
+                      </button>
+                      <button
+                        v-for="st in otEligibleShifts"
+                        :key="'sf-' + st.code"
+                        type="button"
+                        class="btn btn-sm rounded-pill px-2 py-0"
+                        style="font-size: 0.78rem; height: 28px"
+                        :class="isShiftSelectedForOt(st.code) ? 'btn-success fw-semibold' : 'btn-outline-secondary bg-white'"
+                        :title="st.label ? `${st.code} = ${st.label}` : st.code"
+                        @click="toggleOtShiftFilter(st.code)"
+                      >
+                        {{ st.code }}<span v-if="st.label && st.label !== st.code" class="ms-1 opacity-75">({{ st.label }})</span>
+                      </button>
+                    </div>
                   </div>
                   <div class="col-md-2">
                     <label class="form-label small fw-bold mb-1">ตัวคูณพิเศษ</label>
@@ -1641,27 +1751,101 @@
                     </div>
                   </div>
                   <div class="col-md-3">
-                    <label class="form-label small fw-bold mb-1">หัวหน้าผู้ควบคุม</label>
-                    <input type="text" class="form-control form-control-sm" v-model="otForm.leaderName" placeholder="ชื่อหัวหน้า" />
-                  </div>
-                  <div class="col-md-3">
-                    <label class="form-label small fw-bold mb-1">ตำแหน่งหัวหน้า</label>
-                    <input type="text" class="form-control form-control-sm" v-model="otForm.leaderPos" placeholder="ตำแหน่ง" />
+                    <label class="form-label small fw-bold mb-1">หัวหน้าผู้ควบคุม / ตำแหน่ง</label>
+                    <div class="d-flex gap-1">
+                      <input type="text" class="form-control form-control-sm" v-model="otForm.leaderName" placeholder="ชื่อหัวหน้า" />
+                      <input type="text" class="form-control form-control-sm" v-model="otForm.leaderPos" placeholder="ตำแหน่ง" />
+                    </div>
                   </div>
                 </div>
 
-                <!-- ตั้งค่าอัตราค่าตอบแทนรายบุคคล -->
+                <!-- ตั้งค่าอัตราค่าตอบแทน -->
                 <div class="mt-3 pt-2 border-top">
                   <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-2">
-                    <label class="form-label small fw-bold mb-0">
-                      <i class="bi bi-person-badge me-1 text-success"></i>
-                      ตั้งค่าอัตราค่าตอบแทนรายบุคคล (บาท/เวร)
-                    </label>
+                    <div class="d-flex flex-wrap align-items-center gap-2">
+                      <label class="form-label small fw-bold mb-0">
+                        <i class="bi bi-cash-stack me-1 text-success"></i>
+                        ตั้งค่าอัตราค่าตอบแทน (บาท/เวร)
+                      </label>
+                      <div class="btn-group btn-group-sm" role="group">
+                        <button
+                          type="button"
+                          class="btn"
+                          :class="otForm.rateMode === 'member' ? 'btn-primary' : 'btn-outline-secondary bg-white'"
+                          @click="setOtRateMode('member')"
+                        >
+                          ตามรายบุคคล
+                        </button>
+                        <button
+                          type="button"
+                          class="btn"
+                          :class="otForm.rateMode === 'shift' ? 'btn-primary' : 'btn-outline-secondary bg-white'"
+                          @click="setOtRateMode('shift')"
+                        >
+                          แยกตามรหัสเวร (คนละราคา)
+                        </button>
+                        <button
+                          type="button"
+                          class="btn"
+                          :class="otForm.rateMode === 'daytype' ? 'btn-primary' : 'btn-outline-secondary bg-white'"
+                          @click="setOtRateMode('daytype')"
+                        >
+                          วันทำการ / วันหยุด (ฐานข้อมูล)
+                        </button>
+                      </div>
+                    </div>
                     <span class="text-muted" style="font-size: 0.78rem">
-                      * กำหนดแยกเฉพาะแต่ละคนได้ (บันทึกอัตโนมัติ หรือแก้ในช่องตารางด้านล่างได้เช่นกัน)
+                      {{
+                        otForm.rateMode === 'shift'
+                          ? '* กำหนดราคาต่างกันตามรหัสเวรได้ (เช่น 2 = 240, 2s = 120) และนำมาออกรวมกันได้'
+                          : otForm.rateMode === 'daytype'
+                            ? '* คำนวณอัตโนมัติตามเรทวันทำการ / วันหยุด / 2 เท่าที่บันทึกไว้ในฐานข้อมูลของพนักงานแต่ละคน'
+                            : '* กำหนดแยกเฉพาะแต่ละคนได้ (บันทึกอัตโนมัติ หรือแก้ในช่องตารางด้านล่างได้เช่นกัน)'
+                      }}
                     </span>
                   </div>
-                  <div class="row g-2">
+
+                  <!-- โหมดแยกวันทำการ / วันหยุด (จากฐานข้อมูล) -->
+                  <div v-if="otForm.rateMode === 'daytype'" class="d-flex flex-wrap align-items-center justify-content-between gap-2 p-2 rounded-3 bg-light border">
+                    <div class="small text-secondary">
+                      ใช้เรทที่ตั้งไว้ในฐานข้อมูล (เรทวันทำการ / เรทวันหยุด / เรทวันหยุด 2 เท่า) ตามประเภทวันในปฏิทิน
+                    </div>
+                    <button
+                      v-if="canEditSchedule"
+                      type="button"
+                      class="btn btn-sm btn-outline-success rounded-pill px-3 fw-semibold bg-white"
+                      @click="openMemberRatesModal"
+                    >
+                      <i class="bi bi-sliders me-1"></i> แก้ไขเรทพนักงาน (ฐานข้อมูล)
+                    </button>
+                  </div>
+
+                  <!-- โหมดกำหนดอัตราตามรหัสเวร -->
+                  <div v-else-if="otForm.rateMode === 'shift'" class="row g-2">
+                    <div v-for="st in otEligibleShifts" :key="'ot-shift-rate-' + st.code" class="col-12 col-sm-6 col-lg-3">
+                      <div class="d-flex align-items-center justify-content-between gap-2 px-2 py-1 rounded-3 bg-light border">
+                        <div class="text-truncate" style="min-width: 0">
+                          <div class="small fw-bold text-truncate">เวร {{ st.code }}</div>
+                          <div class="text-muted text-truncate" style="font-size: 0.72rem">{{ st.label || '-' }}</div>
+                        </div>
+                        <div class="input-group input-group-sm flex-shrink-0" style="width: 115px">
+                          <input
+                            type="number"
+                            min="0"
+                            step="10"
+                            class="form-control text-end fw-semibold"
+                            v-model.number="otRatesByShift[st.code]"
+                            @input="saveShiftOtRate(st.code)"
+                            @change="saveShiftOtRate(st.code)"
+                          />
+                          <span class="input-group-text">฿</span>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+
+                  <!-- โหมดกำหนดอัตรารายบุคคล -->
+                  <div v-else class="row g-2">
                     <div v-for="row in otReportRows" :key="'ot-person-rate-' + row.member.id" class="col-12 col-sm-6 col-lg-4">
                       <div class="d-flex align-items-center justify-content-between gap-2 px-2 py-1 rounded-3 bg-light border">
                         <div class="text-truncate" style="min-width: 0">
@@ -1692,6 +1876,7 @@
               <div class="text-center mb-2">
                 <div class="fw-bold" style="font-size: 16pt">
                   หลักฐานการเบิกจ่ายเงินค่าตอบแทนนอกเวลาราชการ {{ selectedGroup?.department_name }} ({{ selectedGroup?.title }})
+                  <span v-if="selectedOtShiftLabel"> — {{ selectedOtShiftLabel }}</span>
                   <span v-if="otForm.isDouble">(2 เท่า)</span>
                 </div>
                 <div style="font-size: 15pt">
@@ -1733,16 +1918,19 @@
                       <td class="text-start px-2 text-nowrap">{{ row.member.person_name }}</td>
                       <td class="text-start px-2 text-nowrap">{{ row.member.position_name || '-' }}</td>
                       <td class="text-end px-1">
-                        <input
-                          type="number"
-                          min="0"
-                          step="10"
-                          class="form-control form-control-sm text-end p-0 px-1 border border-primary-subtle bg-white ot-rate-input"
-                          v-model.number="otRatesByMember[row.member.id]"
-                          @input="saveMemberOtRate(row.member.id)"
-                          @change="saveMemberOtRate(row.member.id)"
-                        />
-                        <span class="ot-rate-print">{{ row.effectiveRate.toLocaleString() }}</span>
+                        <template v-if="otForm.rateMode === 'member'">
+                          <input
+                            type="number"
+                            min="0"
+                            step="10"
+                            class="form-control form-control-sm text-end p-0 px-1 border border-primary-subtle bg-white ot-rate-input"
+                            v-model.number="otRatesByMember[row.member.id]"
+                            @input="saveMemberOtRate(row.member.id)"
+                            @change="saveMemberOtRate(row.member.id)"
+                          />
+                          <span class="ot-rate-print">{{ row.rateDisplay }}</span>
+                        </template>
+                        <span v-else class="text-nowrap">{{ row.rateDisplay }}</span>
                       </td>
                       <td
                         v-for="d in daysInMonth"
@@ -1801,6 +1989,86 @@
         </div>
       </div>
     </div>
+
+    <!-- Modal: Manage Member OT Rates (Database) -->
+    <div v-if="showMemberRatesModal" class="modal fade show d-block modal-backdrop-custom">
+      <div class="modal-dialog modal-xl modal-dialog-centered modal-dialog-scrollable">
+        <div class="modal-content border-0 shadow-lg rounded-4">
+          <div class="modal-header bg-info text-white border-0 px-4 py-3">
+            <h5 class="modal-title fw-bold">
+              <i class="bi bi-sliders me-2"></i>จัดการเรท OT พนักงาน ({{ selectedGroup?.title }})
+            </h5>
+            <button type="button" class="btn-close btn-close-white" @click="showMemberRatesModal = false"></button>
+          </div>
+          <div class="modal-body p-4">
+            <div class="p-3 rounded-3 bg-light border mb-3">
+              <div class="small fw-bold text-secondary mb-2">
+                <i class="bi bi-lightning-charge-fill text-warning me-1"></i>กำหนดเรทเริ่มต้นทั้งกลุ่ม (กรอกแล้วกดนำไปใช้กับทุกคน)
+              </div>
+              <div class="row g-2 align-items-end">
+                <div class="col-6 col-md-3">
+                  <label class="form-label small mb-1">เรทวันทำการ (฿)</label>
+                  <input type="number" min="0" step="10" class="form-control form-control-sm" v-model.number="memberRateBulk.workday" placeholder="เช่น 345" />
+                </div>
+                <div class="col-6 col-md-3">
+                  <label class="form-label small mb-1">เรทวันหยุด (฿)</label>
+                  <input type="number" min="0" step="10" class="form-control form-control-sm" v-model.number="memberRateBulk.holiday" placeholder="เช่น 690" />
+                </div>
+                <div class="col-6 col-md-3">
+                  <label class="form-label small mb-1">เรทวันหยุด 2 เท่า (฿)</label>
+                  <input type="number" min="0" step="10" class="form-control form-control-sm" v-model.number="memberRateBulk.special" placeholder="เช่น 1380" />
+                </div>
+                <div class="col-6 col-md-3">
+                  <button type="button" class="btn btn-sm btn-outline-primary w-100 fw-semibold" @click="applyBulkMemberRates">
+                    <i class="bi bi-check2-all me-1"></i> ตั้งค่าให้ทุกคน
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            <div class="table-responsive">
+              <table class="table table-hover align-middle mb-0">
+                <thead class="table-light">
+                  <tr>
+                    <th width="50" class="text-center">#</th>
+                    <th>ชื่อ - สกุล</th>
+                    <th>ตำแหน่ง</th>
+                    <th width="160" class="text-center">เรทวันทำการ (฿)</th>
+                    <th width="160" class="text-center">เรทวันหยุด (฿)</th>
+                    <th width="170" class="text-center">เรทวันหยุด 2 เท่า (฿)</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr v-for="(mr, idx) in memberRateRows" :key="'mr-' + mr.member_id">
+                    <td class="text-center text-muted">{{ idx + 1 }}</td>
+                    <td class="fw-semibold text-dark">{{ mr.person_name }}</td>
+                    <td class="small text-muted">{{ mr.position_name || '-' }}</td>
+                    <td>
+                      <input type="number" min="0" step="10" class="form-control form-control-sm text-end" v-model.number="mr.ot_rate_workday" placeholder="-" />
+                    </td>
+                    <td>
+                      <input type="number" min="0" step="10" class="form-control form-control-sm text-end" v-model.number="mr.ot_rate_holiday" placeholder="-" />
+                    </td>
+                    <td>
+                      <input type="number" min="0" step="10" class="form-control form-control-sm text-end" v-model.number="mr.ot_rate_special" placeholder="อัตโนมัติ (x2)" />
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+          <div class="modal-footer border-top px-4 py-3">
+            <button type="button" class="btn btn-light border rounded-pill px-4" @click="showMemberRatesModal = false">
+              ปิด
+            </button>
+            <button type="button" class="btn btn-success rounded-pill px-4 fw-semibold" @click="saveAllMemberOtRates" :disabled="savingMemberRates">
+              <span v-if="savingMemberRates" class="spinner-border spinner-border-sm me-1"></span>
+              <i v-else class="bi bi-save me-1"></i> บันทึกเรทลงฐานข้อมูล
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
   </div>
 </template>
 
@@ -1818,6 +2086,7 @@ export default {
     return {
       loading: false,
       saving: false,
+      multiShiftMode: false,
       viewMode: 'schedule',
       groups: [],
       selectedGroupId: '',
@@ -1890,9 +2159,16 @@ export default {
       krutImg,
       showDutyMemoModal: false,
       showOtReportModal: false,
+      showMemberRatesModal: false,
+      savingMemberRates: false,
+      memberRateRows: [],
+      memberRateBulk: { workday: '', holiday: '', special: '' },
       otRatesByMember: {},
+      otRatesByShift: {},
       otForm: {
         countMode: 'holidays',
+        shiftFilters: [],
+        rateMode: 'member',
         defaultRate: 240,
         isDouble: false,
         leaderName: '',
@@ -1932,8 +2208,77 @@ export default {
       if (!this.dutyMemoForm.onlyScheduled) return this.members;
       return this.members.filter((m) => this.countMemberShifts(m) > 0);
     },
+    otEligibleShifts() {
+      return (this.selectedGroup?.shift_types || [])
+        .map((st) => ({
+          code: String(st.code || '').trim(),
+          label: String(st.label || st.code || '').trim(),
+          eligible: st.is_ot !== undefined ? Boolean(st.is_ot) : String(st.code || '').trim() !== 'X',
+          ot_group: String(st.ot_group || '').trim(),
+          ot_rate: st.ot_rate !== undefined && st.ot_rate !== '' && st.ot_rate !== null ? Number(st.ot_rate) : null
+        }))
+        .filter((st) => st.code !== '' && st.eligible);
+    },
+    otButtonGroups() {
+      const shifts = this.otEligibleShifts;
+      const n = shifts.length;
+      if (n === 0) return [];
+      const parent = Array.from({ length: n }, (_, i) => i);
+      const find = (x) => (parent[x] === x ? x : (parent[x] = find(parent[x])));
+      const union = (a, b) => {
+        const ra = find(a);
+        const rb = find(b);
+        if (ra !== rb) parent[rb] = ra;
+      };
+      for (let i = 0; i < n; i++) {
+        const gi = shifts[i].ot_group;
+        if (!gi) continue;
+        for (let j = 0; j < n; j++) {
+          if (i === j) continue;
+          if (shifts[j].ot_group === gi || shifts[j].code === gi) {
+            union(i, j);
+          }
+        }
+      }
+      const buckets = new Map();
+      for (let i = 0; i < n; i++) {
+        const root = find(i);
+        const st = shifts[i];
+        const desc = st.label ? `${st.code} = ${st.label}` : st.code;
+        if (!buckets.has(root)) {
+          buckets.set(root, {
+            key: `grp-${root}-${st.code}`,
+            codes: [st.code],
+            labels: [desc],
+            label: st.code,
+            title: desc
+          });
+        } else {
+          const grp = buckets.get(root);
+          grp.codes.push(st.code);
+          grp.labels.push(desc);
+          grp.label = grp.codes.join(' + ');
+          grp.title = grp.labels.join(', ');
+        }
+      }
+      return Array.from(buckets.values());
+    },
+    selectedOtShiftLabel() {
+      const filters = Array.isArray(this.otForm.shiftFilters) ? this.otForm.shiftFilters : [];
+      if (filters.length === 0) return '';
+      if (filters.length === 1) {
+        const code = filters[0];
+        const found = this.otEligibleShifts.find((s) => s.code === code);
+        return found && found.label !== found.code ? `เวร ${found.code} (${found.label})` : `เวร ${code}`;
+      }
+      return `เวร ${filters.join(', ')}`;
+    },
     otReportRows() {
       const mult = this.otForm.isDouble ? 2 : 1;
+      const filters = Array.isArray(this.otForm.shiftFilters) ? this.otForm.shiftFilters : [];
+      const filterSet = new Set(filters);
+      const isShiftRateMode = this.otForm.rateMode === 'shift';
+      const isDayTypeRateMode = this.otForm.rateMode === 'daytype';
       const shiftOtMap = new Map(
         (this.selectedGroup?.shift_types || []).map((st) => {
           const code = String(st.code || '').trim();
@@ -1943,26 +2288,66 @@ export default {
       );
       return this.members
         .map((m) => {
-          const baseRate = Number(this.otRatesByMember[m.id] ?? this.otForm.defaultRate) || 0;
-          const effectiveRate = baseRate * mult;
+          const baseMemberRate = Number(this.otRatesByMember[m.id] ?? this.otForm.defaultRate) || 0;
+          const effectiveRate = baseMemberRate * mult;
+          const dbHolidayRate = m.ot_rate_holiday !== null && m.ot_rate_holiday !== undefined && m.ot_rate_holiday !== ''
+            ? Number(m.ot_rate_holiday)
+            : baseMemberRate;
+          const dbWorkdayRate = m.ot_rate_workday !== null && m.ot_rate_workday !== undefined && m.ot_rate_workday !== ''
+            ? Number(m.ot_rate_workday)
+            : dbHolidayRate;
+          const dbSpecialRate = m.ot_rate_special !== null && m.ot_rate_special !== undefined && m.ot_rate_special !== ''
+            ? Number(m.ot_rate_special)
+            : null;
           const marks = {};
           let daysCount = 0;
+          let variableRateTotal = 0;
+          const usedRates = new Set();
           for (const d of this.daysInMonth) {
-            const code = String(m.duties?.[String(d)] || '').trim();
-            if (!code) continue;
-            const isOtShift = shiftOtMap.has(code) ? shiftOtMap.get(code) : code !== 'X';
-            if (!isOtShift) continue;
+            const rawVal = String(m.duties?.[String(d)] || '').trim();
+            if (!rawVal) continue;
+            const dayCodes = this.parseShiftCodes(rawVal);
+            const matchedCodes = dayCodes.filter((code) => {
+              const isOtShift = shiftOtMap.has(code) ? shiftOtMap.get(code) : code !== 'X';
+              if (!isOtShift) return false;
+              if (filterSet.size > 0 && !filterSet.has(code)) return false;
+              return true;
+            });
+            if (matchedCodes.length === 0) continue;
             const isHol = this.isHolidayOrWeekend(d);
             if (this.otForm.countMode === 'holidays' && !isHol) continue;
-            marks[d] = isHol ? 'O' : code;
-            daysCount++;
+            marks[d] = matchedCodes.length === 1 ? (isHol ? 'O' : matchedCodes[0]) : matchedCodes.join('/');
+            for (const code of matchedCodes) {
+              daysCount++;
+              if (isShiftRateMode) {
+                const sBase = Number(this.otRatesByShift[code] ?? this.otForm.defaultRate) || 0;
+                const sRate = sBase * mult;
+                variableRateTotal += sRate;
+                usedRates.add(sRate);
+              } else if (isDayTypeRateMode) {
+                let dRate = isHol ? dbHolidayRate : dbWorkdayRate;
+                if (this.otForm.isDouble) {
+                  dRate = dbSpecialRate !== null ? dbSpecialRate : dRate * 2;
+                }
+                variableRateTotal += dRate;
+                usedRates.add(dRate);
+              }
+            }
           }
+          const isVariableMode = isShiftRateMode || isDayTypeRateMode;
+          const totalAmount = isVariableMode ? variableRateTotal : daysCount * effectiveRate;
+          const rateDisplay = isVariableMode
+            ? Array.from(usedRates)
+                .map((r) => r.toLocaleString())
+                .join(' / ')
+            : effectiveRate.toLocaleString();
           return {
             member: m,
             marks,
             daysCount,
             effectiveRate,
-            totalAmount: daysCount * effectiveRate
+            rateDisplay,
+            totalAmount
           };
         })
         .filter((r) => r.daysCount > 0);
@@ -2154,6 +2539,7 @@ export default {
     },
     async fetchSchedule() {
       if (!this.selectedGroupId) return;
+      this.multiShiftMode = localStorage.getItem(`dept_multi_shift_${this.selectedGroupId}`) === '1';
       if (String(this.$route.query.group_id || '') !== String(this.selectedGroupId)) {
         this.$router.replace({
           query: { ...this.$route.query, group_id: this.selectedGroupId, create: undefined }
@@ -2198,7 +2584,9 @@ export default {
           .filter((n) => n >= 1 && n <= 7);
         const mappedShifts = JSON.parse(JSON.stringify(group.shift_types || [])).map((st) => ({
           ...st,
-          is_ot: st.is_ot !== undefined ? Boolean(st.is_ot) : String(st.code || '').trim() !== 'X'
+          is_ot: st.is_ot !== undefined ? Boolean(st.is_ot) : String(st.code || '').trim() !== 'X',
+          ot_group: String(st.ot_group || '').trim(),
+          ot_rate: st.ot_rate !== undefined && st.ot_rate !== '' && st.ot_rate !== null ? Number(st.ot_rate) : ''
         }));
         const allCodes = mappedShifts.map((s) => String(s.code || '').trim()).filter(Boolean);
         const savedNotifyCodes = Array.isArray(group.notify_shift_codes)
@@ -2253,7 +2641,7 @@ export default {
       }
     },
     addShiftTypeRow() {
-      this.groupForm.shift_types.push({ code: '', label: '', color: '#64748b', is_ot: true });
+      this.groupForm.shift_types.push({ code: '', label: '', color: '#64748b', is_ot: true, ot_group: '', ot_rate: '' });
     },
     hasDepartmentSchedule(deptId) {
       if (!deptId) return false;
@@ -2264,7 +2652,14 @@ export default {
         Swal.fire('กรอกข้อมูลไม่ครบ', 'กรุณาระบุชื่อกลุ่มงานและชื่อตารางเวร', 'warning');
         return;
       }
-      const validShifts = this.groupForm.shift_types.filter((s) => s.code.trim() !== '');
+      const validShifts = this.groupForm.shift_types
+        .filter((s) => s.code.trim() !== '')
+        .map((s) => ({
+          ...s,
+          code: s.code.trim(),
+          ot_group: s.is_ot ? String(s.ot_group || '').trim() : '',
+          ot_rate: s.is_ot && s.ot_rate !== '' && s.ot_rate !== null && s.ot_rate !== undefined ? Number(s.ot_rate) : ''
+        }));
       if (validShifts.length === 0) {
         Swal.fire('กรอกข้อมูลไม่ครบ', 'กรุณาระบุรหัสเวรอย่างน้อย 1 รายการ', 'warning');
         return;
@@ -2290,6 +2685,19 @@ export default {
           ...this.authPayload()
         });
         if (res.data?.status === 'success') {
+          const savedId = res.data.id;
+          const shiftRates = {};
+          let hasExplicitShiftRate = false;
+          for (const s of validShifts) {
+            if (s.is_ot && s.ot_rate !== '' && s.ot_rate !== null && !Number.isNaN(Number(s.ot_rate))) {
+              shiftRates[s.code] = Number(s.ot_rate);
+              hasExplicitShiftRate = true;
+            }
+          }
+          if (hasExplicitShiftRate && savedId) {
+            localStorage.setItem(`dept_ot_shift_rates_${savedId}`, JSON.stringify(shiftRates));
+            localStorage.setItem(`dept_ot_rate_mode_${savedId}`, 'shift');
+          }
           this.showGroupModal = false;
           await this.fetchGroups();
           this.selectedGroupId = res.data.id;
@@ -2414,10 +2822,57 @@ export default {
         await this.fetchSchedule();
       }
     },
+    parseShiftCodes(val) {
+      return String(val || '')
+        .split('/')
+        .map((s) => s.trim())
+        .filter(Boolean);
+    },
+    toggleMultiShiftMode() {
+      this.multiShiftMode = !this.multiShiftMode;
+      if (this.selectedGroupId) {
+        localStorage.setItem(`dept_multi_shift_${this.selectedGroupId}`, this.multiShiftMode ? '1' : '0');
+      }
+    },
     async toggleCell(member, day) {
       const dayKey = String(day);
       const current = member.duties?.[dayKey] || '';
-      const nextVal = current === this.activeBrush ? '' : this.activeBrush;
+      let nextVal = '';
+
+      if (this.multiShiftMode) {
+        const brush = String(this.activeBrush || '').trim();
+        if (!brush) {
+          nextVal = '';
+        } else if (brush.toUpperCase() === 'X') {
+          nextVal = current === brush ? '' : brush;
+        } else {
+          const order = (this.selectedGroup?.shift_types || []).map((st) => String(st.code || '').trim());
+          let codes = this.parseShiftCodes(current).filter((c) => c.toUpperCase() !== 'X');
+          if (codes.includes(brush)) {
+            codes = codes.filter((c) => c !== brush);
+          } else if (codes.length < 3) {
+            codes.push(brush);
+          } else {
+            Swal.fire({
+              toast: true,
+              position: 'top-end',
+              icon: 'warning',
+              title: 'ลงได้สูงสุด 3 เวรต่อวัน',
+              showConfirmButton: false,
+              timer: 1600
+            });
+            return;
+          }
+          codes.sort((a, b) => {
+            const ia = order.indexOf(a);
+            const ib = order.indexOf(b);
+            return (ia === -1 ? 999 : ia) - (ib === -1 ? 999 : ib);
+          });
+          nextVal = codes.join('/');
+        }
+      } else {
+        nextVal = current === this.activeBrush ? '' : this.activeBrush;
+      }
 
       if (!member.duties) member.duties = {};
       if (nextVal === '') {
@@ -2467,11 +2922,28 @@ export default {
       }
     },
     getShiftColor(code) {
-      const st = this.selectedGroup?.shift_types?.find((s) => s.code === code);
+      const firstCode = this.parseShiftCodes(code)[0] || code;
+      const st = this.selectedGroup?.shift_types?.find((s) => s.code === firstCode);
       return st?.color || '#4f46e5';
     },
     countMemberShifts(member) {
-      return Object.keys(member.duties || {}).length;
+      let total = 0;
+      for (const val of Object.values(member.duties || {})) {
+        for (const c of this.parseShiftCodes(val)) {
+          if (c.toUpperCase() !== 'X') total++;
+        }
+      }
+      return total;
+    },
+    countMemberOtShifts(member) {
+      const otCodes = new Set(this.otEligibleShifts.map((s) => s.code));
+      let total = 0;
+      for (const val of Object.values(member.duties || {})) {
+        for (const c of this.parseShiftCodes(val)) {
+          if (otCodes.has(c)) total++;
+        }
+      }
+      return total;
     },
     isToday(day) {
       return this.isCurrentMonth && day === this.currentDay;
@@ -2813,7 +3285,7 @@ export default {
         setTimeout(cleanup, 1500);
       });
     },
-    openOtReportModal() {
+    openOtReportModal(shiftInput = []) {
       const g = this.selectedGroup;
       if (!g) return;
       const savedRateKey = `dept_ot_default_rate_${g.id}`;
@@ -2829,19 +3301,158 @@ export default {
         nextRates[m.id] = savedMap[m.id] !== undefined ? Number(savedMap[m.id]) : savedDefault;
       }
       this.otRatesByMember = nextRates;
+      let savedShiftMap = {};
+      try {
+        savedShiftMap = JSON.parse(localStorage.getItem(`dept_ot_shift_rates_${g.id}`) || '{}') || {};
+      } catch {
+        savedShiftMap = {};
+      }
+      const nextShiftRates = {};
+      let hasGroupShiftRate = false;
+      for (const st of this.otEligibleShifts) {
+        if (st.ot_rate !== null && !Number.isNaN(st.ot_rate)) {
+          hasGroupShiftRate = true;
+        }
+        nextShiftRates[st.code] =
+          savedShiftMap[st.code] !== undefined
+            ? Number(savedShiftMap[st.code])
+            : st.ot_rate !== null && !Number.isNaN(st.ot_rate)
+              ? st.ot_rate
+              : savedDefault;
+      }
+      this.otRatesByShift = nextShiftRates;
+      const hasDbDayTypeRate = this.members.some(
+        (m) =>
+          (m.ot_rate_workday !== null && m.ot_rate_workday !== undefined && m.ot_rate_workday !== '') ||
+          (m.ot_rate_holiday !== null && m.ot_rate_holiday !== undefined && m.ot_rate_holiday !== '')
+      );
+      const savedRateMode = localStorage.getItem(`dept_ot_rate_mode_${g.id}`);
+      const allowedModes = ['member', 'shift', 'daytype'];
+      const rateMode = allowedModes.includes(savedRateMode)
+        ? savedRateMode
+        : hasGroupShiftRate
+          ? 'shift'
+          : hasDbDayTypeRate
+            ? 'daytype'
+            : 'member';
       const savedMode = localStorage.getItem(`dept_ot_count_mode_${g.id}`);
       const hasCustomNonOtShift = (g.shift_types || []).some(
         (st) => st.is_ot === false && String(st.code || '').trim() !== 'X'
       );
       const defaultMode = savedMode || (hasCustomNonOtShift ? 'all' : 'holidays');
+      let initialFilters = [];
+      if (Array.isArray(shiftInput)) {
+        initialFilters = shiftInput.map((c) => String(c || '').trim()).filter(Boolean);
+      } else if (typeof shiftInput === 'string' && shiftInput.trim()) {
+        initialFilters = [shiftInput.trim()];
+      }
       this.otForm = {
         countMode: defaultMode,
+        shiftFilters: initialFilters,
+        rateMode,
         defaultRate: savedDefault,
         isDouble: false,
         leaderName: g.leader_name || '',
         leaderPos: g.leader_position || ''
       };
       this.showOtReportModal = true;
+    },
+    isShiftSelectedForOt(code) {
+      return Array.isArray(this.otForm.shiftFilters) && this.otForm.shiftFilters.includes(code);
+    },
+    toggleOtShiftFilter(code) {
+      const current = Array.isArray(this.otForm.shiftFilters) ? [...this.otForm.shiftFilters] : [];
+      const idx = current.indexOf(code);
+      if (idx >= 0) {
+        current.splice(idx, 1);
+      } else {
+        current.push(code);
+      }
+      this.otForm.shiftFilters = current;
+    },
+    setOtRateMode(mode) {
+      this.otForm.rateMode = mode;
+      const g = this.selectedGroup;
+      if (g) {
+        localStorage.setItem(`dept_ot_rate_mode_${g.id}`, mode);
+      }
+    },
+    saveShiftOtRate(code) {
+      const g = this.selectedGroup;
+      if (!g) return;
+      const val = Math.max(0, Number(this.otRatesByShift[code]) || 0);
+      this.otRatesByShift[code] = val;
+      localStorage.setItem(`dept_ot_shift_rates_${g.id}`, JSON.stringify(this.otRatesByShift));
+    },
+    openMemberRatesModal() {
+      if (!this.selectedGroup) return;
+      this.memberRateRows = this.members.map((m) => ({
+        member_id: m.id,
+        person_name: m.person_name,
+        position_name: m.position_name || '',
+        ot_rate_workday:
+          m.ot_rate_workday !== null && m.ot_rate_workday !== undefined && m.ot_rate_workday !== ''
+            ? Number(m.ot_rate_workday)
+            : '',
+        ot_rate_holiday:
+          m.ot_rate_holiday !== null && m.ot_rate_holiday !== undefined && m.ot_rate_holiday !== ''
+            ? Number(m.ot_rate_holiday)
+            : '',
+        ot_rate_special:
+          m.ot_rate_special !== null && m.ot_rate_special !== undefined && m.ot_rate_special !== ''
+            ? Number(m.ot_rate_special)
+            : ''
+      }));
+      this.memberRateBulk = { workday: '', holiday: '', special: '' };
+      this.showMemberRatesModal = true;
+    },
+    applyBulkMemberRates() {
+      for (const row of this.memberRateRows) {
+        if (this.memberRateBulk.workday !== '' && this.memberRateBulk.workday !== null) {
+          row.ot_rate_workday = Number(this.memberRateBulk.workday);
+        }
+        if (this.memberRateBulk.holiday !== '' && this.memberRateBulk.holiday !== null) {
+          row.ot_rate_holiday = Number(this.memberRateBulk.holiday);
+        }
+        if (this.memberRateBulk.special !== '' && this.memberRateBulk.special !== null) {
+          row.ot_rate_special = Number(this.memberRateBulk.special);
+        }
+      }
+    },
+    async saveAllMemberOtRates() {
+      if (!this.selectedGroup) return;
+      this.savingMemberRates = true;
+      try {
+        const res = await axios.post('/api-digital/dept_schedule/api.php?action=save_member_ot_rates', {
+          group_id: this.selectedGroup.id,
+          rates: this.memberRateRows.map((r) => ({
+            member_id: r.member_id,
+            ot_rate_workday: r.ot_rate_workday === '' || r.ot_rate_workday === null ? null : Number(r.ot_rate_workday),
+            ot_rate_holiday: r.ot_rate_holiday === '' || r.ot_rate_holiday === null ? null : Number(r.ot_rate_holiday),
+            ot_rate_special: r.ot_rate_special === '' || r.ot_rate_special === null ? null : Number(r.ot_rate_special)
+          })),
+          ...this.authPayload()
+        });
+        if (res.data?.status === 'success') {
+          this.showMemberRatesModal = false;
+          await this.fetchSchedule();
+          Swal.fire({
+            toast: true,
+            position: 'top-end',
+            icon: 'success',
+            title: 'บันทึกเรท OT พนักงานลงฐานข้อมูลแล้ว',
+            showConfirmButton: false,
+            timer: 1800
+          });
+        } else {
+          Swal.fire('ไม่สำเร็จ', res.data?.message || 'บันทึกไม่สำเร็จ', 'error');
+        }
+      } catch (e) {
+        console.error(e);
+        Swal.fire('ข้อผิดพลาด', 'ไม่สามารถเชื่อมต่อเซิร์ฟเวอร์ได้', 'error');
+      } finally {
+        this.savingMemberRates = false;
+      }
     },
     onOtCountModeChange() {
       const g = this.selectedGroup;
@@ -2974,6 +3585,14 @@ export default {
   border-radius: 6px;
   min-width: 26px;
   text-align: center;
+}
+
+.duty-pill-mini {
+  font-size: 0.65rem;
+  padding: 1px 4px;
+  min-width: 22px;
+  line-height: 1.15;
+  border-radius: 4px;
 }
 
 .legend-dot {

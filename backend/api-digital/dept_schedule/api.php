@@ -54,10 +54,25 @@ function ensureDeptScheduleTables(PDO $pdo): void {
             person_name VARCHAR(255) NOT NULL,
             phone VARCHAR(50) NULL,
             sort_order INT DEFAULT 0,
+            ot_rate_workday DECIMAL(10,2) NULL DEFAULT NULL,
+            ot_rate_holiday DECIMAL(10,2) NULL DEFAULT NULL,
+            ot_rate_special DECIMAL(10,2) NULL DEFAULT NULL,
             active TINYINT(1) DEFAULT 1,
             INDEX idx_group (group_id)
         ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4
     ");
+
+    $memberExtraCols = [
+        'ot_rate_workday' => "ALTER TABLE dept_schedule_members ADD COLUMN ot_rate_workday DECIMAL(10,2) NULL DEFAULT NULL AFTER sort_order",
+        'ot_rate_holiday' => "ALTER TABLE dept_schedule_members ADD COLUMN ot_rate_holiday DECIMAL(10,2) NULL DEFAULT NULL AFTER ot_rate_workday",
+        'ot_rate_special' => "ALTER TABLE dept_schedule_members ADD COLUMN ot_rate_special DECIMAL(10,2) NULL DEFAULT NULL AFTER ot_rate_holiday"
+    ];
+    foreach ($memberExtraCols as $colName => $alterSql) {
+        $colChk = $pdo->query("SHOW COLUMNS FROM dept_schedule_members LIKE '$colName'")->fetch(PDO::FETCH_ASSOC);
+        if (!$colChk) {
+            $pdo->exec($alterSql);
+        }
+    }
 
     $pdo->exec("
         CREATE TABLE IF NOT EXISTS dept_schedule_entries (
@@ -430,7 +445,7 @@ try {
         $group['access_level'] = $accessLevel;
 
         $stmtM = $pdo2->prepare("
-            SELECT id, group_id, person_id, person_name, phone, sort_order
+            SELECT id, group_id, person_id, person_name, phone, sort_order, ot_rate_workday, ot_rate_holiday, ot_rate_special
             FROM dept_schedule_members
             WHERE group_id = ? AND active = 1
             ORDER BY sort_order ASC, id ASC
@@ -541,6 +556,35 @@ try {
         if ($member_id > 0) {
             $stmt = $pdo2->prepare("UPDATE dept_schedule_members SET active = 0 WHERE id = ?");
             $stmt->execute([$member_id]);
+        }
+        echo json_encode(['status' => 'success'], JSON_UNESCAPED_UNICODE);
+        exit;
+    }
+
+    if ($action === 'save_member_ot_rates') {
+        $group_id = (int)($body['group_id'] ?? 0);
+        $rates = $body['rates'] ?? [];
+        $callerAccess = getUserGroupAccessLevel($pdo2, $group_id, $req_user_id, $req_is_admin, $req_dept_id);
+        if (!in_array($callerAccess, ['ADMIN', 'STAFF'])) {
+            echo json_encode(['status' => 'error', 'message' => 'ไม่มีสิทธิ์แก้ไขเรท OT ในกลุ่มงานนี้'], JSON_UNESCAPED_UNICODE);
+            exit;
+        }
+        if ($group_id > 0 && is_array($rates) && !empty($rates)) {
+            $pdo2->beginTransaction();
+            $upd = $pdo2->prepare("
+                UPDATE dept_schedule_members
+                SET ot_rate_workday = ?, ot_rate_holiday = ?, ot_rate_special = ?
+                WHERE id = ? AND group_id = ?
+            ");
+            foreach ($rates as $r) {
+                $mid = (int)($r['member_id'] ?? 0);
+                if ($mid <= 0) continue;
+                $w = ($r['ot_rate_workday'] !== null && $r['ot_rate_workday'] !== '') ? (float)$r['ot_rate_workday'] : null;
+                $h = ($r['ot_rate_holiday'] !== null && $r['ot_rate_holiday'] !== '') ? (float)$r['ot_rate_holiday'] : null;
+                $s = ($r['ot_rate_special'] !== null && $r['ot_rate_special'] !== '') ? (float)$r['ot_rate_special'] : null;
+                $upd->execute([$w, $h, $s, $mid, $group_id]);
+            }
+            $pdo2->commit();
         }
         echo json_encode(['status' => 'success'], JSON_UNESCAPED_UNICODE);
         exit;

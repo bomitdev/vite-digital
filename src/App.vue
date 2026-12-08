@@ -1110,3 +1110,124 @@ onUnmounted(() => {
   }
 }
 </style>
+
+<style>
+/* Global Icon Micro-Animations */
+i.bi {
+  display: inline-block;
+  transition: transform 0.28s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+a:hover i.bi,
+button:hover i.bi,
+.btn:hover i.bi,
+.nav-link:hover i.bi,
+.dropdown-item:hover i.bi,
+.card:hover .rounded-3 > i.bi,
+.card:hover .rounded-circle > i.bi {
+  animation: globalIconPop 0.48s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+button:hover i.bi-gear-fill,
+button:hover i.bi-gear,
+.btn:hover i.bi-gear-fill,
+.btn:hover i.bi-gear,
+.btn:hover i.bi-arrow-clockwise {
+  animation: globalIconSpin 0.8s linear infinite;
+}
+
+a:hover i.bi-bell-fill,
+a:hover i.bi-bell,
+button:hover i.bi-bell-fill,
+button:hover i.bi-bell {
+  animation: globalBellRing 0.55s ease-in-out;
+}
+
+i.bi-heart-pulse-fill,
+i.bi-heart-pulse {
+  animation: globalHeartbeat 1.8s ease-in-out infinite;
+}
+
+.card .rounded-3 > i.bi,
+.card .rounded-4 > i.bi,
+.icon-box i.bi,
+.icon-box-small i.bi {
+  animation: globalIconFloat 3.4s ease-in-out infinite;
+}
+
+@keyframes globalIconFloat {
+  0%, 100% {
+    transform: translateY(0px);
+  }
+  50% {
+    transform: translateY(-2.5px);
+  }
+}
+
+@keyframes globalIconPop {
+  0% {
+    transform: scale(1) rotate(0deg);
+  }
+  40% {
+    transform: scale(1.2) rotate(-7deg);
+  }
+  75% {
+    transform: scale(1.1) rotate(5deg);
+  }
+  100% {
+    transform: scale(1.12) rotate(0deg);
+  }
+}
+
+@keyframes globalIconSpin {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes globalBellRing {
+  0%, 100% {
+    transform: rotate(0deg);
+  }
+  20% {
+    transform: rotate(14deg);
+  }
+  40% {
+    transform: rotate(-12deg);
+  }
+  60% {
+    transform: rotate(8deg);
+  }
+  80% {
+    transform: rotate(-6deg);
+  }
+}
+
+@keyframes globalHeartbeat {
+  0%, 100% {
+    transform: scale(1);
+  }
+  15% {
+    transform: scale(1.18);
+  }
+  30% {
+    transform: scale(1);
+  }
+  45% {
+    transform: scale(1.14);
+  }
+  60% {
+    transform: scale(1);
+  }
+}
+
+@media (prefers-reduced-motion: reduce), print {
+  i.bi {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+</style>
