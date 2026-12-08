@@ -59,12 +59,21 @@
                   ยินดีต้อนรับกลับ,
                 </h5>
                 <h2 class="display-6 fw-bold mb-2 text-white">{{ userProfile.fullname }}</h2>
-                <div
-                  v-if="userProfile.department"
-                  class="d-inline-flex align-items-center bg-white bg-opacity-20 backdrop-blur rounded-pill px-4 py-2 mt-2 border border-white border-opacity-25"
-                >
-                  <i class="bi bi-building-fill me-2 fs-5"></i>
-                  <span class="fs-6 text-dark">{{ userProfile.department }}</span>
+                <div class="d-flex flex-column align-items-center align-items-md-start gap-2 mt-1">
+                  <div
+                    v-if="userProfile.position"
+                    class="text-white fw-semibold fs-5 d-inline-flex align-items-center gap-2"
+                  >
+                    <i class="bi bi-person-badge-fill"></i>
+                    <span>{{ userProfile.position }}{{ userProfile.hr_level_name || '' }}</span>
+                  </div>
+                  <div
+                    v-if="userProfile.department"
+                    class="d-inline-flex align-items-center bg-white bg-opacity-20 backdrop-blur rounded-pill px-4 py-2 border border-white border-opacity-25"
+                  >
+                    <i class="bi bi-building-fill me-2 fs-5 text-primary"></i>
+                    <span class="fs-6 text-dark">{{ userProfile.department }}</span>
+                  </div>
                 </div>
               </div>
               <div class="ms-md-auto mt-4 mt-md-0">
