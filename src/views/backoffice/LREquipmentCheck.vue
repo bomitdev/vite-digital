@@ -1,575 +1,455 @@
 <template>
-  <div class="lr-page min-vh-100 bg-light py-4">
-    <div class="container-fluid px-3 px-lg-4" style="max-width: 1400px;">
-      <!-- Top Bar -->
-      <div class="d-flex flex-wrap align-items-center justify-content-between gap-3 mb-4 no-print">
-        <div>
-          <nav aria-label="breadcrumb">
-            <ol class="breadcrumb mb-1 small">
-              <li class="breadcrumb-item"><router-link to="/home-backoffice">หน้าหลัก</router-link></li>
-              <li class="breadcrumb-item active">ตรวจเช็กอุปกรณ์ห้องคลอด (LR)</li>
-            </ol>
-          </nav>
-          <h3 class="fw-bold text-dark mb-0">
-            <i class="bi bi-heart-pulse-fill text-danger me-2"></i>ระบบตรวจเช็กอุปกรณ์การแพทย์ห้องคลอด (LR)
-          </h3>
-        </div>
-        <div class="d-flex flex-wrap align-items-center gap-2">
-          <input type="date" class="form-control form-control-sm" style="width: auto;" v-model="checkDate" @change="fetchInit" />
-          <div class="btn-group btn-group-sm" role="group">
-            <button
-              v-for="s in shiftOptions"
-              :key="s.code"
-              type="button"
-              class="btn fw-semibold"
-              :class="shiftCode === s.code ? 'btn-primary' : 'btn-outline-secondary bg-white'"
-              @click="shiftCode = s.code; fetchInit()"
-            >
-              {{ s.label }}
-            </button>
-          </div>
-          <button class="btn btn-sm btn-outline-secondary rounded-pill px-3" @click="$router.push('/home-backoffice')">
-            <i class="bi bi-arrow-left me-1"></i>กลับ
-          </button>
-        </div>
+  <div class="container-fluid py-3 px-3 px-md-4 lr-equip-page">
+    <!-- Header & Breadcrumb -->
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3 d-print-none">
+      <div>
+        <nav aria-label="breadcrumb">
+          <ol class="breadcrumb mb-1 small">
+            <li class="breadcrumb-item">
+              <router-link to="/home-backoffice" class="text-decoration-none">หน้าหลัก</router-link>
+            </li>
+            <li class="breadcrumb-item active">ตรวจเช็กอุปกรณ์ห้องคลอด (LR)</li>
+          </ol>
+        </nav>
+        <h4 class="fw-bold text-dark mb-0 d-flex align-items-center gap-2">
+          <span class="badge bg-danger-subtle text-danger rounded-3 p-2">
+            <i class="bi bi-heart-pulse-fill fs-5"></i>
+          </span>
+          ระบบตรวจเช็กอุปกรณ์การแพทย์ห้องคลอด (LR)
+        </h4>
       </div>
-
-      <!-- Summary Cards -->
-      <div class="row g-3 mb-4 no-print">
-        <div class="col-6 col-md-3">
-          <div class="card border-0 shadow-sm rounded-4 p-3 bg-white">
-            <small class="text-muted fw-semibold">อุปกรณ์ทั้งหมด</small>
-            <div class="fs-3 fw-bold text-dark">{{ equipments.length }} <span class="fs-6 fw-normal text-muted">รายการ</span></div>
-          </div>
-        </div>
-        <div class="col-6 col-md-3">
-          <div class="card border-0 shadow-sm rounded-4 p-3 bg-white">
-            <small class="text-muted fw-semibold">ตรวจแล้ว (เวร {{ shiftCode }})</small>
-            <div class="fs-3 fw-bold text-primary">{{ checkedCount }} <span class="fs-6 fw-normal text-muted">/ {{ equipments.length }}</span></div>
-          </div>
-        </div>
-        <div class="col-6 col-md-3">
-          <div class="card border-0 shadow-sm rounded-4 p-3 bg-white">
-            <small class="text-muted fw-semibold">พร้อมใช้งาน</small>
-            <div class="fs-3 fw-bold text-success">{{ normalCount }}</div>
-          </div>
-        </div>
-        <div class="col-6 col-md-3">
-          <div class="card border-0 shadow-sm rounded-4 p-3 bg-white">
-            <small class="text-muted fw-semibold">พบปัญหา / ชำรุด</small>
-            <div class="fs-3 fw-bold" :class="issueCount > 0 ? 'text-danger' : 'text-secondary'">{{ issueCount }}</div>
-          </div>
-        </div>
+      <div class="d-flex flex-wrap gap-2">
+        <button type="button" class="btn btn-outline-secondary btn-sm rounded-pill px-3" @click="$router.push('/home-backoffice')">
+          <i class="bi bi-arrow-left me-1"></i> กลับหน้าเมนู
+        </button>
       </div>
+    </div>
 
-      <!-- Navigation Tabs -->
-      <ul class="nav nav-pills gap-2 mb-3 no-print">
-        <li class="nav-item">
-          <button class="nav-link rounded-pill fw-semibold" :class="{ active: activeTab === 'check' }" @click="activeTab = 'check'">
-            <i class="bi bi-clipboard2-check me-1"></i>ตรวจเช็กอุปกรณ์
-          </button>
-        </li>
-        <li class="nav-item">
-          <button class="nav-link rounded-pill fw-semibold" :class="{ active: activeTab === 'history' }" @click="activeTab = 'history'">
-            <i class="bi bi-clock-history me-1"></i>ประวัติการตรวจล่าสุด
-          </button>
-        </li>
-        <li class="nav-item">
-          <button class="nav-link rounded-pill fw-semibold" :class="{ active: activeTab === 'report' }" @click="activeTab = 'report'; fetchMonthlyReport()">
-            <i class="bi bi-calendar3 me-1"></i>รายงานประจำเดือน (HA)
-          </button>
-        </li>
-        <li class="nav-item">
-          <button class="nav-link rounded-pill fw-semibold" :class="{ active: activeTab === 'settings' }" @click="activeTab = 'settings'">
-            <i class="bi bi-gear me-1"></i>ตั้งค่าอุปกรณ์ & แจ้งเตือน
-          </button>
-        </li>
-      </ul>
-
-      <!-- TAB 1: Checklist -->
-      <div v-if="activeTab === 'check'" class="card border-0 shadow-sm rounded-4 overflow-hidden">
-        <div v-if="loading" class="text-center py-5">
-          <div class="spinner-border text-primary"></div>
-        </div>
-        <div v-else class="table-responsive">
-          <table class="table table-hover align-middle mb-0">
-            <thead class="table-light">
-              <tr>
-                <th class="ps-4" style="width: 95px;">รหัส</th>
-                <th>รายการอุปกรณ์ / จุดติดตั้ง / คงเหลือล่าสุด</th>
-                <th class="text-center text-nowrap" style="width: 100px;">ความถี่</th>
-                <th class="text-center text-nowrap" style="width: 120px;">สถานะ</th>
-                <th style="width: 190px;">ผู้ตรวจ / เวลา</th>
-                <th class="text-end pe-4 text-nowrap" style="width: 260px;">ตรวจเช็ก</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr v-if="equipments.length === 0">
-                <td colspan="6" class="text-center py-4 text-muted">ยังไม่มีรายการอุปกรณ์</td>
-              </tr>
-              <tr
-                v-for="eq in equipments"
-                :key="eq.id"
-                :class="eq.current_session?.overall_status === 'ISSUE' ? 'table-danger' : ''"
+    <!-- Period & Tab Switcher -->
+    <div class="card border-0 shadow-sm rounded-4 mb-3 d-print-none">
+      <div class="card-body py-2 px-3">
+        <div class="row g-2 align-items-end">
+          <div class="col-6 col-md-2">
+            <label class="form-label small fw-bold mb-1">เดือน (รายงานรายเดือน)</label>
+            <select class="form-select form-select-sm" v-model.number="selectedMonth" @change="fetchMonthlyReport">
+              <option v-for="(mName, idx) in months" :key="idx" :value="idx + 1">{{ mName }}</option>
+            </select>
+          </div>
+          <div class="col-6 col-md-2">
+            <label class="form-label small fw-bold mb-1">ปี พ.ศ.</label>
+            <select class="form-select form-select-sm" v-model.number="selectedYear" @change="fetchMonthlyReport">
+              <option v-for="y in yearOptions" :key="y" :value="y">{{ y + 543 }}</option>
+            </select>
+          </div>
+          <div class="col-12 col-md-8 d-flex flex-wrap justify-content-md-end gap-2">
+            <div class="btn-group btn-group-sm" role="group">
+              <button
+                type="button"
+                class="btn fw-semibold"
+                :class="activeTab === 'shift' ? 'btn-primary' : 'btn-outline-primary bg-white'"
+                @click="activeTab = 'shift'"
               >
-                <td class="ps-4 text-nowrap">
-                  <span class="badge bg-light text-primary border">{{ eq.code }}</span>
-                </td>
-                <td>
-                  <div class="fw-bold text-dark">{{ eq.name }}</div>
-                  <div class="small text-muted">
-                    <i class="bi bi-geo-alt me-1"></i>{{ eq.location || 'ห้องคลอด (LR)' }} • {{ eq.items.length }} หัวข้อตรวจ
-                  </div>
-                  <div v-if="stockSummaryItems(eq).length > 0" class="mt-1 d-flex flex-wrap gap-1">
-                    <span
-                      v-for="si in stockSummaryItems(eq)"
-                      :key="'si-' + si.id"
-                      class="badge rounded-pill px-2 py-1"
-                      :class="si.min_val !== null && si.current_qty !== null && si.current_qty < si.min_val ? 'bg-danger-subtle text-danger border border-danger-subtle' : 'bg-info-subtle text-dark border'"
-                    >
-                      {{ si.item_label }}: คงเหลือ <strong>{{ si.current_qty ?? si.target_qty ?? 0 }}</strong> {{ si.unit_label }}
-                    </span>
-                  </div>
-                </td>
-                <td class="text-center text-nowrap">
-                  <span class="badge bg-secondary-subtle text-secondary rounded-pill px-2">{{ frequencyLabel(eq.frequency) }}</span>
-                </td>
-                <td class="text-center text-nowrap">
-                  <span v-if="!eq.current_session" class="badge bg-warning-subtle text-warning-emphasis rounded-pill px-3 py-1">
-                    ยังไม่ตรวจ
-                  </span>
-                  <span v-else-if="eq.current_session.overall_status === 'NORMAL'" class="badge bg-success-subtle text-success rounded-pill px-3 py-1">
-                    <i class="bi bi-check-circle-fill me-1"></i>พร้อมใช้
-                  </span>
-                  <span v-else class="badge bg-danger-subtle text-danger rounded-pill px-3 py-1">
-                    <i class="bi bi-exclamation-triangle-fill me-1"></i>พบปัญหา
-                  </span>
-                </td>
-                <td class="small">
-                  <template v-if="eq.current_session">
-                    <div class="fw-semibold text-dark">{{ eq.current_session.checker_name }}</div>
-                    <div class="text-muted">{{ formatDateTime(eq.current_session.updated_at) }}</div>
-                  </template>
-                  <span v-else class="text-muted">-</span>
-                </td>
-                <td class="text-end pe-4 text-nowrap">
-                  <div class="d-inline-flex gap-1">
-                    <button
-                      type="button"
-                      class="btn btn-sm btn-success rounded-pill px-3 fw-semibold"
-                      @click="quickPassAll(eq)"
-                      :disabled="savingCheck || hasNumericItems(eq)"
-                      :title="hasNumericItems(eq) ? 'อุปกรณ์นี้มีช่องกรอกตัวเลข/จำนวน กรุณากดตรวจรายละเอียด' : 'ติ๊กปกติทั้งหมดและบันทึกทันที'"
-                    >
-                      <i class="bi bi-check-all me-1"></i>ปกติทั้งหมด
-                    </button>
-                    <button
-                      type="button"
-                      class="btn btn-sm btn-outline-primary rounded-pill px-3 fw-semibold"
-                      @click="openCheckModal(eq)"
-                    >
-                      <i class="bi bi-pencil-square me-1"></i>ตรวจรายละเอียด
-                    </button>
-                  </div>
-                </td>
-              </tr>
-            </tbody>
-          </table>
-        </div>
-      </div>
-
-      <!-- TAB 2: History -->
-      <div v-else-if="activeTab === 'history'" class="card border-0 shadow-sm rounded-4 overflow-hidden">
-        <div class="table-responsive">
-          <table class="table table-hover align-middle mb-0">
-            <thead class="table-light">
-              <tr>
-                <th class="ps-4">วันที่ / เวร</th>
-                <th>อุปกรณ์</th>
-                <th>รายละเอียด / ใช้ไป-คงเหลือ</th>
-                <th>ผู้ตรวจ</th>
-                <th class="text-center">ผลตรวจ</th>
-                <th>หมายเหตุ</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr v-if="history.length === 0">
-                <td colspan="6" class="text-center py-4 text-muted">ยังไม่มีประวัติการตรวจเช็ก</td>
-              </tr>
-              <tr v-for="h in history" :key="h.id">
-                <td class="ps-4 small text-nowrap">
-                  <strong>{{ formatDate(h.check_date) }}</strong>
-                  <span class="badge bg-light text-dark border ms-1">เวร {{ h.shift_code }}</span>
-                </td>
-                <td>
-                  <div class="fw-semibold">{{ h.equipment_code }} - {{ h.equipment_name }}</div>
-                  <small class="text-muted">{{ h.category }}</small>
-                </td>
-                <td class="small">
-                  <div v-if="getHistoryStockAndNumberDetails(h).length > 0" class="d-flex flex-column gap-1">
-                    <div v-for="(d, di) in getHistoryStockAndNumberDetails(h)" :key="di">
-                      <span class="fw-medium">{{ d.item_label }}:</span>
-                      <template v-if="d.check_type === 'STOCK'">
-                        <span class="badge bg-warning-subtle text-dark border ms-1">ใช้ไป {{ d.used_qty ?? 0 }} {{ d.unit_label }}</span>
-                        <span
-                          class="badge border ms-1"
-                          :class="d.status === 'FAIL' ? 'bg-danger-subtle text-danger' : 'bg-success-subtle text-success'"
-                        >
-                          คงเหลือ {{ d.remaining_qty ?? '-' }} {{ d.unit_label }}
-                        </span>
-                      </template>
-                      <template v-else-if="d.check_type === 'NUMBER'">
-                        <span
-                          class="badge border ms-1"
-                          :class="d.status === 'FAIL' ? 'bg-danger-subtle text-danger' : 'bg-info-subtle text-dark'"
-                        >
-                          {{ d.measured_value || '-' }} {{ d.unit_label }}
-                        </span>
-                      </template>
-                    </div>
-                  </div>
-                  <div v-else-if="getHistoryFailedDetails(h).length > 0" class="text-danger">
-                    พบปัญหา: {{ getHistoryFailedDetails(h).map(d => d.item_label).join(', ') }}
-                  </div>
-                  <span v-else class="text-muted">ตรวจครบปกติ</span>
-                </td>
-                <td class="small">{{ h.checker_name }}</td>
-                <td class="text-center">
-                  <span v-if="h.overall_status === 'NORMAL'" class="badge bg-success-subtle text-success rounded-pill px-3">พร้อมใช้</span>
-                  <span v-else class="badge bg-danger-subtle text-danger rounded-pill px-3">พบปัญหา</span>
-                </td>
-                <td class="small text-muted">{{ h.note || '-' }}</td>
-              </tr>
-            </tbody>
-          </table>
-        </div>
-      </div>
-
-      <!-- TAB 3: Monthly HA Report -->
-      <div v-else-if="activeTab === 'report'" class="card border-0 shadow-sm rounded-4 p-4">
-        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3 no-print">
-          <div class="d-flex align-items-center gap-2">
-            <select class="form-select form-select-sm" style="width: auto;" v-model.number="reportMonth" @change="fetchMonthlyReport">
-              <option v-for="(m, i) in thaiMonths" :key="i" :value="i + 1">{{ m }}</option>
-            </select>
-            <select class="form-select form-select-sm" style="width: auto;" v-model.number="reportYear" @change="fetchMonthlyReport">
-              <option v-for="y in [currentYear - 1, currentYear, currentYear + 1]" :key="y" :value="y">พ.ศ. {{ y + 543 }}</option>
-            </select>
+                <i class="bi bi-check2-square me-1"></i> บันทึกรายเวร (ด / ช / บ)
+              </button>
+              <button
+                type="button"
+                class="btn fw-semibold"
+                :class="activeTab === 'monthly' ? 'btn-primary' : 'btn-outline-primary bg-white'"
+                @click="openMonthlyTab"
+              >
+                <i class="bi bi-table me-1"></i> ตารางรายเดือน (HA)
+              </button>
+              <button
+                type="button"
+                class="btn fw-semibold"
+                :class="activeTab === 'settings' ? 'btn-primary' : 'btn-outline-primary bg-white'"
+                @click="activeTab = 'settings'"
+              >
+                <i class="bi bi-gear me-1"></i> ตั้งค่ารายการ ({{ equipments.length }})
+              </button>
+            </div>
           </div>
-          <button class="btn btn-sm btn-primary rounded-pill px-3" @click="printReport">
-            <i class="bi bi-printer me-1"></i>พิมพ์รายงานประจำเดือน
+        </div>
+      </div>
+    </div>
+
+    <!-- TAB 1: Shift Checklist Entry -->
+    <div v-if="activeTab === 'shift'" class="d-print-none">
+      <div class="card border-0 shadow-sm rounded-4 mb-3">
+        <div class="card-body py-2 px-3">
+          <div class="row g-2 align-items-end">
+            <div class="col-6 col-md-2">
+              <label class="form-label small fw-bold mb-1">วันที่ตรวจเช็ก</label>
+              <input type="date" class="form-control form-control-sm" v-model="checkDate" @change="fetchInit" />
+            </div>
+            <div class="col-6 col-md-3">
+              <label class="form-label small fw-bold mb-1">เวร</label>
+              <div class="btn-group btn-group-sm w-100" role="group">
+                <button
+                  v-for="sh in shiftOptions"
+                  :key="sh.code"
+                  type="button"
+                  class="btn fw-semibold"
+                  :class="shiftCode === sh.code ? 'btn-primary' : 'btn-outline-primary bg-white'"
+                  @click="selectShiftCode(sh.code)"
+                >
+                  {{ sh.code }} ({{ sh.label }})
+                </button>
+              </div>
+            </div>
+            <div class="col-12 col-md-3">
+              <label class="form-label small fw-bold mb-1">ผู้ตรวจสอบ / ผู้บันทึก</label>
+              <input type="text" class="form-control form-control-sm" v-model="checkerName" placeholder="ชื่อผู้ตรวจสอบ" />
+            </div>
+            <div class="col-12 col-md-4 d-flex flex-wrap justify-content-md-end gap-2">
+              <button
+                type="button"
+                class="btn btn-outline-success btn-sm rounded-pill px-3 fw-semibold"
+                @click="markAllOkAndSave"
+                :disabled="saving || equipments.length === 0"
+                title="ตั้งค่าปกติ/ครบตามจำนวนมาตรฐานทุกรายการและบันทึกทันที"
+              >
+                <i class="bi bi-check2-all me-1"></i> OK ครบทั้งหมด
+              </button>
+              <button
+                type="button"
+                class="btn btn-success btn-sm rounded-pill px-4 fw-semibold shadow-xs"
+                @click="saveBulkShift"
+                :disabled="saving || equipments.length === 0"
+              >
+                <span v-if="saving" class="spinner-border spinner-border-sm me-1"></span>
+                <i v-else class="bi bi-save me-1"></i> บันทึกเวร {{ shiftCode }}
+              </button>
+            </div>
+          </div>
+
+          <div
+            v-if="currentShiftMeta"
+            class="mt-2 pt-2 border-top d-flex flex-wrap align-items-center justify-content-between gap-2 small text-success"
+          >
+            <div>
+              <i class="bi bi-person-check-fill me-1"></i>
+              <strong>ตรวจเช็กเวรนี้แล้ว</strong> โดย: <strong>{{ currentShiftMeta.checker_name || 'ไม่ระบุชื่อ' }}</strong>
+            </div>
+            <div v-if="currentShiftMeta.updated_at" class="text-muted">
+              อัปเดตล่าสุด: {{ currentShiftMeta.updated_at }}
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Checklist Table -->
+      <div class="card border-0 shadow-sm rounded-4 overflow-hidden">
+        <div class="card-body p-0">
+          <div class="table-responsive">
+            <table class="table table-bordered table-hover align-middle mb-0">
+              <thead class="table-light">
+                <tr>
+                  <th width="50" class="text-center">#</th>
+                  <th>รายการอุปกรณ์ / ยา / สารน้ำ</th>
+                  <th width="120" class="text-center">จำนวน / เกณฑ์</th>
+                  <th width="180" class="text-center">จำนวนจริง / ค่าที่ตรวจ</th>
+                  <th width="140" class="text-center">สถานะ</th>
+                  <th width="220">หมายเหตุ</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr v-if="equipments.length === 0">
+                  <td colspan="6" class="text-center py-5 text-muted">ยังไม่มีรายการอุปกรณ์</td>
+                </tr>
+                <tr
+                  v-for="(eq, idx) in equipments"
+                  :key="eq.id"
+                  :class="{ 'table-danger-subtle': shiftEntries[eq.id]?.overall_status === 'ISSUE' }"
+                >
+                  <td class="text-center text-muted small">{{ idx + 1 }}</td>
+                  <td>
+                    <div class="fw-semibold text-dark">{{ eq.name }}</div>
+                    <small class="text-muted">{{ eq.category }}</small>
+                  </td>
+                  <td class="text-center fw-bold text-primary">
+                    {{ formatStandardLabel(eq) }}
+                  </td>
+                  <td class="text-center" v-if="shiftEntries[eq.id]">
+                    <!-- STOCK -->
+                    <div v-if="primaryItem(eq)?.check_type === 'STOCK'" class="d-inline-flex align-items-center gap-1">
+                      <button
+                        type="button"
+                        class="btn btn-sm btn-outline-secondary px-2 py-0"
+                        style="height: 28px"
+                        @click="adjustStockQty(eq, -1)"
+                      >
+                        <i class="bi bi-dash"></i>
+                      </button>
+                      <input
+                        type="number"
+                        min="0"
+                        class="form-control form-control-sm text-center fw-bold"
+                        style="width: 58px; height: 28px"
+                        v-model.number="shiftEntries[eq.id].remaining_qty"
+                        @change="onStockQtyChange(eq)"
+                      />
+                      <button
+                        type="button"
+                        class="btn btn-sm btn-outline-secondary px-2 py-0"
+                        style="height: 28px"
+                        @click="adjustStockQty(eq, 1)"
+                      >
+                        <i class="bi bi-plus"></i>
+                      </button>
+                    </div>
+                    <!-- NUMBER -->
+                    <div v-else-if="primaryItem(eq)?.check_type === 'NUMBER'" class="input-group input-group-sm mx-auto" style="width: 130px">
+                      <input
+                        type="number"
+                        step="0.1"
+                        class="form-control text-center fw-bold"
+                        v-model="shiftEntries[eq.id].measured_value"
+                        @input="onNumberChange(eq)"
+                        placeholder="กรอกค่า"
+                      />
+                      <span v-if="primaryItem(eq)?.unit_label" class="input-group-text">{{ primaryItem(eq).unit_label }}</span>
+                    </div>
+                    <!-- PASS_FAIL / TEXT -->
+                    <div v-else class="btn-group btn-group-sm" role="group">
+                      <button
+                        type="button"
+                        class="btn fw-semibold"
+                        :class="shiftEntries[eq.id].overall_status === 'NORMAL' ? 'btn-success' : 'btn-outline-success bg-white'"
+                        @click="setPassFail(eq, 'NORMAL')"
+                      >
+                        ✓ ปกติ
+                      </button>
+                      <button
+                        type="button"
+                        class="btn fw-semibold"
+                        :class="shiftEntries[eq.id].overall_status === 'ISSUE' ? 'btn-danger' : 'btn-outline-danger bg-white'"
+                        @click="setPassFail(eq, 'ISSUE')"
+                      >
+                        ✗ ไม่ปกติ
+                      </button>
+                    </div>
+                  </td>
+                  <td class="text-center" v-if="shiftEntries[eq.id]">
+                    <select
+                      class="form-select form-select-sm fw-semibold"
+                      :class="shiftEntries[eq.id].overall_status === 'NORMAL' ? 'text-success border-success' : 'text-danger border-danger'"
+                      v-model="shiftEntries[eq.id].overall_status"
+                    >
+                      <option value="NORMAL">OK / พร้อมใช้</option>
+                      <option value="ISSUE">ไม่ครบ / ชำรุด</option>
+                    </select>
+                  </td>
+                  <td v-if="shiftEntries[eq.id]">
+                    <input type="text" class="form-control form-control-sm" v-model="shiftEntries[eq.id].note" placeholder="หมายเหตุ..." />
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- TAB 2: Monthly Matrix Table -->
+    <div v-else-if="activeTab === 'monthly'">
+      <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2 d-print-none">
+        <div class="small text-muted">
+          <i class="bi bi-info-circle me-1 text-primary"></i>
+          แสดงผล: <strong class="text-success">✓</strong> = ปกติ/ครบ, <strong class="text-danger">✗</strong> = พบปัญหา/ไม่ครบ
+        </div>
+        <div class="d-flex gap-2">
+          <button type="button" class="btn btn-success btn-sm rounded-pill px-3" @click="exportMonthlyExcel">
+            <i class="bi bi-file-earmark-excel me-1"></i> Export Excel
+          </button>
+          <button type="button" class="btn btn-dark btn-sm rounded-pill px-3" @click="printMonthlyTable">
+            <i class="bi bi-printer me-1"></i> พิมพ์รายงานประจำเดือน (HA)
           </button>
         </div>
-
-        <div class="text-center mb-3">
-          <h5 class="fw-bold mb-1">แบบบันทึกการตรวจเช็กอุปกรณ์การแพทย์ ห้องคลอด (LR)</h5>
-          <div class="small text-muted">ประจำเดือน {{ thaiMonths[reportMonth - 1] }} พ.ศ. {{ reportYear + 543 }} (✓ = พร้อมใช้งาน, ! = พบปัญหา)</div>
-        </div>
-
-        <div class="table-responsive">
-          <table class="table table-bordered table-sm align-middle text-center" style="font-size: 0.72rem;">
-            <thead class="table-light">
-              <tr>
-                <th rowspan="2" class="text-start" style="min-width: 180px;">รายการอุปกรณ์</th>
-                <th v-for="d in monthlyData.days_in_month" :key="'h-' + d" colspan="3">{{ d }}</th>
-              </tr>
-              <tr>
-                <template v-for="d in monthlyData.days_in_month" :key="'s-' + d">
-                  <th>ช</th><th>บ</th><th>ด</th>
-                </template>
-              </tr>
-            </thead>
-            <tbody>
-              <tr v-for="eq in monthlyData.equipments" :key="'r-' + eq.id">
-                <td class="text-start fw-semibold text-nowrap">{{ eq.code }} {{ eq.name }}</td>
-                <template v-for="d in monthlyData.days_in_month" :key="'c-' + eq.id + '-' + d">
-                  <td v-for="sc in ['ช', 'บ', 'ด']" :key="sc" class="p-0" :title="getMatrixTooltip(eq.id, d, sc)">
-                    <span v-if="getMatrixCell(eq.id, d, sc)?.status === 'NORMAL'" class="text-success fw-bold">✓</span>
-                    <span v-else-if="getMatrixCell(eq.id, d, sc)?.status === 'ISSUE'" class="text-danger fw-bold">!</span>
-                  </td>
-                </template>
-              </tr>
-            </tbody>
-          </table>
-        </div>
       </div>
 
-      <!-- TAB 4: Settings -->
-      <div v-else-if="activeTab === 'settings'" class="row g-4">
-        <div class="col-12">
-          <div class="card border-0 shadow-sm rounded-4 p-4">
-            <h6 class="fw-bold mb-3"><i class="bi bi-bell-fill text-success me-2"></i>ตั้งค่าแจ้งเตือน MOPH Notify (เมื่อพบอุปกรณ์ชำรุด)</h6>
-            <div class="row g-2 align-items-center">
-              <div class="col-md-5">
-                <select class="form-select form-select-sm" v-model="notifyChannel">
-                  <option value="">-- ไม่ส่งแจ้งเตือน --</option>
-                  <option v-for="ch in notifyChannels" :key="ch.channel_code" :value="ch.channel_code">
-                    {{ ch.channel_name }} ({{ ch.channel_code }})
-                  </option>
-                </select>
-              </div>
-              <div class="col-auto">
-                <button class="btn btn-sm btn-success rounded-pill px-3" @click="saveNotifySettings">บันทึกช่องทางแจ้งเตือน</button>
-              </div>
-            </div>
-          </div>
+      <!-- Print Header -->
+      <div class="d-none d-print-block text-center mb-2">
+        <div class="fw-bold" style="font-size: 13pt">
+          ตารางตรวจเช็กอุปกรณ์การแพทย์ห้องคลอด (LR) ประจำเดือน {{ months[selectedMonth - 1] }} พ.ศ. {{ selectedYear + 543 }}
         </div>
+        <div style="font-size: 11pt">โรงพยาบาลชานุมาน จังหวัดอำนาจเจริญ</div>
+      </div>
 
-        <div class="col-12">
-          <div class="card border-0 shadow-sm rounded-4 p-4">
-            <div class="d-flex justify-content-between align-items-center mb-3">
-              <h6 class="fw-bold mb-0"><i class="bi bi-tools text-primary me-2"></i>ทะเบียนอุปกรณ์ & หัวข้อตรวจเช็ก</h6>
-              <button class="btn btn-sm btn-primary rounded-pill px-3" @click="openEquipmentModal()">
-                <i class="bi bi-plus-lg me-1"></i>เพิ่มอุปกรณ์ใหม่
-              </button>
-            </div>
-            <div class="table-responsive">
-              <table class="table table-hover align-middle mb-0">
-                <thead class="table-light">
-                  <tr>
-                    <th>รหัส</th>
-                    <th>ชื่ออุปกรณ์</th>
-                    <th>หมวดหมู่</th>
-                    <th>ความถี่</th>
-                    <th class="text-center">หัวข้อตรวจ</th>
-                    <th class="text-end">จัดการ</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  <tr v-for="eq in equipments" :key="'set-' + eq.id">
-                    <td><span class="badge bg-light text-primary border">{{ eq.code }}</span></td>
-                    <td class="fw-semibold">{{ eq.name }}</td>
-                    <td class="small">{{ eq.category }}</td>
-                    <td class="small">{{ frequencyLabel(eq.frequency) }}</td>
-                    <td class="text-center"><span class="badge bg-secondary-subtle text-dark rounded-pill">{{ eq.items.length }} ข้อ</span></td>
-                    <td class="text-end text-nowrap">
-                      <button class="btn btn-sm btn-outline-dark rounded-pill px-2 me-1" @click="openQrModal(eq)" title="QR Code สำหรับสแกนตรวจ">
-                        <i class="bi bi-qr-code"></i>
-                      </button>
-                      <button class="btn btn-sm btn-outline-primary rounded-pill px-2 me-1" @click="openEquipmentModal(eq)">
-                        <i class="bi bi-pencil-square"></i>
-                      </button>
-                      <button class="btn btn-sm btn-outline-danger rounded-pill px-2" @click="deleteEquipment(eq)">
-                        <i class="bi bi-trash"></i>
-                      </button>
+      <div class="card border-0 shadow-sm rounded-4 overflow-hidden print-sheet">
+        <div class="card-body p-0">
+          <div class="table-responsive">
+            <table class="table table-bordered table-sm align-middle mb-0 lr-matrix">
+              <thead class="table-light text-center">
+                <tr>
+                  <th rowspan="2" class="align-middle sticky-item text-start px-2" style="min-width: 210px">รายการ</th>
+                  <th rowspan="2" class="align-middle sticky-qty" style="width: 68px">จำนวน/เกณฑ์</th>
+                  <th v-for="d in monthlyDays" :key="'dh-' + d" colspan="3" class="py-1" style="font-size: 0.72rem">
+                    {{ d }}
+                  </th>
+                </tr>
+                <tr>
+                  <template v-for="d in monthlyDays" :key="'sh-' + d">
+                    <th class="shift-sub-th">ด</th>
+                    <th class="shift-sub-th">ช</th>
+                    <th class="shift-sub-th">บ</th>
+                  </template>
+                </tr>
+              </thead>
+              <tbody>
+                <tr v-for="eq in monthlyEquipments" :key="'m-' + eq.id">
+                  <td class="px-2 sticky-item text-nowrap fw-medium" style="font-size: 0.75rem">{{ eq.name }}</td>
+                  <td class="text-center fw-bold text-primary sticky-qty" style="font-size: 0.72rem">{{ formatMonthlyTarget(eq) }}</td>
+                  <template v-for="d in monthlyDays" :key="'mc-' + eq.id + '-' + d">
+                    <td
+                      v-for="sh in ['ด', 'ช', 'บ']"
+                      :key="'cell-' + eq.id + '-' + d + '-' + sh"
+                      class="text-center matrix-cell"
+                      :class="getMonthlyCellClass(eq.id, d, sh)"
+                      :title="getMonthlyCellTooltip(eq, d, sh)"
+                    >
+                      {{ getMonthlyCellSymbol(eq.id, d, sh) }}
                     </td>
-                  </tr>
-                </tbody>
-              </table>
-            </div>
+                  </template>
+                </tr>
+                <tr class="table-light">
+                  <td class="fw-bold text-dark px-2 sticky-item" style="font-size: 0.75rem">ลงชื่อผู้ตรวจสอบ</td>
+                  <td class="sticky-qty"></td>
+                  <template v-for="d in monthlyDays" :key="'ins-' + d">
+                    <td
+                      v-for="sh in ['ด', 'ช', 'บ']"
+                      :key="'ins-' + d + '-' + sh"
+                      class="text-center text-primary fw-semibold"
+                      style="font-size: 0.62rem; writing-mode: vertical-rl; text-orientation: mixed; padding: 3px 1px; max-height: 75px"
+                      :title="getMonthlyInspectorFull(d, sh)"
+                    >
+                      {{ getMonthlyInspectorShort(d, sh) }}
+                    </td>
+                  </template>
+                </tr>
+              </tbody>
+            </table>
           </div>
         </div>
       </div>
     </div>
 
-    <!-- Modal: Check Equipment Detail -->
-    <div v-if="activeCheckEquip" class="modal fade show d-block" tabindex="-1" style="background-color: rgba(15,23,42,0.55);" @click.self="activeCheckEquip = null">
-      <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
-        <div class="modal-content border-0 rounded-4 shadow-lg">
-          <div class="modal-header bg-light border-bottom px-4 py-3">
-            <div>
-              <span class="badge bg-primary me-2">{{ activeCheckEquip.code }}</span>
-              <span class="fw-bold fs-5">{{ activeCheckEquip.name }}</span>
-              <div class="small text-muted">วันที่ {{ formatDate(checkDate) }} • เวร {{ shiftCode }} • ผู้ตรวจ: {{ currentCheckerName }}</div>
+    <!-- TAB 3: Equipment Settings & Notify -->
+    <div v-else class="d-print-none">
+      <div class="card border-0 shadow-sm rounded-4 mb-3">
+        <div class="card-body p-3">
+          <div class="row g-2 align-items-end">
+            <div class="col-12 col-md-5">
+              <label class="form-label small fw-bold mb-1">ช่องทางแจ้งเตือน MOPH Notify (เมื่อพบอุปกรณ์ชำรุด/ไม่ครบ)</label>
+              <select class="form-select form-select-sm" v-model="notifyChannel">
+                <option value="">-- ไม่ส่งแจ้งเตือน --</option>
+                <option v-for="ch in notifyChannels" :key="ch.channel_code" :value="ch.channel_code">{{ ch.channel_name }}</option>
+              </select>
             </div>
-            <button type="button" class="btn-close" @click="activeCheckEquip = null"></button>
-          </div>
-          <div class="modal-body p-4">
-            <div v-for="(item, idx) in checkDetailsForm" :key="item.checklist_item_id" class="border rounded-3 p-3 mb-3 bg-white">
-              <div class="fw-semibold text-dark mb-2">{{ idx + 1 }}. {{ item.label }}</div>
-              <div class="row g-2 align-items-center">
-                <div class="col-md-5">
-                  <div class="btn-group btn-group-sm w-100" role="group">
-                    <button type="button" class="btn" :class="item.status === 'PASS' ? 'btn-success' : 'btn-outline-success'" @click="item.status = 'PASS'">ปกติ</button>
-                    <button type="button" class="btn" :class="item.status === 'FAIL' ? 'btn-danger' : 'btn-outline-danger'" @click="item.status = 'FAIL'">พบปัญหา</button>
-                    <button type="button" class="btn" :class="item.status === 'NA' ? 'btn-secondary' : 'btn-outline-secondary'" @click="item.status = 'NA'">N/A</button>
-                  </div>
-                </div>
-                <div v-if="item.check_type === 'NUMBER'" class="col-md-3">
-                  <div class="input-group input-group-sm">
-                    <input
-                      type="number"
-                      step="any"
-                      class="form-control"
-                      v-model="item.measured_value"
-                      @input="evaluateNumericItem(item)"
-                      placeholder="ค่าที่วัดได้"
-                    />
-                    <span v-if="item.unit_label" class="input-group-text">{{ item.unit_label }}</span>
-                  </div>
-                </div>
-                <div v-if="item.check_type === 'STOCK'" class="col-12 mt-2">
-                  <div class="row g-2 align-items-center bg-light rounded-3 p-2">
-                    <div class="col-md-3 small text-muted">
-                      ยกมา/มาตรฐาน: <strong class="text-dark">{{ item.start_qty ?? '-' }} {{ item.unit_label }}</strong>
-                      <div v-if="item.min_val !== null" style="font-size: 0.72rem;">ขั้นต่ำ: {{ item.min_val }} {{ item.unit_label }}</div>
-                    </div>
-                    <div class="col-md-4">
-                      <div class="input-group input-group-sm">
-                        <span class="input-group-text bg-white">ใช้ไป</span>
-                        <input
-                          type="number"
-                          min="0"
-                          step="any"
-                          class="form-control"
-                          v-model="item.used_qty"
-                          @input="onStockUsedChange(item)"
-                          placeholder="0"
-                        />
-                        <span v-if="item.unit_label" class="input-group-text bg-white">{{ item.unit_label }}</span>
-                      </div>
-                    </div>
-                    <div class="col-md-5">
-                      <div class="input-group input-group-sm">
-                        <span class="input-group-text bg-white">คงเหลือจริง</span>
-                        <input
-                          type="number"
-                          min="0"
-                          step="any"
-                          class="form-control fw-bold"
-                          v-model="item.remaining_qty"
-                          @input="evaluateStockItem(item)"
-                          placeholder="จำนวนคงเหลือ"
-                        />
-                        <span v-if="item.unit_label" class="input-group-text bg-white">{{ item.unit_label }}</span>
-                      </div>
-                    </div>
-                  </div>
-                </div>
-                <div :class="item.check_type === 'NUMBER' ? 'col-md-4' : 'col-md-7'">
-                  <input type="text" class="form-control form-control-sm" v-model="item.remark" placeholder="หมายเหตุ / อาการที่พบ..." />
-                </div>
-              </div>
-            </div>
-            <div class="mt-2">
-              <label class="form-label small fw-bold">หมายเหตุเพิ่มเติม (ถ้ามี)</label>
-              <textarea class="form-control form-control-sm" rows="2" v-model="checkNote" placeholder="เช่น แจ้งซ่อมแล้ว / เปลี่ยนถังออกซิเจนสำรองแล้ว"></textarea>
+            <div class="col-12 col-md-3">
+              <button type="button" class="btn btn-success btn-sm rounded-pill px-3 fw-semibold" @click="saveNotifySettings">
+                <i class="bi bi-bell-fill me-1"></i> บันทึกช่องทางแจ้งเตือน
+              </button>
             </div>
           </div>
-          <div class="modal-footer border-top px-4 py-3">
-            <button type="button" class="btn btn-light border rounded-pill px-4" @click="activeCheckEquip = null">ยกเลิก</button>
-            <button type="button" class="btn btn-primary rounded-pill px-4 fw-bold" @click="submitDetailedCheck" :disabled="savingCheck">
-              <i class="bi bi-save me-1"></i>{{ savingCheck ? 'กำลังบันทึก...' : 'บันทึกผลตรวจ' }}
+        </div>
+      </div>
+
+      <div class="card border-0 shadow-sm rounded-4">
+        <div class="card-body p-4">
+          <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+            <h5 class="fw-bold mb-0">ตั้งค่ารายการอุปกรณ์ / ยา / สารน้ำ ({{ equipments.length }} รายการ)</h5>
+            <button type="button" class="btn btn-primary btn-sm rounded-pill px-3 fw-semibold" @click="openEquipModal()">
+              <i class="bi bi-plus-lg me-1"></i> เพิ่มรายการใหม่
             </button>
           </div>
+          <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+              <thead class="table-light">
+                <tr>
+                  <th width="80">รหัส</th>
+                  <th>ชื่อรายการ</th>
+                  <th>หมวดหมู่</th>
+                  <th width="140" class="text-center">ประเภทการตรวจ</th>
+                  <th width="140" class="text-center">จำนวน / เกณฑ์</th>
+                  <th width="120" class="text-center">จัดการ</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr v-for="eq in equipments" :key="'cfg-' + eq.id">
+                  <td><span class="badge bg-light text-dark border">{{ eq.code }}</span></td>
+                  <td class="fw-semibold">{{ eq.name }}</td>
+                  <td class="small text-muted">{{ eq.category }}</td>
+                  <td class="text-center small">{{ primaryItem(eq)?.check_type || 'PASS_FAIL' }}</td>
+                  <td class="text-center fw-bold text-primary">{{ formatStandardLabel(eq) }}</td>
+                  <td class="text-center">
+                    <div class="btn-group btn-group-sm">
+                      <button type="button" class="btn btn-outline-primary" @click="openEquipModal(eq)"><i class="bi bi-pencil"></i></button>
+                      <button type="button" class="btn btn-outline-danger" @click="deleteEquipment(eq)"><i class="bi bi-trash"></i></button>
+                    </div>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
         </div>
       </div>
     </div>
 
-    <!-- Modal: Add/Edit Equipment -->
-    <div v-if="showEquipModal" class="modal fade show d-block" tabindex="-1" style="background-color: rgba(15,23,42,0.55);" @click.self="showEquipModal = false">
-      <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
-        <div class="modal-content border-0 rounded-4 shadow-lg">
-          <div class="modal-header bg-light border-bottom px-4 py-3">
-            <h5 class="modal-title fw-bold">{{ equipForm.id ? 'แก้ไขอุปกรณ์ห้องคลอด' : 'เพิ่มอุปกรณ์ห้องคลอด' }}</h5>
-            <button type="button" class="btn-close" @click="showEquipModal = false"></button>
+    <!-- Modal: Add/Edit Equipment Item -->
+    <div v-if="showEquipModal" class="modal fade show d-block modal-backdrop-custom">
+      <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content border-0 shadow-lg rounded-4">
+          <div class="modal-header bg-primary text-white border-0 px-4 py-3">
+            <h5 class="modal-title fw-bold">{{ equipForm.id ? 'แก้ไขรายการ' : 'เพิ่มรายการใหม่' }}</h5>
+            <button type="button" class="btn-close btn-close-white" @click="showEquipModal = false"></button>
           </div>
           <div class="modal-body p-4">
-            <div class="row g-3 mb-3">
-              <div class="col-md-3">
-                <label class="form-label small fw-bold">รหัสอุปกรณ์ *</label>
-                <input type="text" class="form-control form-control-sm" v-model="equipForm.code" placeholder="เช่น LR-07" />
+            <div class="row g-3">
+              <div class="col-4">
+                <label class="form-label small fw-bold">รหัส *</label>
+                <input type="text" class="form-control" v-model="equipForm.code" placeholder="LR-33" />
               </div>
-              <div class="col-md-9">
-                <label class="form-label small fw-bold">ชื่ออุปกรณ์ *</label>
-                <input type="text" class="form-control form-control-sm" v-model="equipForm.name" />
+              <div class="col-8">
+                <label class="form-label small fw-bold">ชื่อรายการ *</label>
+                <input type="text" class="form-control" v-model="equipForm.name" />
               </div>
-              <div class="col-md-4">
+              <div class="col-6">
                 <label class="form-label small fw-bold">หมวดหมู่</label>
-                <select class="form-select form-select-sm" v-model="equipForm.category">
-                  <option>ช่วยชีวิตฉุกเฉิน</option>
-                  <option>ติดตามมารดา/ทารก</option>
-                  <option>ปลอดเชื้อ/ทำคลอด</option>
-                  <option>ออกซิเจน/ตู้เย็นยา</option>
+                <input type="text" class="form-control" v-model="equipForm.category" />
+              </div>
+              <div class="col-6">
+                <label class="form-label small fw-bold">ประเภทการตรวจ</label>
+                <select class="form-select" v-model="equipForm.check_type">
+                  <option value="STOCK">นับจำนวน (STOCK)</option>
+                  <option value="PASS_FAIL">ปกติ / ไม่ปกติ (PASS_FAIL)</option>
+                  <option value="NUMBER">กรอกตัวเลข (NUMBER)</option>
                 </select>
               </div>
-              <div class="col-md-4">
-                <label class="form-label small fw-bold">ความถี่การตรวจ</label>
-                <select class="form-select form-select-sm" v-model="equipForm.frequency">
-                  <option value="SHIFT">ทุกเวร (ช/บ/ด)</option>
-                  <option value="DAILY">รายวัน</option>
-                  <option value="WEEKLY">รายสัปดาห์</option>
-                  <option value="MONTHLY">รายเดือน</option>
-                </select>
+              <div class="col-6" v-if="equipForm.check_type === 'STOCK'">
+                <label class="form-label small fw-bold">จำนวนมาตรฐาน</label>
+                <input type="number" min="0" class="form-control" v-model.number="equipForm.target_qty" />
               </div>
-              <div class="col-md-4">
-                <label class="form-label small fw-bold">จุดติดตั้ง</label>
-                <input type="text" class="form-control form-control-sm" v-model="equipForm.location" />
+              <div class="col-6" v-if="equipForm.check_type !== 'PASS_FAIL'">
+                <label class="form-label small fw-bold">หน่วย</label>
+                <input type="text" class="form-control" v-model="equipForm.unit_label" placeholder="ชิ้น / ขวด / °C / %" />
               </div>
-            </div>
-
-            <div class="d-flex justify-content-between align-items-center mb-2">
-              <label class="form-label small fw-bold mb-0">หัวข้อที่ต้องตรวจเช็ก</label>
-              <button type="button" class="btn btn-xs btn-outline-primary rounded-pill px-2" @click="equipForm.items.push({ item_label: '', check_type: 'PASS_FAIL', unit_label: '', min_val: null, max_val: null, target_qty: null })">
-                + เพิ่มหัวข้อ
-              </button>
-            </div>
-            <div v-if="equipForm.items.length === 0" class="text-center text-muted small border rounded-3 py-3 mb-2 bg-light">
-              ยังไม่มีหัวข้อตรวจ กดปุ่ม <strong>+ เพิ่มหัวข้อ</strong> ด้านบน แล้วเลือกชนิดเป็น <strong>เช็กจำนวน &amp; ใช้ไป</strong> เพื่อใส่จำนวนครับ
-            </div>
-            <div v-for="(it, idx) in equipForm.items" :key="idx" class="border rounded-3 p-2 mb-2 bg-light-subtle">
-              <div class="row g-2 align-items-center">
-                <div class="col-md-7">
-                  <input type="text" class="form-control form-control-sm" v-model="it.item_label" placeholder="หัวข้อตรวจ (เช่น เข็มฉีดยา เบอร์ 18)" />
+              <template v-if="equipForm.check_type === 'NUMBER'">
+                <div class="col-6">
+                  <label class="form-label small fw-bold">เกณฑ์ต่ำสุด (Min)</label>
+                  <input type="number" step="0.1" class="form-control" v-model="equipForm.min_val" />
                 </div>
-                <div class="col-md-4">
-                  <select class="form-select form-select-sm" v-model="it.check_type">
-                    <option value="PASS_FAIL">ปกติ / พบปัญหา</option>
-                    <option value="STOCK">เช็กจำนวน &amp; ใช้ไป</option>
-                    <option value="NUMBER">กรอกตัวเลข (เช่น °C, PSI)</option>
-                  </select>
+                <div class="col-6">
+                  <label class="form-label small fw-bold">เกณฑ์สูงสุด (Max)</label>
+                  <input type="number" step="0.1" class="form-control" v-model="equipForm.max_val" />
                 </div>
-                <div class="col-md-1 text-end">
-                  <button type="button" class="btn btn-sm btn-outline-danger" @click="equipForm.items.splice(idx, 1)" title="ลบหัวข้อ">
-                    <i class="bi bi-trash"></i>
-                  </button>
-                </div>
-                <div v-if="it.check_type === 'NUMBER' || it.check_type === 'STOCK'" class="col-12">
-                  <div class="row g-2">
-                    <div class="col-md-4">
-                      <div class="input-group input-group-sm">
-                        <span class="input-group-text bg-white">หน่วย</span>
-                        <input type="text" class="form-control" v-model="it.unit_label" placeholder="เช่น อัน, กล่อง, ชุด" />
-                      </div>
-                    </div>
-                    <div v-if="it.check_type === 'STOCK'" class="col-md-4">
-                      <div class="input-group input-group-sm">
-                        <span class="input-group-text bg-white">จำนวนตั้งต้น</span>
-                        <input type="number" class="form-control" v-model="it.target_qty" placeholder="เช่น 50" />
-                      </div>
-                    </div>
-                    <div v-if="it.check_type === 'STOCK'" class="col-md-4">
-                      <div class="input-group input-group-sm">
-                        <span class="input-group-text bg-white">เตือนเมื่อต่ำกว่า</span>
-                        <input type="number" class="form-control" v-model="it.min_val" placeholder="เช่น 10" />
-                      </div>
-                    </div>
-                  </div>
-                </div>
-              </div>
+              </template>
             </div>
           </div>
           <div class="modal-footer border-top px-4 py-3">
             <button type="button" class="btn btn-light border rounded-pill px-4" @click="showEquipModal = false">ยกเลิก</button>
-            <button type="button" class="btn btn-primary rounded-pill px-4 fw-bold" @click="saveEquipment">บันทึก</button>
+            <button type="button" class="btn btn-primary rounded-pill px-4 fw-semibold" @click="saveEquipment">บันทึก</button>
           </div>
-        </div>
-      </div>
-    </div>
-
-    <!-- Modal: QR Code -->
-    <div v-if="qrEquip" class="modal fade show d-block" tabindex="-1" style="background-color: rgba(15,23,42,0.55);" @click.self="qrEquip = null">
-      <div class="modal-dialog modal-sm modal-dialog-centered">
-        <div class="modal-content border-0 rounded-4 shadow-lg text-center p-4">
-          <h6 class="fw-bold mb-1">{{ qrEquip.code }} - {{ qrEquip.name }}</h6>
-          <small class="text-muted mb-3 d-block">สแกนเพื่อเปิดหน้าตรวจเช็กอุปกรณ์นี้ทันที</small>
-          <img
-            :src="`https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=${encodeURIComponent(qrUrl(qrEquip.id))}`"
-            alt="QR Code"
-            class="mx-auto mb-3 border rounded-3 p-2 bg-white"
-            style="width: 200px; height: 200px;"
-          />
-          <button class="btn btn-sm btn-outline-secondary rounded-pill px-3" @click="qrEquip = null">ปิด</button>
         </div>
       </div>
     </div>
@@ -579,64 +459,75 @@
 <script>
 import axios from 'axios';
 import Swal from 'sweetalert2';
+import * as XLSX from 'xlsx';
 
 export default {
   name: 'LREquipmentCheck',
   data() {
     const now = new Date();
+    const yyyy = now.getFullYear();
+    const mm = String(now.getMonth() + 1).padStart(2, '0');
+    const dd = String(now.getDate()).padStart(2, '0');
     const h = now.getHours();
-    const defaultShift = h < 8 ? 'ด' : h < 16 ? 'ช' : 'บ';
+    const defaultShift = h >= 8 && h < 16 ? 'ช' : h >= 16 ? 'บ' : 'ด';
+
     return {
-      checkDate: now.toISOString().slice(0, 10),
+      activeTab: 'shift',
+      saving: false,
+      showEquipModal: false,
+      checkDate: `${yyyy}-${mm}-${dd}`,
       shiftCode: defaultShift,
-      shiftOptions: [
-        { code: 'ช', label: 'เวรเช้า (ช)' },
-        { code: 'บ', label: 'เวรบ่าย (บ)' },
-        { code: 'ด', label: 'เวรดึก (ด)' }
-      ],
-      activeTab: 'check',
-      loading: false,
-      savingCheck: false,
+      checkerName: localStorage.getItem('user_name') || '',
+      selectedMonth: now.getMonth() + 1,
+      selectedYear: yyyy,
       equipments: [],
-      history: [],
+      shiftEntries: {},
       notifyChannel: '',
       notifyChannels: [],
-      activeCheckEquip: null,
-      checkDetailsForm: [],
-      checkNote: '',
-      showEquipModal: false,
-      equipForm: { id: 0, code: '', name: '', category: 'ช่วยชีวิตฉุกเฉิน', frequency: 'SHIFT', location: 'ห้องคลอด (LR)', items: [] },
-      qrEquip: null,
-      reportMonth: now.getMonth() + 1,
-      reportYear: now.getFullYear(),
-      currentYear: now.getFullYear(),
-      monthlyData: { days_in_month: 31, equipments: [], matrix: {} },
-      thaiMonths: ['มกราคม', 'กุมภาพันธ์', 'มีนาคม', 'เมษายน', 'พฤษภาคม', 'มิถุนายน', 'กรกฎาคม', 'สิงหาคม', 'กันยายน', 'ตุลาคม', 'พฤศจิกายน', 'ธันวาคม']
+      monthlyDays: [],
+      monthlyEquipments: [],
+      monthlyMatrix: {},
+      equipForm: {
+        id: 0,
+        item_id: 0,
+        code: '',
+        name: '',
+        category: 'อุปกรณ์ทั่วไป',
+        check_type: 'STOCK',
+        target_qty: 1,
+        unit_label: 'ชิ้น',
+        min_val: '',
+        max_val: ''
+      },
+      shiftOptions: [
+        { code: 'ด', label: 'ดึก' },
+        { code: 'ช', label: 'เช้า' },
+        { code: 'บ', label: 'บ่าย' }
+      ],
+      months: [
+        'มกราคม', 'กุมภาพันธ์', 'มีนาคม', 'เมษายน', 'พฤษภาคม', 'มิถุนายน',
+        'กรกฎาคม', 'สิงหาคม', 'กันยายน', 'ตุลาคม', 'พฤศจิกายน', 'ธันวาคม'
+      ]
     };
   },
   computed: {
-    currentCheckerName() {
-      return localStorage.getItem('user_name') || 'เจ้าหน้าที่ห้องคลอด';
+    yearOptions() {
+      const cur = new Date().getFullYear();
+      return [cur - 2, cur - 1, cur, cur + 1];
     },
-    checkedCount() {
-      return this.equipments.filter((e) => Boolean(e.current_session)).length;
-    },
-    normalCount() {
-      return this.equipments.filter((e) => e.current_session?.overall_status === 'NORMAL').length;
-    },
-    issueCount() {
-      return this.equipments.filter((e) => e.current_session?.overall_status === 'ISSUE').length;
+    currentShiftMeta() {
+      for (const eq of this.equipments) {
+        if (eq.current_session) {
+          return eq.current_session;
+        }
+      }
+      return null;
     }
   },
   async mounted() {
-    const allowed = await this.checkAccess();
-    if (!allowed) return;
+    const ok = await this.checkAccess();
+    if (!ok) return;
     await this.fetchInit();
-    const qrEqId = Number(this.$route.query?.eq_id || 0);
-    if (qrEqId > 0) {
-      const found = this.equipments.find((e) => e.id === qrEqId);
-      if (found) this.openCheckModal(found);
-    }
   },
   methods: {
     async checkAccess() {
@@ -656,199 +547,294 @@ export default {
         await Swal.fire('ไม่มีสิทธิ์เข้าถึง', 'คุณไม่มีสิทธิ์ใช้งานเมนูเช็กอุปกรณ์ห้องคลอด (LR)', 'warning');
         this.$router.push('/home-backoffice');
         return false;
-      } catch (e) {
+      } catch {
         return true;
       }
     },
-    frequencyLabel(freq) {
-      return { SHIFT: 'ทุกเวร', DAILY: 'รายวัน', WEEKLY: 'รายสัปดาห์', MONTHLY: 'รายเดือน' }[freq] || freq;
+    primaryItem(eq) {
+      return (eq.items && eq.items[0]) || null;
     },
-    hasNumericItems(eq) {
-      return (eq.items || []).some((it) => it.check_type === 'NUMBER' || it.check_type === 'STOCK');
-    },
-    stockSummaryItems(eq) {
-      return (eq.items || []).filter((it) => it.check_type === 'STOCK');
-    },
-    getHistoryStockAndNumberDetails(h) {
-      return (h.details || []).filter((d) => d.check_type === 'STOCK' || d.check_type === 'NUMBER');
-    },
-    getHistoryFailedDetails(h) {
-      return (h.details || []).filter((d) => d.status === 'FAIL');
-    },
-    formatDate(d) {
-      if (!d) return '';
-      return new Date(d).toLocaleDateString('th-TH', { day: 'numeric', month: 'short', year: 'numeric' });
-    },
-    formatDateTime(dt) {
-      if (!dt) return '';
-      return new Date(dt.replace(' ', 'T')).toLocaleString('th-TH', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+    formatStandardLabel(eq) {
+      const it = this.primaryItem(eq);
+      if (!it) return '-';
+      if (it.check_type === 'STOCK') {
+        const q = it.target_qty !== null && it.target_qty !== undefined ? Number(it.target_qty) : '-';
+        return `${q} ${it.unit_label || ''}`.trim();
+      }
+      if (it.check_type === 'NUMBER') {
+        if (it.min_val !== null && it.max_val !== null) return `${it.min_val}–${it.max_val} ${it.unit_label || ''}`.trim();
+        if (it.min_val !== null) return `>= ${it.min_val} ${it.unit_label || ''}`.trim();
+        return it.unit_label || 'ตัวเลข';
+      }
+      return '✓ ปกติ';
     },
     async fetchInit() {
-      this.loading = true;
       try {
         const res = await axios.get('/api-digital/lr_equipment/api.php', {
           params: { action: 'init', date: this.checkDate, shift_code: this.shiftCode }
         });
         if (res.data?.status === 'success') {
           this.equipments = res.data.equipments || [];
-          this.history = res.data.history || [];
           this.notifyChannel = res.data.notify_channel || '';
           this.notifyChannels = res.data.notify_channels || [];
+          this.syncShiftEntries();
         }
-      } catch (err) {
-        Swal.fire('เกิดข้อผิดพลาด', 'ไม่สามารถโหลดข้อมูลอุปกรณ์ห้องคลอดได้', 'error');
-      } finally {
-        this.loading = false;
+      } catch (e) {
+        console.error(e);
       }
     },
-    async quickPassAll(eq) {
-      this.savingCheck = true;
-      try {
-        const details = (eq.items || []).map((it) => ({
-          checklist_item_id: it.id,
-          label: it.item_label,
-          status: 'PASS',
-          measured_value: '',
-          remark: ''
-        }));
-        const res = await axios.post('/api-digital/lr_equipment/api.php', {
-          action: 'save_check',
-          check_date: this.checkDate,
-          shift_code: this.shiftCode,
-          equipment_id: eq.id,
-          checker_id: Number(localStorage.getItem('user_id') || 0) || null,
-          checker_name: this.currentCheckerName,
-          note: '',
-          details
-        });
-        if (res.data?.status === 'success') {
-          Swal.fire({ icon: 'success', title: `บันทึก ${eq.code} ปกติทั้งหมดแล้ว`, timer: 1200, showConfirmButton: false });
-          await this.fetchInit();
-        }
-      } catch (err) {
-        Swal.fire('เกิดข้อผิดพลาด', 'ไม่สามารถบันทึกผลตรวจได้', 'error');
-      } finally {
-        this.savingCheck = false;
-      }
-    },
-    openCheckModal(eq) {
-      this.activeCheckEquip = eq;
-      const existingDetails = eq.current_session?.details || {};
-      this.checkNote = eq.current_session?.note || '';
-      this.checkDetailsForm = (eq.items || []).map((it) => {
-        const prev = existingDetails[it.id] || {};
-        const startQty = it.current_qty !== null && it.current_qty !== undefined
-          ? Number(it.current_qty)
-          : (it.target_qty !== null && it.target_qty !== undefined ? Number(it.target_qty) : null);
-        return {
-          checklist_item_id: it.id,
-          label: it.item_label,
-          check_type: it.check_type,
-          unit_label: it.unit_label,
-          min_val: it.min_val,
-          max_val: it.max_val,
-          target_qty: it.target_qty,
-          start_qty: startQty,
-          status: prev.status || 'PASS',
-          measured_value: prev.measured_value || '',
-          used_qty: prev.used_qty !== undefined && prev.used_qty !== null ? prev.used_qty : 0,
-          remaining_qty: prev.remaining_qty !== undefined && prev.remaining_qty !== null ? prev.remaining_qty : (startQty ?? ''),
-          remark: prev.remark || ''
-        };
-      });
-    },
-    onStockUsedChange(item) {
-      if (item.start_qty !== null && item.start_qty !== undefined) {
-        const used = Math.max(0, Number(item.used_qty) || 0);
-        item.remaining_qty = Math.max(0, Number(item.start_qty) - used);
-        this.evaluateStockItem(item);
-      }
-    },
-    evaluateStockItem(item) {
-      if (item.remaining_qty === '' || item.remaining_qty === null) return;
-      const rem = Number(item.remaining_qty);
-      if (Number.isNaN(rem)) return;
-      if (item.min_val !== null && rem < item.min_val) {
-        item.status = 'FAIL';
-      } else {
-        item.status = 'PASS';
-      }
-    },
-    evaluateNumericItem(item) {
-      if (item.measured_value === '' || item.measured_value === null) return;
-      const val = Number(item.measured_value);
-      if (Number.isNaN(val)) return;
-      const outLow = item.min_val !== null && val < item.min_val;
-      const outHigh = item.max_val !== null && val > item.max_val;
-      item.status = outLow || outHigh ? 'FAIL' : 'PASS';
-    },
-    async submitDetailedCheck() {
-      this.savingCheck = true;
-      try {
-        const res = await axios.post('/api-digital/lr_equipment/api.php', {
-          action: 'save_check',
-          check_date: this.checkDate,
-          shift_code: this.shiftCode,
-          equipment_id: this.activeCheckEquip.id,
-          checker_id: Number(localStorage.getItem('user_id') || 0) || null,
-          checker_name: this.currentCheckerName,
-          note: this.checkNote,
-          details: this.checkDetailsForm
-        });
-        if (res.data?.status === 'success') {
-          this.activeCheckEquip = null;
-          Swal.fire({ icon: 'success', title: 'บันทึกผลตรวจเรียบร้อยแล้ว', timer: 1300, showConfirmButton: false });
-          await this.fetchInit();
+    syncShiftEntries() {
+      const entries = {};
+      for (const eq of this.equipments) {
+        const it = this.primaryItem(eq);
+        const sess = eq.current_session;
+        const det = sess && it ? sess.details?.[it.id] : null;
+        if (sess) {
+          entries[eq.id] = {
+            overall_status: sess.overall_status || 'NORMAL',
+            remaining_qty: det?.remaining_qty !== null && det?.remaining_qty !== undefined ? Number(det.remaining_qty) : Number(it?.target_qty ?? 0),
+            measured_value: det?.measured_value ?? '',
+            note: sess.note || ''
+          };
         } else {
-          Swal.fire('เกิดข้อผิดพลาด', res.data?.message || 'บันทึกไม่สำเร็จ', 'error');
+          entries[eq.id] = {
+            overall_status: 'NORMAL',
+            remaining_qty: it?.check_type === 'STOCK' ? Number(it.target_qty ?? 0) : null,
+            measured_value: '',
+            note: ''
+          };
         }
-      } catch (err) {
-        Swal.fire('เกิดข้อผิดพลาด', 'ไม่สามารถเชื่อมต่อเซิร์ฟเวอร์ได้', 'error');
-      } finally {
-        this.savingCheck = false;
+      }
+      this.shiftEntries = entries;
+    },
+    selectShiftCode(code) {
+      this.shiftCode = code;
+      this.fetchInit();
+    },
+    adjustStockQty(eq, delta) {
+      const ent = this.shiftEntries[eq.id];
+      if (!ent) return;
+      ent.remaining_qty = Math.max(0, Number(ent.remaining_qty || 0) + delta);
+      this.onStockQtyChange(eq);
+    },
+    onStockQtyChange(eq) {
+      const ent = this.shiftEntries[eq.id];
+      const it = this.primaryItem(eq);
+      if (!ent || !it) return;
+      if (it.target_qty !== null && it.target_qty !== undefined) {
+        ent.overall_status = Number(ent.remaining_qty) >= Number(it.target_qty) ? 'NORMAL' : 'ISSUE';
       }
     },
-    openEquipmentModal(eq = null) {
+    onNumberChange(eq) {
+      const ent = this.shiftEntries[eq.id];
+      const it = this.primaryItem(eq);
+      if (!ent || !it) return;
+      const val = Number(ent.measured_value);
+      if (ent.measured_value === '' || Number.isNaN(val)) return;
+      const minBad = it.min_val !== null && it.min_val !== '' && val < Number(it.min_val);
+      const maxBad = it.max_val !== null && it.max_val !== '' && val > Number(it.max_val);
+      ent.overall_status = minBad || maxBad ? 'ISSUE' : 'NORMAL';
+    },
+    setPassFail(eq, status) {
+      if (this.shiftEntries[eq.id]) {
+        this.shiftEntries[eq.id].overall_status = status;
+      }
+    },
+    async markAllOkAndSave() {
+      for (const eq of this.equipments) {
+        const it = this.primaryItem(eq);
+        const ent = this.shiftEntries[eq.id];
+        if (!ent) continue;
+        ent.overall_status = 'NORMAL';
+        if (it?.check_type === 'STOCK') {
+          ent.remaining_qty = Number(it.target_qty ?? 0);
+        }
+      }
+      await this.saveBulkShift();
+    },
+    async saveBulkShift() {
+      if (!this.checkDate || !this.checkerName.trim()) {
+        Swal.fire('กรอกข้อมูลไม่ครบ', 'กรุณาระบุวันที่และชื่อผู้ตรวจสอบ', 'warning');
+        return;
+      }
+      this.saving = true;
+      try {
+        const entries = this.equipments.map((eq) => {
+          const it = this.primaryItem(eq);
+          const ent = this.shiftEntries[eq.id] || {};
+          const overall = ent.overall_status === 'ISSUE' ? 'ISSUE' : 'NORMAL';
+          return {
+            equipment_id: eq.id,
+            item_id: it ? it.id : 0,
+            overall_status: overall,
+            item_status: overall === 'ISSUE' ? 'FAIL' : 'PASS',
+            remaining_qty: it?.check_type === 'STOCK' ? ent.remaining_qty : null,
+            measured_value: it?.check_type === 'NUMBER' ? ent.measured_value : '',
+            note: String(ent.note || '').trim()
+          };
+        });
+        const res = await axios.post('/api-digital/lr_equipment/api.php', {
+          action: 'save_bulk_check',
+          check_date: this.checkDate,
+          shift_code: this.shiftCode,
+          checker_name: this.checkerName.trim(),
+          checker_id: localStorage.getItem('user_id') || null,
+          entries
+        });
+        if (res.data?.status === 'success') {
+          await this.fetchInit();
+          Swal.fire({
+            toast: true,
+            position: 'top-end',
+            icon: 'success',
+            title: `บันทึกเวร ${this.shiftCode} เรียบร้อยแล้ว`,
+            showConfirmButton: false,
+            timer: 1600
+          });
+        } else {
+          Swal.fire('ไม่สำเร็จ', res.data?.message || 'บันทึกไม่สำเร็จ', 'error');
+        }
+      } catch (e) {
+        console.error(e);
+        Swal.fire('ข้อผิดพลาด', 'ไม่สามารถเชื่อมต่อเซิร์ฟเวอร์ได้', 'error');
+      } finally {
+        this.saving = false;
+      }
+    },
+    async openMonthlyTab() {
+      this.activeTab = 'monthly';
+      await this.fetchMonthlyReport();
+    },
+    async fetchMonthlyReport() {
+      try {
+        const res = await axios.get('/api-digital/lr_equipment/api.php', {
+          params: { action: 'monthly_report', year: this.selectedYear, month: this.selectedMonth }
+        });
+        if (res.data?.status === 'success') {
+          const total = Number(res.data.days_in_month || 30);
+          this.monthlyDays = Array.from({ length: total }, (_, i) => i + 1);
+          this.monthlyEquipments = res.data.equipments || [];
+          this.monthlyMatrix = res.data.matrix || {};
+        }
+      } catch (e) {
+        console.error(e);
+      }
+    },
+    formatMonthlyTarget(eq) {
+      if (eq.check_type === 'STOCK' && eq.target_qty !== null) {
+        return `${Number(eq.target_qty)} ${eq.unit_label || ''}`.trim();
+      }
+      if (eq.check_type === 'NUMBER') {
+        if (eq.min_val !== null && eq.max_val !== null) return `${eq.min_val}–${eq.max_val} ${eq.unit_label || ''}`.trim();
+        return eq.unit_label || '-';
+      }
+      return '✓';
+    },
+    getMonthlyCellSymbol(eqId, day, sh) {
+      const cell = this.monthlyMatrix?.[eqId]?.[day]?.[sh];
+      if (!cell) return '';
+      return cell.status === 'NORMAL' ? '✓' : '✗';
+    },
+    getMonthlyCellClass(eqId, day, sh) {
+      const cell = this.monthlyMatrix?.[eqId]?.[day]?.[sh];
+      if (!cell) return '';
+      return cell.status === 'NORMAL' ? 'text-success fw-bold' : 'has-error-cell';
+    },
+    getMonthlyCellTooltip(eq, day, sh) {
+      const cell = this.monthlyMatrix?.[eq.id]?.[day]?.[sh];
+      const base = `${eq.name} | วันที่ ${day} เวร ${sh}`;
+      if (!cell) return `${base} (ยังไม่ได้ตรวจ)`;
+      return `${base} | ${cell.status === 'NORMAL' ? 'ปกติ' : 'พบปัญหา'} | ผู้ตรวจ: ${cell.checker || '-'}`;
+    },
+    getMonthlyInspectorEntry(day, sh) {
+      for (const eq of this.monthlyEquipments) {
+        const cell = this.monthlyMatrix?.[eq.id]?.[day]?.[sh];
+        if (cell && cell.checker) return cell;
+      }
+      return null;
+    },
+    getMonthlyInspectorShort(day, sh) {
+      const cell = this.getMonthlyInspectorEntry(day, sh);
+      if (!cell || !cell.checker) return '';
+      const clean = cell.checker.replace(/^(นาย|นางสาว|นาง|น\.ส\.|พว\.|นพ\.|พญ\.)\s*/i, '').trim();
+      return clean.split(/\s+/)[0] || clean;
+    },
+    getMonthlyInspectorFull(day, sh) {
+      const cell = this.getMonthlyInspectorEntry(day, sh);
+      if (!cell) return `วันที่ ${day} เวร ${sh}: ยังไม่บันทึก`;
+      return `วันที่ ${day} เวร ${sh} | ผู้ตรวจ: ${cell.checker || '-'}${cell.updated_at ? ' (' + cell.updated_at + ')' : ''}`;
+    },
+    openEquipModal(eq = null) {
       if (eq) {
-        this.equipForm = JSON.parse(JSON.stringify(eq));
+        const it = this.primaryItem(eq);
+        this.equipForm = {
+          id: eq.id,
+          item_id: it ? it.id : 0,
+          code: eq.code,
+          name: eq.name,
+          category: eq.category,
+          check_type: it?.check_type || 'PASS_FAIL',
+          target_qty: it?.target_qty !== null ? Number(it.target_qty) : 1,
+          unit_label: it?.unit_label || '',
+          min_val: it?.min_val ?? '',
+          max_val: it?.max_val ?? ''
+        };
       } else {
+        const nextNum = this.equipments.length + 1;
         this.equipForm = {
           id: 0,
-          code: `LR-0${this.equipments.length + 1}`,
+          item_id: 0,
+          code: `LR-${String(nextNum).padStart(2, '0')}`,
           name: '',
-          category: 'ช่วยชีวิตฉุกเฉิน',
-          frequency: 'SHIFT',
-          location: 'ห้องคลอด (LR)',
-          items: [{ item_label: '', check_type: 'PASS_FAIL', unit_label: '', min_val: null, max_val: null }]
+          category: 'อุปกรณ์ทั่วไป',
+          check_type: 'STOCK',
+          target_qty: 1,
+          unit_label: 'ชิ้น',
+          min_val: '',
+          max_val: ''
         };
       }
       this.showEquipModal = true;
     },
     async saveEquipment() {
       if (!this.equipForm.code.trim() || !this.equipForm.name.trim()) {
-        Swal.fire('กรอกข้อมูลไม่ครบ', 'กรุณาระบุรหัสและชื่ออุปกรณ์', 'warning');
+        Swal.fire('กรอกข้อมูลไม่ครบ', 'กรุณาระบุรหัสและชื่อรายการ', 'warning');
         return;
       }
       const res = await axios.post('/api-digital/lr_equipment/api.php', {
         action: 'save_equipment',
-        ...this.equipForm
+        id: this.equipForm.id,
+        code: this.equipForm.code.trim(),
+        name: this.equipForm.name.trim(),
+        category: this.equipForm.category.trim() || 'อุปกรณ์ทั่วไป',
+        frequency: 'SHIFT',
+        location: 'ห้องคลอด (LR)',
+        items: [
+          {
+            id: this.equipForm.item_id || 0,
+            item_label: this.equipForm.name.trim(),
+            check_type: this.equipForm.check_type,
+            unit_label: this.equipForm.unit_label || '',
+            target_qty: this.equipForm.check_type === 'STOCK' ? this.equipForm.target_qty : null,
+            min_val: this.equipForm.check_type === 'NUMBER' ? this.equipForm.min_val : null,
+            max_val: this.equipForm.check_type === 'NUMBER' ? this.equipForm.max_val : null
+          }
+        ]
       });
       if (res.data?.status === 'success') {
         this.showEquipModal = false;
-        Swal.fire({ icon: 'success', title: 'บันทึกอุปกรณ์เรียบร้อย', timer: 1300, showConfirmButton: false });
         await this.fetchInit();
-      } else {
-        Swal.fire('เกิดข้อผิดพลาด', res.data?.message || 'บันทึกไม่สำเร็จ', 'error');
       }
     },
     async deleteEquipment(eq) {
       const cf = await Swal.fire({
+        title: 'ยืนยันการลบ?',
+        text: `ต้องการลบ "${eq.name}" ใช่หรือไม่`,
         icon: 'warning',
-        title: `ลบ ${eq.name}?`,
         showCancelButton: true,
-        confirmButtonText: 'ลบ',
-        cancelButtonText: 'ยกเลิก',
-        confirmButtonColor: '#dc2626'
+        confirmButtonColor: '#dc3545',
+        confirmButtonText: 'ลบรายการ',
+        cancelButtonText: 'ยกเลิก'
       });
       if (!cf.isConfirmed) return;
       await axios.post('/api-digital/lr_equipment/api.php', { action: 'delete_equipment', id: eq.id });
@@ -856,42 +842,94 @@ export default {
     },
     async saveNotifySettings() {
       await axios.post('/api-digital/lr_equipment/api.php', { action: 'save_settings', notify_channel: this.notifyChannel });
-      Swal.fire({ icon: 'success', title: 'บันทึกการแจ้งเตือนแล้ว', timer: 1300, showConfirmButton: false });
+      Swal.fire({ toast: true, position: 'top-end', icon: 'success', title: 'บันทึกช่องทางแจ้งเตือนแล้ว', showConfirmButton: false, timer: 1500 });
     },
-    async fetchMonthlyReport() {
-      const res = await axios.get('/api-digital/lr_equipment/api.php', {
-        params: { action: 'monthly_report', month: this.reportMonth, year: this.reportYear }
-      });
-      if (res.data?.status === 'success') {
-        this.monthlyData = res.data;
-      }
-    },
-    getMatrixCell(eqId, d, shift) {
-      return this.monthlyData.matrix?.[eqId]?.[d]?.[shift] || null;
-    },
-    getMatrixTooltip(eqId, d, shift) {
-      const c = this.getMatrixCell(eqId, d, shift);
-      if (!c) return '';
-      return `${c.status === 'NORMAL' ? 'พร้อมใช้' : 'พบปัญหา'} โดย ${c.checker}`;
-    },
-    openQrModal(eq) {
-      this.qrEquip = eq;
-    },
-    qrUrl(eqId) {
-      return `${window.location.origin}/lr-equipment-check?eq_id=${eqId}`;
-    },
-    printReport() {
+    printMonthlyTable() {
       window.print();
+    },
+    exportMonthlyExcel() {
+      const rows = this.monthlyEquipments.map((eq) => {
+        const obj = {
+          'รายการ': eq.name,
+          'จำนวน/เกณฑ์': this.formatMonthlyTarget(eq)
+        };
+        for (const d of this.monthlyDays) {
+          for (const sh of ['ด', 'ช', 'บ']) {
+            obj[`${d}-${sh}`] = this.getMonthlyCellSymbol(eq.id, d, sh) || '';
+          }
+        }
+        return obj;
+      });
+      const ws = XLSX.utils.json_to_sheet(rows);
+      const wb = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(wb, ws, 'LR_Equipment');
+      XLSX.writeFile(wb, `LR_Equipment_${this.selectedYear + 543}_${this.selectedMonth}.xlsx`);
     }
   }
 };
 </script>
 
 <style scoped>
+.modal-backdrop-custom {
+  background: rgba(15, 23, 42, 0.55);
+  backdrop-filter: blur(2px);
+}
+.table-danger-subtle {
+  background-color: #fff5f5 !important;
+}
+.lr-matrix .sticky-item {
+  position: sticky;
+  left: 0;
+  background: #fff;
+  z-index: 2;
+}
+.lr-matrix .sticky-qty {
+  position: sticky;
+  left: 210px;
+  background: #fff;
+  z-index: 2;
+  border-right: 2px solid #dee2e6;
+}
+.lr-matrix thead .sticky-item,
+.lr-matrix thead .sticky-qty {
+  background: #f8f9fa;
+  z-index: 3;
+}
+.shift-sub-th {
+  font-size: 0.65rem;
+  padding: 1px 2px !important;
+  min-width: 18px;
+}
+.matrix-cell {
+  font-size: 0.72rem;
+  padding: 2px 1px !important;
+  min-width: 18px;
+}
+.has-error-cell {
+  background-color: #fee2e2 !important;
+  color: #dc2626 !important;
+  font-weight: 700;
+}
 @media print {
-  .no-print {
-    display: none !important;
+  @page {
+    size: A4 landscape;
+    margin: 8mm;
+  }
+  .lr-equip-page {
+    padding: 0 !important;
+  }
+  .lr-matrix .sticky-item,
+  .lr-matrix .sticky-qty {
+    position: static;
+  }
+  .lr-matrix {
+    font-size: 7pt !important;
+  }
+  .shift-sub-th,
+  .matrix-cell {
+    min-width: 11px !important;
+    font-size: 6.5pt !important;
+    padding: 1px !important;
   }
 }
 </style>
-

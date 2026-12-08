@@ -119,107 +119,63 @@ function ensureLrEquipmentTables(PDO $pdo2): void
         ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
     ");
 
-    // Seed starter Delivery Room (LR) equipment & checklist items once
-    $cnt = (int)$pdo2->query("SELECT COUNT(*) FROM lr_equipments")->fetchColumn();
-    if ($cnt === 0) {
-        $seeds = [
-            [
-                'code' => 'LR-01',
-                'name' => 'Radiant Warmer & ชุดช่วยฟื้นคืนชีพทารก',
-                'category' => 'ช่วยชีวิตฉุกเฉิน',
-                'frequency' => 'SHIFT',
-                'location' => 'ห้องคลอด (เตียงทารก)',
-                'sort_order' => 10,
-                'items' => [
-                    ['label' => 'ระบบทำความร้อน / แผงควบคุมอุณหภูมิพร้อมใช้งาน', 'type' => 'PASS_FAIL'],
-                    ['label' => 'T-piece Resuscitator / Ambu bag ทารก & Mask ครบทุกขนาด', 'type' => 'PASS_FAIL'],
-                    ['label' => 'เครื่องดูดเสมหะทารก (Suction) แรงดูดปกติ', 'type' => 'PASS_FAIL'],
-                    ['label' => 'สายออกซิเจนและ Flowmeter พร้อมใช้งาน', 'type' => 'PASS_FAIL'],
-                ]
-            ],
-            [
-                'code' => 'LR-02',
-                'name' => 'รถ Emergency (Crash Cart ห้องคลอด)',
-                'category' => 'ช่วยชีวิตฉุกเฉิน',
-                'frequency' => 'SHIFT',
-                'location' => 'จุดเตรียมยาฉุกเฉิน LR',
-                'sort_order' => 20,
-                'items' => [
-                    ['label' => 'ซีลล็อกรถ Emergency อยู่ในสภาพสมบูรณ์', 'type' => 'PASS_FAIL'],
-                    ['label' => 'Laryngoscope (เด็ก/ผู้ใหญ่) ไฟติดสว่าง', 'type' => 'PASS_FAIL'],
-                    ['label' => 'ยาช่วยชีวิตครบตามรายการ / ไม่มีรายการหมดอายุ', 'type' => 'PASS_FAIL'],
-                    ['label' => 'เครื่องกระตุกหัวใจ (Defibrillator) แบตเตอรี่พร้อมใช้งาน', 'type' => 'PASS_FAIL'],
-                ]
-            ],
-            [
-                'code' => 'LR-03',
-                'name' => 'เครื่อง Fetal Monitor (CTG / NST)',
-                'category' => 'ติดตามมารดา/ทารก',
-                'frequency' => 'SHIFT',
-                'location' => 'เตียงรอคลอด',
-                'sort_order' => 30,
-                'items' => [
-                    ['label' => 'หัวตรวจ US และ TOCO ใช้งานได้ปกติ', 'type' => 'PASS_FAIL'],
-                    ['label' => 'กระดาษบันทึกกราฟเพียงพอ', 'type' => 'PASS_FAIL'],
-                    ['label' => 'สายไฟ ปลั๊ก และเจลพร้อมใช้งาน', 'type' => 'PASS_FAIL'],
-                ]
-            ],
-            [
-                'code' => 'LR-04',
-                'name' => 'เครื่องวัด BP / Pulse Oximeter / Suction มารดา',
-                'category' => 'ติดตามมารดา/ทารก',
-                'frequency' => 'SHIFT',
-                'location' => 'ห้องคลอด (เตียงคลอด)',
-                'sort_order' => 40,
-                'items' => [
-                    ['label' => 'เครื่องวัดความดันโลหิต + Cuff สภาพดี', 'type' => 'PASS_FAIL'],
-                    ['label' => 'Pulse Oximeter อ่านค่าได้ปกติ', 'type' => 'PASS_FAIL'],
-                    ['label' => 'Suction มารดา ขวด/สายสะอาด แรงดูดปกติ', 'type' => 'PASS_FAIL'],
-                ]
-            ],
-            [
-                'code' => 'LR-05',
-                'name' => 'ชุดทำคลอดปลอดเชื้อ (Sterile Set)',
-                'category' => 'ปลอดเชื้อ/ทำคลอด',
-                'frequency' => 'DAILY',
-                'location' => 'ตู้เก็บชุด Sterile LR',
-                'sort_order' => 50,
-                'items' => [
-                    ['label' => 'ห่อ/ซอง Sterile สมบูรณ์ ไม่ฉีกขาด ไม่เปียกชื้น', 'type' => 'PASS_FAIL'],
-                    ['label' => 'วันหมดอายุยังไม่เกินกำหนด', 'type' => 'PASS_FAIL'],
-                ]
-            ],
-            [
-                'code' => 'LR-06',
-                'name' => 'ถังออกซิเจนสำรอง & ตู้เย็นเก็บยา (Oxytocin)',
-                'category' => 'ออกซิเจน/ตู้เย็นยา',
-                'frequency' => 'DAILY',
-                'location' => 'ห้องเตรียมยา / จุดสำรองก๊าซ LR',
-                'sort_order' => 60,
-                'items' => [
-                    ['label' => 'แรงดันถังออกซิเจนสำรอง (เกณฑ์ >= 500 PSI)', 'type' => 'NUMBER', 'unit' => 'PSI', 'min' => 500, 'max' => null],
-                    ['label' => 'อุณหภูมิตู้เย็นเก็บยา (เกณฑ์ 2–8 °C)', 'type' => 'NUMBER', 'unit' => '°C', 'min' => 2, 'max' => 8],
-                ]
-            ],
+    // Seed LR equipment checklist items when empty
+    $activeCnt = (int)$pdo2->query("SELECT COUNT(*) FROM lr_equipments WHERE active = 1")->fetchColumn();
+    $v2Done = $pdo2->query("SELECT setting_value FROM lr_settings WHERE setting_key = 'seed_v2_lr_list'")->fetchColumn();
+    if ($activeCnt === 0 && !$v2Done) {
+        $itemsList = [
+            ['name' => 'Pregnancy calculator/สายวัด', 'cat' => 'อุปกรณ์ตรวจ/วัด', 'type' => 'STOCK', 'qty' => 2, 'unit' => 'ชิ้น'],
+            ['name' => 'Pregnancy สายวัด', 'cat' => 'อุปกรณ์ตรวจ/วัด', 'type' => 'STOCK', 'qty' => 1, 'unit' => 'ชิ้น'],
+            ['name' => 'Staple', 'cat' => 'อุปกรณ์ทั่วไป', 'type' => 'STOCK', 'qty' => 2, 'unit' => 'ชิ้น'],
+            ['name' => 'กรรไกร', 'cat' => 'อุปกรณ์ทั่วไป', 'type' => 'STOCK', 'qty' => 2, 'unit' => 'ชิ้น'],
+            ['name' => 'Cutter', 'cat' => 'อุปกรณ์ทั่วไป', 'type' => 'STOCK', 'qty' => 1, 'unit' => 'ชิ้น'],
+            ['name' => 'ปลั๊ก 3 ตา', 'cat' => 'อุปกรณ์ทั่วไป', 'type' => 'STOCK', 'qty' => 2, 'unit' => 'ชิ้น'],
+            ['name' => 'กระเป๋าน้ำร้อน', 'cat' => 'อุปกรณ์ทั่วไป', 'type' => 'STOCK', 'qty' => 1, 'unit' => 'ชิ้น'],
+            ['name' => 'แก้วยาเม็ด', 'cat' => 'อุปกรณ์ทั่วไป', 'type' => 'STOCK', 'qty' => 1, 'unit' => 'ใบ'],
+            ['name' => 'แก้วยาน้ำ', 'cat' => 'อุปกรณ์ทั่วไป', 'type' => 'STOCK', 'qty' => 2, 'unit' => 'ใบ'],
+            ['name' => 'Stethoscope (เด็ก)', 'cat' => 'อุปกรณ์ตรวจ/วัด', 'type' => 'STOCK', 'qty' => 2, 'unit' => 'ชิ้น'],
+            ['name' => 'Stethoscope (ผู้ใหญ่)', 'cat' => 'อุปกรณ์ตรวจ/วัด', 'type' => 'STOCK', 'qty' => 2, 'unit' => 'ชิ้น'],
+            ['name' => 'ปรอท (Digital)', 'cat' => 'อุปกรณ์ตรวจ/วัด', 'type' => 'STOCK', 'qty' => 3, 'unit' => 'ชิ้น'],
+            ['name' => 'ปรอท (Rectum)', 'cat' => 'อุปกรณ์ตรวจ/วัด', 'type' => 'STOCK', 'qty' => 2, 'unit' => 'ชิ้น'],
+            ['name' => 'ไฟฉาย', 'cat' => 'อุปกรณ์ตรวจ/วัด', 'type' => 'STOCK', 'qty' => 2, 'unit' => 'กระบอก'],
+            ['name' => 'ไม้เคาะขา', 'cat' => 'อุปกรณ์ตรวจ/วัด', 'type' => 'STOCK', 'qty' => 1, 'unit' => 'ชิ้น'],
+            ['name' => 'เครื่องเจาะ DTX', 'cat' => 'อุปกรณ์ตรวจ/วัด', 'type' => 'STOCK', 'qty' => 1, 'unit' => 'เครื่อง'],
+            ['name' => 'Sonicaid (Drop tone)', 'cat' => 'อุปกรณ์ตรวจ/วัด', 'type' => 'STOCK', 'qty' => 2, 'unit' => 'เครื่อง'],
+            ['name' => 'HBV', 'cat' => 'ยา/วัคซีน', 'type' => 'STOCK', 'qty' => 10, 'unit' => 'ขวด/dose'],
+            ['name' => 'Vit.K', 'cat' => 'ยา/วัคซีน', 'type' => 'STOCK', 'qty' => 10, 'unit' => 'amp'],
+            ['name' => 'BCG', 'cat' => 'ยา/วัคซีน', 'type' => 'STOCK', 'qty' => 10, 'unit' => 'ขวด/dose'],
+            ['name' => 'Oxytocin', 'cat' => 'ยา/วัคซีน', 'type' => 'STOCK', 'qty' => 10, 'unit' => 'amp'],
+            ['name' => 'Methergin', 'cat' => 'ยา/วัคซีน', 'type' => 'STOCK', 'qty' => 10, 'unit' => 'amp'],
+            ['name' => 'Pethidine inj', 'cat' => 'ยา/วัคซีน', 'type' => 'STOCK', 'qty' => 2, 'unit' => 'amp'],
+            ['name' => '5%DN/2 1000 ml', 'cat' => 'สารน้ำ (IV Fluid)', 'type' => 'STOCK', 'qty' => 3, 'unit' => 'ขวด'],
+            ['name' => '0.9%NSS 1000 ml', 'cat' => 'สารน้ำ (IV Fluid)', 'type' => 'STOCK', 'qty' => 3, 'unit' => 'ขวด'],
+            ['name' => '5%DW 500 ml', 'cat' => 'สารน้ำ (IV Fluid)', 'type' => 'STOCK', 'qty' => 3, 'unit' => 'ขวด'],
+            ['name' => '5%DW 100 ml', 'cat' => 'สารน้ำ (IV Fluid)', 'type' => 'STOCK', 'qty' => 3, 'unit' => 'ขวด'],
+            ['name' => '0.9% NSS 100 ml', 'cat' => 'สารน้ำ (IV Fluid)', 'type' => 'STOCK', 'qty' => 3, 'unit' => 'ขวด'],
+            ['name' => "Ringer's solution", 'cat' => 'สารน้ำ (IV Fluid)', 'type' => 'STOCK', 'qty' => 1, 'unit' => 'ขวด'],
+            ['name' => 'สายชาร์จแบต Tablet', 'cat' => 'อุปกรณ์ไอที/ตู้เย็น', 'type' => 'PASS_FAIL', 'qty' => null, 'unit' => ''],
+            ['name' => 'แบตเตอรี่ Tablet > 50%', 'cat' => 'อุปกรณ์ไอที/ตู้เย็น', 'type' => 'NUMBER', 'qty' => null, 'unit' => '%', 'min' => 50, 'max' => 100],
+            ['name' => 'อุณหภูมิตู้เย็น', 'cat' => 'อุปกรณ์ไอที/ตู้เย็น', 'type' => 'NUMBER', 'qty' => null, 'unit' => '°C', 'min' => 2, 'max' => 8],
         ];
 
-        $stEq = $pdo2->prepare("INSERT INTO lr_equipments (code, name, category, frequency, location, sort_order) VALUES (?, ?, ?, ?, ?, ?)");
-        $stIt = $pdo2->prepare("INSERT INTO lr_checklist_items (equipment_id, item_label, check_type, unit_label, min_val, max_val, sort_order) VALUES (?, ?, ?, ?, ?, ?, ?)");
-        foreach ($seeds as $s) {
-            $stEq->execute([$s['code'], $s['name'], $s['category'], $s['frequency'], $s['location'], $s['sort_order']]);
+        $stEq = $pdo2->prepare("INSERT INTO lr_equipments (code, name, category, frequency, location, sort_order) VALUES (?, ?, ?, 'SHIFT', 'ห้องคลอด (LR)', ?)");
+        $stIt = $pdo2->prepare("INSERT INTO lr_checklist_items (equipment_id, item_label, check_type, unit_label, min_val, max_val, target_qty, current_qty, sort_order) VALUES (?, ?, ?, ?, ?, ?, ?, ?, 10)");
+        foreach ($itemsList as $idx => $it) {
+            $code = 'LR-' . str_pad((string)($idx + 1), 2, '0', STR_PAD_LEFT);
+            $stEq->execute([$code, $it['name'], $it['cat'], ($idx + 1) * 10]);
             $eqId = (int)$pdo2->lastInsertId();
-            foreach ($s['items'] as $idx => $it) {
-                $stIt->execute([
-                    $eqId,
-                    $it['label'],
-                    $it['type'],
-                    $it['unit'] ?? '',
-                    $it['min'] ?? null,
-                    $it['max'] ?? null,
-                    ($idx + 1) * 10
-                ]);
-            }
+            $stIt->execute([
+                $eqId,
+                $it['name'],
+                $it['type'],
+                $it['unit'],
+                $it['min'] ?? null,
+                $it['max'] ?? null,
+                $it['qty'],
+                $it['qty']
+            ]);
         }
+        $pdo2->exec("INSERT INTO lr_settings (setting_key, setting_value) VALUES ('seed_v2_lr_list', '1') ON DUPLICATE KEY UPDATE setting_value = '1'");
     }
 }
 
@@ -352,6 +308,66 @@ try {
             'notify_channel' => $notifyChannel,
             'notify_channels' => $channels
         ], JSON_UNESCAPED_UNICODE);
+        exit;
+    }
+
+    if ($action === 'save_bulk_check') {
+        $checkDate = trim((string)($body['check_date'] ?? date('Y-m-d')));
+        $shiftCode = trim((string)($body['shift_code'] ?? 'ช'));
+        $checkerName = trim((string)($body['checker_name'] ?? ''));
+        $checkerId = !empty($body['checker_id']) ? (int)$body['checker_id'] : null;
+        $entries = is_array($body['entries'] ?? null) ? $body['entries'] : [];
+
+        if ($checkDate === '' || $checkerName === '' || empty($entries)) {
+            echo json_encode(['status' => 'error', 'message' => 'ข้อมูลไม่ครบถ้วน'], JSON_UNESCAPED_UNICODE);
+            exit;
+        }
+
+        $pdo2->beginTransaction();
+        $stSess = $pdo2->prepare("
+            INSERT INTO lr_check_sessions (check_date, shift_code, equipment_id, checker_id, checker_name, overall_status, note)
+            VALUES (?, ?, ?, ?, ?, ?, ?)
+            ON DUPLICATE KEY UPDATE
+                checker_id = VALUES(checker_id),
+                checker_name = VALUES(checker_name),
+                overall_status = VALUES(overall_status),
+                note = VALUES(note),
+                updated_at = CURRENT_TIMESTAMP
+        ");
+        $stGetId = $pdo2->prepare("SELECT id FROM lr_check_sessions WHERE check_date = ? AND shift_code = ? AND equipment_id = ? LIMIT 1");
+        $stDelDet = $pdo2->prepare("DELETE FROM lr_check_details WHERE session_id = ?");
+        $stInsDet = $pdo2->prepare("
+            INSERT INTO lr_check_details (session_id, checklist_item_id, status, measured_value, used_qty, remaining_qty, remark)
+            VALUES (?, ?, ?, ?, ?, ?, ?)
+        ");
+        $stUpdQty = $pdo2->prepare("UPDATE lr_checklist_items SET current_qty = ? WHERE id = ?");
+
+        foreach ($entries as $ent) {
+            $eqId = (int)($ent['equipment_id'] ?? 0);
+            if ($eqId <= 0) continue;
+            $status = ($ent['overall_status'] ?? 'NORMAL') === 'ISSUE' ? 'ISSUE' : 'NORMAL';
+            $note = trim((string)($ent['note'] ?? ''));
+
+            $stSess->execute([$checkDate, $shiftCode, $eqId, $checkerId, $checkerName, $status, $note]);
+            $stGetId->execute([$checkDate, $shiftCode, $eqId]);
+            $sid = (int)$stGetId->fetchColumn();
+            if ($sid > 0) {
+                $stDelDet->execute([$sid]);
+                $itemId = (int)($ent['item_id'] ?? 0);
+                if ($itemId > 0) {
+                    $itemStatus = ($ent['item_status'] ?? 'PASS') === 'FAIL' ? 'FAIL' : 'PASS';
+                    $measured = trim((string)($ent['measured_value'] ?? ''));
+                    $remQty = (isset($ent['remaining_qty']) && $ent['remaining_qty'] !== '' && $ent['remaining_qty'] !== null) ? (float)$ent['remaining_qty'] : null;
+                    $stInsDet->execute([$sid, $itemId, $itemStatus, $measured, 0, $remQty, $note]);
+                    if ($remQty !== null) {
+                        $stUpdQty->execute([$remQty, $itemId]);
+                    }
+                }
+            }
+        }
+        $pdo2->commit();
+
+        echo json_encode(['status' => 'success'], JSON_UNESCAPED_UNICODE);
         exit;
     }
 
@@ -511,15 +527,24 @@ try {
         $month = (int)($_GET['month'] ?? date('n'));
         $daysInMonth = cal_days_in_month(CAL_GREGORIAN, $month, $year);
 
-        $eqs = $pdo2->query("SELECT id, code, name, category, frequency FROM lr_equipments WHERE active = 1 ORDER BY sort_order ASC, id ASC")->fetchAll(PDO::FETCH_ASSOC);
-        $st = $pdo2->prepare("SELECT equipment_id, DAY(check_date) AS d, shift_code, overall_status, checker_name FROM lr_check_sessions WHERE YEAR(check_date) = ? AND MONTH(check_date) = ?");
+        $eqs = $pdo2->query("
+            SELECT e.id, e.code, e.name, e.category, e.frequency,
+                   ci.check_type, ci.unit_label, ci.target_qty, ci.min_val, ci.max_val
+            FROM lr_equipments e
+            LEFT JOIN lr_checklist_items ci ON ci.equipment_id = e.id AND ci.active = 1
+            WHERE e.active = 1
+            GROUP BY e.id
+            ORDER BY e.sort_order ASC, e.id ASC
+        ")->fetchAll(PDO::FETCH_ASSOC);
+        $st = $pdo2->prepare("SELECT equipment_id, DAY(check_date) AS d, shift_code, overall_status, checker_name, updated_at FROM lr_check_sessions WHERE YEAR(check_date) = ? AND MONTH(check_date) = ?");
         $st->execute([$year, $month]);
 
         $matrix = [];
         foreach ($st->fetchAll(PDO::FETCH_ASSOC) as $r) {
             $matrix[(int)$r['equipment_id']][(int)$r['d']][$r['shift_code']] = [
                 'status' => $r['overall_status'],
-                'checker' => $r['checker_name']
+                'checker' => $r['checker_name'],
+                'updated_at' => $r['updated_at']
             ];
         }
 
