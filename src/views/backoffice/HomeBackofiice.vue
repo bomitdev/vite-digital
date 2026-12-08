@@ -10,6 +10,33 @@
             <div class="bg-decoration-circle-1"></div>
             <div class="bg-decoration-circle-2"></div>
 
+            <!-- Animated ECG / Heartbeat Line -->
+            <svg
+              class="profile-ecg-bg"
+              viewBox="0 0 1200 220"
+              preserveAspectRatio="none"
+              aria-hidden="true"
+            >
+              <defs>
+                <filter id="ecgGlow" x="-10%" y="-30%" width="120%" height="160%">
+                  <feGaussianBlur stdDeviation="3.5" result="blur" />
+                  <feMerge>
+                    <feMergeNode in="blur" />
+                    <feMergeNode in="SourceGraphic" />
+                  </feMerge>
+                </filter>
+              </defs>
+              <path
+                class="ecg-track"
+                d="M0,120 L210,120 L235,120 L250,95 L268,145 L288,38 L310,185 L330,90 L345,120 L490,120 L515,120 L530,102 L546,138 L565,28 L586,192 L608,82 L624,120 L820,120 L842,120 L856,100 L872,142 L890,42 L910,178 L930,95 L945,120 L1200,120"
+              />
+              <path
+                class="ecg-pulse"
+                filter="url(#ecgGlow)"
+                d="M0,120 L210,120 L235,120 L250,95 L268,145 L288,38 L310,185 L330,90 L345,120 L490,120 L515,120 L530,102 L546,138 L565,28 L586,192 L608,82 L624,120 L820,120 L842,120 L856,100 L872,142 L890,42 L910,178 L930,95 L945,120 L1200,120"
+              />
+            </svg>
+
             <div class="d-flex flex-column flex-md-row align-items-center position-relative z-1">
               <div class="me-md-5 mb-4 mb-md-0 position-relative">
                 <div class="avatar-ring p-1 rounded-circle bg-white bg-opacity-25 backdrop-blur">
@@ -2092,6 +2119,44 @@ export default {
   bottom: -50px;
   left: -50px;
   animation: floatCircle2 6s ease-in-out infinite alternate;
+}
+
+.profile-ecg-bg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 0;
+  opacity: 0.9;
+}
+
+.ecg-track {
+  fill: none;
+  stroke: rgba(255, 255, 255, 0.14);
+  stroke-width: 2.2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.ecg-pulse {
+  fill: none;
+  stroke: #ff4d6d;
+  stroke-width: 3.4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-dasharray: 320 1400;
+  stroke-dashoffset: 1720;
+  animation: ecgSweep 3.4s linear infinite;
+}
+
+@keyframes ecgSweep {
+  0% {
+    stroke-dashoffset: 1720;
+  }
+  100% {
+    stroke-dashoffset: 0;
+  }
 }
 
 .avatar-ring {
