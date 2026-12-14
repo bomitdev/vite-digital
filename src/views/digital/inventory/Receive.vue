@@ -43,11 +43,6 @@
                 <div class="mb-4">
                   <div class="d-flex flex-wrap justify-content-between align-items-center mb-3 border-bottom pb-2 gap-2">
                     <h5 class="fw-bold mb-0">1. ข้อมูลบิล / ใบสั่งซื้อ (เอกสารอ้างอิง)</h5>
-                    <button type="button" class="btn btn-sm btn-outline-primary rounded-pill px-3 fw-bold shadow-sm d-flex align-items-center gap-2" @click="openAIDeliveryModal">
-                      <i class="bi bi-camera-fill text-primary"></i>
-                      <i class="bi bi-stars text-warning"></i>
-                      <span>อัปโหลดใบส่งของให้ AI อ่านบิล</span>
-                    </button>
                   </div>
                   <div class="row g-3">
                     <div class="col-md-3">
@@ -117,20 +112,9 @@
                 <div class="mb-4 bg-light p-3 rounded-3" :class="{'opacity-50 pointer-events-none': !form.warehouse_id}">
                   <div class="d-flex flex-wrap justify-content-between align-items-center mb-3 border-bottom pb-2 gap-2">
                     <h5 class="fw-bold mb-0">2. ค้นหาและระบุรายการวัสดุเข้าคลัง</h5>
-                    <div class="d-flex flex-wrap gap-2">
-                      <button v-if="isAdmin" type="button" class="btn btn-sm btn-success fw-bold rounded-pill px-3 shadow-sm d-flex align-items-center gap-2" @click="openImportModal" :disabled="!form.warehouse_id">
-                        <i class="bi bi-file-earmark-spreadsheet-fill"></i>
-                        <span>นำเข้า Excel / CSV ยกยอด</span>
-                      </button>
-                      <button type="button" class="btn btn-sm btn-warning text-dark fw-bold rounded-pill px-3 shadow-sm d-flex align-items-center gap-2" @click="openAIDeliveryModal" :disabled="!form.warehouse_id">
-                        <i class="bi bi-file-earmark-arrow-up-fill text-danger"></i>
-                        <i class="bi bi-stars text-primary"></i>
-                        <span>นำเข้าอัตโนมัติจากใบส่งของ (AI)</span>
-                      </button>
-                    </div>
                   </div>
                   <div class="row g-2 align-items-end">
-                    <div class="col-md-3 position-relative">
+                    <div class="col-md-3 position-relative" ref="searchDropdownContainer">
                       <div class="d-flex justify-content-between align-items-center mb-1">
                         <label class="form-label mb-0">ค้นหารหัส/ชื่อวัสดุ</label>
                         <button
@@ -196,55 +180,6 @@
                       <button type="button" class="btn btn-primary w-100" @click="addItem" :disabled="(!currentItem.item_id && !currentItem.isNewItem) || currentItem.qty <= 0">
                         เพิ่ม
                       </button>
-                    </div>
-                  </div>
-
-                  <!-- New Item Inline Registration Fields (Category, Type, Unit) -->
-                  <div v-if="currentItem.isNewItem" class="mt-3 p-3 bg-white border border-success-subtle rounded-3 shadow-xs">
-                    <div class="d-flex justify-content-between align-items-center mb-2">
-                      <span class="fw-bold text-success small">
-                        <i class="bi bi-sparkles me-1"></i>ลงทะเบียนพัสดุใหม่เข้าคลังอัตโนมัติ
-                      </span>
-                      <button type="button" class="btn btn-xs btn-outline-secondary py-0 px-2" style="font-size: 0.75rem;" @click="resetCurrentItem">
-                        ยกเลิก
-                      </button>
-                    </div>
-                    <div class="row g-2">
-                      <div class="col-md-4">
-                        <label class="form-label small fw-bold mb-1">ชื่อพัสดุใหม่ <span class="text-danger">*</span></label>
-                        <input type="text" class="form-control form-control-sm" v-model="currentItem.item_name" placeholder="ระบุชื่อพัสดุ" />
-                      </div>
-                      <div class="col-md-2">
-                        <label class="form-label small fw-bold mb-1">รหัสพัสดุ</label>
-                        <input type="text" class="form-control form-control-sm" v-model="currentItem.item_code" placeholder="เว้นว่าง=สร้างอัตโนมัติ" />
-                      </div>
-                      <div class="col-md-2">
-                        <label class="form-label small fw-bold mb-1">หมวดหมู่</label>
-                        <select class="form-select form-select-sm" v-model="currentItem.category_id">
-                          <option value="">-- เลือกหมวดหมู่ --</option>
-                          <option v-for="c in categories" :key="'cat-' + c.id" :value="c.id">{{ c.name }}</option>
-                        </select>
-                      </div>
-                      <div class="col-md-2">
-                        <label class="form-label small fw-bold mb-1">ประเภทพัสดุ</label>
-                        <select class="form-select form-select-sm" v-model="currentItem.item_type_id">
-                          <option value="">-- เลือกประเภท --</option>
-                          <option v-for="t in itemTypes" :key="'tp-' + t.id" :value="t.id">{{ t.name }}</option>
-                        </select>
-                      </div>
-                      <div class="col-md-2">
-                        <label class="form-label small fw-bold mb-1">หน่วยนับ <span class="text-danger">*</span></label>
-                        <input
-                          type="text"
-                          class="form-control form-control-sm"
-                          v-model="currentItem.unit_name"
-                          list="receiveUnitOptions"
-                          placeholder="เช่น ชิ้น, กล่อง"
-                        />
-                        <datalist id="receiveUnitOptions">
-                          <option v-for="u in units" :key="'un-' + u.id" :value="u.name"></option>
-                        </datalist>
-                      </div>
                     </div>
                   </div>
                 </div>
@@ -814,6 +749,106 @@
     </div>
 
     <!-- ========================================== -->
+    <!-- New Item Registration Modal                -->
+    <!-- ========================================== -->
+    <div v-if="showNewItemModal" class="modal fade show d-block" tabindex="-1" style="background-color: rgba(0,0,0,0.55); z-index: 1060;">
+      <div class="modal-dialog modal-lg modal-dialog-centered">
+        <div class="modal-content rounded-4 border-0 shadow-lg">
+          <div class="modal-header bg-success text-white py-3 px-4 border-0">
+            <h5 class="modal-title fw-bold mb-0">
+              <i class="bi bi-plus-circle-fill me-2"></i>ลงทะเบียนพัสดุใหม่เข้าคลังอัตโนมัติ
+            </h5>
+            <button type="button" class="btn-close btn-close-white" @click="closeNewItemModal"></button>
+          </div>
+          <div class="modal-body p-4">
+            <div class="row g-3">
+              <div class="col-md-8">
+                <label class="form-label fw-bold mb-1">ชื่อพัสดุใหม่ <span class="text-danger">*</span></label>
+                <input
+                  type="text"
+                  class="form-control"
+                  v-model="newItemDraft.item_name"
+                  placeholder="ระบุชื่อพัสดุ"
+                  autofocus
+                />
+              </div>
+              <div class="col-md-4">
+                <label class="form-label fw-bold mb-1">รหัสพัสดุ</label>
+                <input
+                  type="text"
+                  class="form-control"
+                  v-model="newItemDraft.item_code"
+                  placeholder="เว้นว่าง=สร้างอัตโนมัติ"
+                />
+              </div>
+              <div class="col-md-4">
+                <label class="form-label fw-bold mb-1">หมวดหมู่</label>
+                <select class="form-select" v-model="newItemDraft.category_id">
+                  <option value="">-- เลือกหมวดหมู่ --</option>
+                  <option v-for="c in categories" :key="'mcat-' + c.id" :value="c.id">{{ c.name }}</option>
+                </select>
+              </div>
+              <div class="col-md-4">
+                <label class="form-label fw-bold mb-1">ประเภทพัสดุ</label>
+                <select class="form-select" v-model="newItemDraft.item_type_id">
+                  <option value="">-- เลือกประเภท --</option>
+                  <option v-for="t in itemTypes" :key="'mtp-' + t.id" :value="t.id">{{ t.name }}</option>
+                </select>
+              </div>
+              <div class="col-md-4">
+                <label class="form-label fw-bold mb-1">หน่วยนับ <span class="text-danger">*</span></label>
+                <input
+                  type="text"
+                  class="form-control"
+                  v-model="newItemDraft.unit_name"
+                  list="receiveUnitOptions"
+                  placeholder="เช่น ชิ้น, กล่อง"
+                />
+                <datalist id="receiveUnitOptions">
+                  <option v-for="u in units" :key="'un-' + u.id" :value="u.name"></option>
+                </datalist>
+              </div>
+              <div class="col-md-3">
+                <label class="form-label fw-bold mb-1">เลข Lot</label>
+                <input type="text" class="form-control" v-model="newItemDraft.lot_number" placeholder="Lot Number" />
+              </div>
+              <div class="col-md-3">
+                <label class="form-label fw-bold mb-1">วันหมดอายุ (Expiry)</label>
+                <input type="date" class="form-control" v-model="newItemDraft.expiry_date" />
+              </div>
+              <div class="col-md-3">
+                <label class="form-label fw-bold mb-1">ราคา/หน่วย (บ.)</label>
+                <input type="number" step="0.01" min="0" class="form-control" v-model.number="newItemDraft.unit_cost" placeholder="0.00" />
+              </div>
+              <div class="col-md-3">
+                <label class="form-label fw-bold mb-1">จำนวนที่รับเข้า <span class="text-danger">*</span></label>
+                <div class="input-group">
+                  <input
+                    type="number"
+                    step="1"
+                    min="1"
+                    class="form-control"
+                    v-model.number="newItemDraft.qty"
+                    @change="newItemDraft.qty = Math.max(1, Math.round(Number(newItemDraft.qty) || 1))"
+                  />
+                  <span class="input-group-text">{{ newItemDraft.unit_name || 'หน่วย' }}</span>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="modal-footer border-top px-4 py-3">
+            <button type="button" class="btn btn-light border rounded-pill px-4" @click="closeNewItemModal">
+              ยกเลิก
+            </button>
+            <button type="button" class="btn btn-success rounded-pill px-4 fw-bold" @click="confirmNewItemModal">
+              <i class="bi bi-plus-circle me-1"></i> เพิ่มรายการเข้าตาราง
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ========================================== -->
     <!-- AI Delivery Note Upload & Scan Modal -->
     <!-- ========================================== -->
     <div v-if="showAIModal" class="modal fade show d-block" tabindex="-1" style="background-color: rgba(0,0,0,0.65); z-index: 1060;" @paste="handlePaste">
@@ -1351,6 +1386,20 @@ export default {
         expiry_control: 0
       },
 
+      // New Item Modal
+      showNewItemModal: false,
+      newItemDraft: {
+        item_code: '',
+        item_name: '',
+        category_id: '',
+        item_type_id: '',
+        lot_number: '',
+        expiry_date: '',
+        qty: 1,
+        unit_name: 'ชิ้น',
+        unit_cost: 0
+      },
+
       // AI Delivery Note Scanning
       showAIModal: false,
       isDragging: false,
@@ -1462,13 +1511,40 @@ export default {
         this.form.po_id = parseInt(newPoId);
         this.onPOSelect();
       }
+    },
+    'form.receipt_no'(newVal, oldVal) {
+      const nextLot = String(newVal || '').trim();
+      const prevLot = String(oldVal || '').trim();
+      if ((this.currentItem.item_id || this.currentItem.isNewItem) && (!this.currentItem.lot_number || this.currentItem.lot_number === prevLot)) {
+        this.currentItem.lot_number = nextLot;
+      }
+      if (this.showNewItemModal && (!this.newItemDraft.lot_number || this.newItemDraft.lot_number === prevLot)) {
+        this.newItemDraft.lot_number = nextLot;
+      }
+      this.selectedItems.forEach((it) => {
+        if (!it.lot_number || it.lot_number === prevLot) {
+          it.lot_number = nextLot;
+        }
+      });
+    },
+    'parsedData.invoice_no'(newVal, oldVal) {
+      if (!this.parsedData || !Array.isArray(this.parsedData.items)) return;
+      const nextLot = String(newVal || '').trim();
+      const prevLot = String(oldVal || '').trim();
+      this.parsedData.items.forEach((it) => {
+        if (!it.lot_number || it.lot_number === prevLot) {
+          it.lot_number = nextLot;
+        }
+      });
     }
   },
   mounted() {
     this.checkAdminStatus();
     this.fetchMasters();
+    document.addEventListener('click', this.handleOutsideClick);
   },
   beforeUnmount() {
+    document.removeEventListener('click', this.handleOutsideClick);
     if (this.previewUrl) {
       URL.revokeObjectURL(this.previewUrl);
     }
@@ -1608,7 +1684,7 @@ export default {
                 qty: qtyRemaining,
                 qty_remaining: qtyRemaining,
                 unit_cost: Number(i.unit_price || 0),
-                lot_number: '',
+                lot_number: (this.form.receipt_no || '').trim(),
                 expiry_date: '',
                 lot_control: 0,
                 expiry_control: 0
@@ -1929,23 +2005,71 @@ export default {
     },
     startNewItem() {
       const q = (this.searchQuery || '').trim();
-      this.currentItem = {
-        item_id: 0,
-        isNewItem: true,
+      this.newItemDraft = {
         item_code: '',
         item_name: q,
         category_id: '',
         item_type_id: '',
-        lot_number: '',
+        lot_number: (this.form.receipt_no || '').trim(),
         expiry_date: '',
         qty: 1,
-        unit_id: 0,
         unit_name: 'ชิ้น',
-        unit_cost: 0,
-        lot_control: 0,
-        expiry_control: 0
+        unit_cost: 0
       };
       this.isDropdownOpen = false;
+      this.showNewItemModal = true;
+    },
+    closeNewItemModal() {
+      this.showNewItemModal = false;
+    },
+    handleOutsideClick(e) {
+      if (!this.isDropdownOpen) return;
+      const container = this.$refs.searchDropdownContainer;
+      if (container && !container.contains(e.target)) {
+        this.isDropdownOpen = false;
+      }
+    },
+    confirmNewItemModal() {
+      const cleanName = String(this.newItemDraft.item_name || '').trim();
+      const cleanCode = String(this.newItemDraft.item_code || '').trim();
+      const cleanUnit = String(this.newItemDraft.unit_name || '').trim();
+      if (!cleanName) {
+        return Swal.fire('ข้อมูลไม่ครบ', 'กรุณาระบุชื่อพัสดุใหม่', 'warning');
+      }
+      if (!cleanUnit) {
+        return Swal.fire('ข้อมูลไม่ครบ', 'กรุณาระบุหน่วยนับของพัสดุใหม่', 'warning');
+      }
+      if (cleanCode) {
+        const dup = this.items.find((x) => String(x.item_code || '').trim().toLowerCase() === cleanCode.toLowerCase());
+        if (dup) {
+          return Swal.fire('รหัสพัสดุซ้ำ', `รหัส "${cleanCode}" มีอยู่ในคลังแล้ว (${dup.item_name}) กรุณาเลือกจากรายการเดิมหรือเปลี่ยนรหัสใหม่`, 'warning');
+        }
+      }
+      const qty = Math.max(1, Math.round(Number(this.newItemDraft.qty) || 1));
+      const catObj = this.categories.find(c => Number(c.id) === Number(this.newItemDraft.category_id));
+      const typeObj = this.itemTypes.find(t => Number(t.id) === Number(this.newItemDraft.item_type_id));
+
+      this.selectedItems.push({
+        item_id: 0,
+        isNewItem: true,
+        item_code: cleanCode,
+        item_name: cleanName,
+        category_id: this.newItemDraft.category_id || '',
+        category_name: catObj ? catObj.name : '',
+        item_type_id: this.newItemDraft.item_type_id || '',
+        item_type_name: typeObj ? typeObj.name : '',
+        lot_number: String(this.newItemDraft.lot_number || this.form.receipt_no || '').trim(),
+        expiry_date: this.newItemDraft.expiry_date || '',
+        qty,
+        unit_id: 0,
+        unit_name: cleanUnit,
+        unit_cost: Number(this.newItemDraft.unit_cost) || 0,
+        lot_control: 0,
+        expiry_control: 0
+      });
+      this.showNewItemModal = false;
+      this.searchQuery = '';
+      this.resetCurrentItem();
     },
     selectItem(m) {
       this.currentItem.isNewItem = false;
@@ -1959,6 +2083,7 @@ export default {
       this.currentItem.unit_cost = parseFloat(m.standard_price) || 0;
       this.currentItem.lot_control = m.lot_control;
       this.currentItem.expiry_control = m.expiry_control;
+      this.currentItem.lot_number = (this.form.receipt_no || '').trim();
       
       this.searchQuery = `[${m.item_code}] ${m.item_name}`;
       this.isDropdownOpen = false;
@@ -1988,6 +2113,7 @@ export default {
 
       this.selectedItems.push({
         ...this.currentItem,
+        lot_number: String(this.currentItem.lot_number || this.form.receipt_no || '').trim(),
         category_name: catObj ? catObj.name : '',
         item_type_name: typeObj ? typeObj.name : ''
       });
@@ -2035,7 +2161,32 @@ export default {
     },
     async submitTx() {
       if (this.selectedItems.length === 0) return;
-      
+
+      for (const it of this.selectedItems) {
+        if (!it.item_id && !it.item_type_id) {
+          return Swal.fire('ข้อมูลไม่ครบ', `กรุณาเลือก "ประเภทพัสดุ" ให้กับรายการใหม่: ${it.item_name}`, 'warning');
+        }
+        if (it.lot_control && !String(it.lot_number || '').trim()) {
+          return Swal.fire('ข้อมูลไม่ครบ', `วัสดุ "${it.item_name}" จำเป็นต้องระบุเลข Lot`, 'warning');
+        }
+        if (it.expiry_control && !String(it.expiry_date || '').trim()) {
+          return Swal.fire('ข้อมูลไม่ครบ', `วัสดุ "${it.item_name}" จำเป็นต้องระบุวันหมดอายุ`, 'warning');
+        }
+      }
+
+      const overPoItems = this.selectedItems.filter((it) => it.qty_remaining && Number(it.qty) > Number(it.qty_remaining));
+      if (overPoItems.length > 0) {
+        const confirmOver = await Swal.fire({
+          icon: 'warning',
+          title: 'จำนวนรับเกินยอดค้างรับตาม PO',
+          text: `มี ${overPoItems.length} รายการที่ระบุจำนวนมากกว่ายอดค้างรับใน PO ต้องการบันทึกต่อหรือไม่?`,
+          showCancelButton: true,
+          confirmButtonText: 'ยืนยันบันทึกต่อ',
+          cancelButtonText: 'กลับไปแก้ไข'
+        });
+        if (!confirmOver.isConfirmed) return;
+      }
+
       this.isSubmitting = true;
       try {
         const payload = {
@@ -2054,11 +2205,22 @@ export default {
 
         const res = await axios.post('/api-digital/inventory/receive.php', payload);
         if (res.data.status === 'success') {
-          Swal.fire('บันทึกสำเร็จ!', 'รับเข้าวัสดุเรียบร้อยแล้ว ยอดคงเหลือถูกอัปเดตอัตโนมัติ', 'success').then(() => {
-            this.resetAll();
-            this.fetchItems();
-            this.fetchReceiptsHistory();
+          const savedReceiptId = res.data.receipt_id || res.data.id || null;
+          this.resetAll();
+          await Promise.all([this.fetchItems(), this.fetchReceiptsHistory()]);
+          const targetId = savedReceiptId || this.receiptHistory[0]?.id || null;
+          const result = await Swal.fire({
+            icon: 'success',
+            title: 'บันทึกสำเร็จ!',
+            text: 'รับเข้าวัสดุเรียบร้อยแล้ว ยอดคงเหลือถูกอัปเดตอัตโนมัติ',
+            confirmButtonText: 'ตกลง',
+            showDenyButton: Boolean(targetId),
+            denyButtonText: '<i class="bi bi-printer me-1"></i> ดู / พิมพ์ใบรับเข้า',
+            denyButtonColor: '#0d6efd'
           });
+          if (result.isDenied && targetId) {
+            this.viewReceiptDetail(targetId, true);
+          }
         } else {
           Swal.fire('ข้อผิดพลาด', res.data.message, 'error');
         }
@@ -2191,7 +2353,11 @@ export default {
 
           // Sync matched items with current active catalog in this.items
           if (this.parsedData.items) {
+            const invoiceLot = String(this.parsedData.invoice_no || '').trim();
             for (const it of this.parsedData.items) {
+              if (!it.lot_number && invoiceLot) {
+                it.lot_number = invoiceLot;
+              }
               if (it.matched_item_id > 0) {
                 const found = this.items.find(m => m.id == it.matched_item_id);
                 if (found) {
@@ -2325,7 +2491,7 @@ export default {
           item_code: itemCode,
           item_name: itemName,
           item_name_en: it.item_code || '',
-          lot_number: it.lot_number || '',
+          lot_number: String(it.lot_number || this.parsedData.invoice_no || this.form.receipt_no || '').trim(),
           expiry_date: it.expiry_date || '',
           qty: Number(it.qty) || 1,
           unit_id: unitId,

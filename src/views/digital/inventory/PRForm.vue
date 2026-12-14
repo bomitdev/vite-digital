@@ -1,5 +1,5 @@
 <template>
-  <div class="page-container min-vh-100 bg-light py-4">
+  <div class="page-container min-vh-100 bg-light py-4 pr-page-wrap">
     <div class="container-fluid px-4 px-md-5">
       <!-- Header -->
       <div class="d-flex justify-content-between align-items-center mb-4">
@@ -85,6 +85,10 @@
                       <input type="text" class="form-control" v-model="pr.requester_name" required placeholder="ระบุชื่อ-สกุล">
                     </div>
                     <div class="col-md-12">
+                      <label class="form-label">เรื่อง</label>
+                      <input type="text" class="form-control" v-model="pr.subject" placeholder="เช่น ขออนุมัติจัดซื้อวัสดุคอมพิวเตอร์ (หากไม่ระบุจะใช้ชื่อเรื่องมาตรฐาน)">
+                    </div>
+                    <div class="col-md-12">
                       <label class="form-label">เหตุผลการขอซื้อ</label>
                       <textarea class="form-control" v-model="pr.reason" rows="2" placeholder="เช่น เพื่อสำรองใช้ในคลัง..."></textarea>
                     </div>
@@ -110,14 +114,12 @@
                           <th>รายการวัสดุ</th>
                           <th>จำนวนที่ขอ <span class="text-danger">*</span></th>
                           <th>หน่วยนับ</th>
-                          <th>ราคาประเมิน/หน่วย</th>
-                          <th>รวมเงิน (โดยประมาณ)</th>
                           <th width="80" class="text-center">ลบ</th>
                         </tr>
                       </thead>
                       <tbody>
                         <tr v-if="pr.items.length === 0">
-                          <td colspan="7" class="text-center py-4 text-muted">ยังไม่มีรายการวัสดุ</td>
+                          <td colspan="5" class="text-center py-4 text-muted">ยังไม่มีรายการวัสดุ</td>
                         </tr>
                         <tr v-for="(item, index) in pr.items" :key="index">
                           <td>{{ item.item_code }}</td>
@@ -126,10 +128,6 @@
                             <input type="number" class="form-control form-control-sm text-end" v-model.number="item.qty_requested" min="1" required>
                           </td>
                           <td>{{ item.unit_name }}</td>
-                          <td style="width: 150px;">
-                            <input type="number" class="form-control form-control-sm text-end" v-model.number="item.estimated_price" min="0" step="0.01">
-                          </td>
-                          <td class="text-end fw-bold">{{ (item.qty_requested * item.estimated_price).toLocaleString('th-TH', {minimumFractionDigits: 2}) }} ฿</td>
                           <td class="text-center">
                             <button type="button" class="btn btn-sm btn-outline-danger border-0" @click="removeItem(index)">
                               <i class="bi bi-trash"></i>
@@ -137,13 +135,6 @@
                           </td>
                         </tr>
                       </tbody>
-                      <tfoot>
-                        <tr>
-                          <td :colspan="5" class="text-end fw-bold bg-light">ยอดรวมประเมินทั้งสิ้น :</td>
-                          <td class="text-end fw-bold bg-light text-danger fs-5">{{ totalEstimatedPrice.toLocaleString('th-TH', {minimumFractionDigits: 2}) }} ฿</td>
-                          <td class="bg-light"></td>
-                        </tr>
-                      </tfoot>
                     </table>
                   </div>
                 </div>
@@ -180,7 +171,7 @@
     <!-- MODAL: พิมพ์ใบขอซื้อ (Print PR Preview Modal)           -->
     <!-- ======================================================= -->
     <div v-if="showPrintModal" class="modal-backdrop fade show no-print"></div>
-    <div v-if="showPrintModal" class="modal fade show d-block" tabindex="-1">
+    <div v-if="showPrintModal" class="modal fade show d-block pr-modal-root" tabindex="-1">
       <div class="modal-dialog modal-xl modal-dialog-centered modal-dialog-scrollable">
         <div class="modal-content rounded-4 border-0 shadow">
           <div class="modal-header border-bottom p-3 d-flex justify-content-between align-items-center no-print">
@@ -197,132 +188,117 @@
 
           <div class="modal-body p-4 bg-light">
             <!-- Printable Area (A4 Layout) -->
-            <div id="printable-pr-area" class="print-page bg-white p-5 mx-auto rounded-3 shadow-sm" style="max-width: 210mm; min-height: 297mm; font-family: 'Sarabun', sans-serif; color: #000;">
+            <div id="printable-pr-area" class="print-page bg-white mx-auto rounded-3 shadow-sm" style="max-width: 210mm; padding: 2.5cm 2cm 2cm 3cm; font-family: 'THSarabunPSK', 'TH SarabunPSK', 'Sarabun', sans-serif; color: #000;">
               
               <!-- Memo Header -->
-              <div class="position-relative text-center mb-4 pb-2">
-                <img src="../../../assets/krut.png" alt="Garuda" class="position-absolute" style="left: 0; top: 0; height: 3cm;" />
-                <h1 class="fw-bold mb-0" style="font-size: 30pt; letter-spacing: 2px;">บันทึกข้อความ</h1>
+              <div class="position-relative text-center mb-3" style="padding-top: 0.45cm;">
+                <img src="../../../assets/krut.png" alt="Garuda" class="position-absolute" style="left: 0; top: 0; height: 2.1cm;" />
+                <h1 class="fw-bold mb-0" style="font-size: 26pt; letter-spacing: 1px;">บันทึกข้อความ</h1>
               </div>
 
               <!-- Memo Metadata -->
-              <div class="mb-3" style="font-size: 15pt; line-height: 1.8;">
-                <div class="d-flex align-items-baseline">
-                  <strong style="min-width: 95px;">ส่วนราชการ</strong>
+              <div class="mb-2" style="font-size: 16pt; line-height: 1.35;">
+                <div class="d-flex align-items-baseline mb-1">
+                  <strong class="text-nowrap me-2">ส่วนราชการ</strong>
                   <span class="border-bottom border-dark border-dotted flex-grow-1 ps-2">
-                    โรงพยาบาลชานุมาน กลุ่มงาน/คลัง {{ pr.warehouse_name || currentWarehouseName }} โทร. ๐๔๕ ๔๖๖๐๐๙
+                    โรงพยาบาลชานุมาน {{ pr.department_name || 'กลุ่มงาน...' }} โทร. 045466009
                   </span>
                 </div>
 
-                <div class="row g-0 align-items-baseline">
+                <div class="row g-2 align-items-baseline mb-1">
                   <div class="col-6 d-flex align-items-baseline">
-                    <strong style="min-width: 40px;">ที่</strong>
-                    <span class="border-bottom border-dark border-dotted flex-grow-1 ps-2 font-monospace">
-                      อจ ๐๐๓๓.๓๐๑ / {{ pr.pr_number || 'กำลังจัดทำ' }}
+                    <strong class="text-nowrap me-2">ที่</strong>
+                    <span class="border-bottom border-dark border-dotted flex-grow-1 ps-2 text-nowrap">
+                      อจ 0033.314/
                     </span>
                   </div>
-                  <div class="col-6 d-flex align-items-baseline ps-3">
-                    <strong style="min-width: 50px;">วันที่</strong>
-                    <span class="border-bottom border-dark border-dotted flex-grow-1 ps-2">
+                  <div class="col-6 d-flex align-items-baseline">
+                    <strong class="text-nowrap me-2">วันที่</strong>
+                    <span class="border-bottom border-dark border-dotted flex-grow-1 ps-2 text-nowrap">
                       {{ formatThaiDateFull(pr.request_date) }}
                     </span>
                   </div>
                 </div>
 
-                <div class="d-flex align-items-baseline">
-                  <strong style="min-width: 50px;">เรื่อง</strong>
+                <div class="d-flex align-items-baseline mb-1">
+                  <strong class="text-nowrap me-2">เรื่อง</strong>
                   <span class="border-bottom border-dark border-dotted flex-grow-1 ps-2">
-                    ขออนุมัติจัดซื้อพัสดุ/เวชภัณฑ์ จำนวน {{ pr.items ? pr.items.length : 0 }} รายการ
+                    {{ pr.subject || ('ขออนุมัติจัดซื้อพัสดุ จำนวน ' + (pr.items ? pr.items.length : 0) + ' รายการ') }}
                   </span>
                 </div>
 
-                <div class="d-flex align-items-baseline mt-2">
-                  <strong style="min-width: 50px;">เรียน</strong>
-                  <span class="ps-2">ผู้อำนวยการโรงพยาบาลชานุมาน</span>
+                <div class="d-flex align-items-baseline mt-1">
+                  <strong class="text-nowrap me-2">เรียน</strong>
+                  <span class="ps-1">ผู้อำนวยการโรงพยาบาลชานุมาน</span>
                 </div>
               </div>
 
               <!-- Memo Body -->
-              <div class="mb-3 text-justify" style="font-size: 15pt; text-indent: 2.5cm; line-height: 1.8;">
-                ด้วย กลุ่มงาน/คลัง {{ pr.warehouse_name || currentWarehouseName }} โรงพยาบาลชานุมาน มีความประสงค์จะขออนุมัติจัดซื้อพัสดุ/เวชภัณฑ์ เพื่อใช้ในการปฏิบัติราชการและการให้บริการผู้ป่วย โดยมีเหตุผลความจำเป็น ดังนี้:
-                <strong>{{ pr.reason || 'เพื่อสำรองใช้ในคลังและสนับสนุนการให้บริการทางการแพทย์' }}</strong>
+              <div class="mb-2 text-justify" style="font-size: 16pt; text-indent: 2.5cm; line-height: 1.35;">
+                ด้วย {{ pr.department_name || 'กลุ่มงาน...' }} โรงพยาบาลชานุมาน มีความประสงค์จะ{{ memoPurposeText(pr.subject) }} เพื่อใช้ในการปฏิบัติราชการและการให้บริการผู้ป่วย โดยมีเหตุผลความจำเป็น ดังนี้:
+                <span>{{ pr.reason || 'เพื่อสำรองใช้ในคลังและสนับสนุนการให้บริการทางการแพทย์' }}</span>
                 โดยขออนุมัติจัดซื้อตามรายการและจำนวน ดังต่อไปนี้
               </div>
 
               <!-- Items Table -->
-              <table class="table table-bordered border-dark table-sm align-middle mb-3" style="font-size: 13pt;">
+              <table class="table table-bordered border-dark table-sm align-middle mb-2" style="font-size: 14pt;">
                 <thead class="text-center" style="background-color: #f2f2f2;">
                   <tr>
-                    <th style="width: 7%;">ลำดับ</th>
-                    <th style="width: 15%;">รหัสพัสดุ</th>
+                    <th style="width: 10%;">ลำดับ</th>
                     <th>รายการพัสดุ / เวชภัณฑ์</th>
-                    <th style="width: 12%;">จำนวนขอ</th>
-                    <th style="width: 10%;">หน่วยนับ</th>
-                    <th style="width: 16%;">ราคาประเมิน/หน่วย</th>
-                    <th style="width: 18%;">รวมเป็นเงิน (บาท)</th>
+                    <th style="width: 16%;">จำนวนขอ</th>
+                    <th style="width: 16%;">หน่วยนับ</th>
                   </tr>
                 </thead>
                 <tbody>
                   <tr v-for="(it, i) in pr.items" :key="i">
                     <td class="text-center">{{ i + 1 }}</td>
-                    <td class="text-center font-monospace">{{ it.item_code || '-' }}</td>
                     <td>{{ it.item_name }}</td>
-                    <td class="text-center fw-bold">{{ it.qty_requested }}</td>
+                    <td class="text-center">{{ it.qty_requested }}</td>
                     <td class="text-center">{{ it.unit_name || 'หน่วย' }}</td>
-                    <td class="text-end">{{ Number(it.estimated_price).toLocaleString('th-TH', {minimumFractionDigits: 2}) }}</td>
-                    <td class="text-end fw-bold">{{ (Number(it.qty_requested) * Number(it.estimated_price)).toLocaleString('th-TH', {minimumFractionDigits: 2}) }}</td>
-                  </tr>
-                  <tr class="fw-bold">
-                    <td colspan="5" class="text-center align-middle" style="background-color: #fafafa;">
-                      ({{ thaiBahtText(totalEstimatedPrice) }})
-                    </td>
-                    <td class="text-end">รวมวงเงินทั้งสิ้น</td>
-                    <td class="text-end text-dark" style="background-color: #fafafa;">
-                      {{ totalEstimatedPrice.toLocaleString('th-TH', {minimumFractionDigits: 2}) }}
-                    </td>
                   </tr>
                 </tbody>
               </table>
 
-              <div class="mb-4" style="font-size: 15pt; text-indent: 2.5cm;">
+              <div class="mb-3" style="font-size: 16pt; text-indent: 2.5cm;">
                 จึงเรียนมาเพื่อโปรดพิจารณาอนุมัติ
               </div>
 
               <!-- Signatures Section: 3 Levels for Manual Signing -->
-              <div class="row mt-4 pt-2" style="font-size: 14pt; line-height: 1.6;">
+              <div class="row mt-2" style="font-size: 15pt; line-height: 1.3;">
                 <!-- Signer 1: Requester -->
-                <div class="col-6 text-center mb-4">
-                  <div class="mb-4">ลงชื่อ..........................................................ผู้ขอซื้อ</div>
+                <div class="col-6 text-center mb-3">
+                  <div class="mb-3 text-nowrap">ลงชื่อ........................................ผู้ขอซื้อ</div>
                   <div>( {{ pr.requester_name }} )</div>
-                  <div>ตำแหน่ง ..........................................................</div>
-                  <div class="text-muted small mt-1">วันที่......../......../........</div>
+                  <div>ตำแหน่ง {{ pr.requester_position || '........................................' }}</div>
+                  <div class="text-muted small mt-1">วันที่ {{ formatThaiDateFull(pr.request_date) }}</div>
                 </div>
 
                 <!-- Signer 2: Head of Department -->
-                <div class="col-6 text-center mb-4">
-                  <div class="text-start ps-4 mb-2 small">
-                    <div>ความเห็น: [ &nbsp; ] เห็นควรจัดซื้อ &nbsp;&nbsp; [ &nbsp; ] อื่นๆ .............................</div>
+                <div class="col-6 text-center mb-3">
+                  <div class="text-start ps-3 mb-1 small">
+                    <div>ความเห็น: [ &nbsp; ] เห็นควรจัดซื้อ &nbsp; [ &nbsp; ] อื่นๆ ....................</div>
                   </div>
-                  <div class="mb-4">ลงชื่อ..........................................................หัวหน้ากลุ่มงาน</div>
-                  <div>(..........................................................)</div>
-                  <div>ตำแหน่ง ..........................................................</div>
-                  <div class="text-muted small mt-1">วันที่......../......../........</div>
+                  <div class="mb-3 text-nowrap">ลงชื่อ........................................หัวหน้ากลุ่มงาน</div>
+                  <div>( {{ pr.head_name || '........................................' }} )</div>
+                  <div>ตำแหน่ง {{ pr.head_position || '........................................' }}</div>
+                  <div class="text-muted small mt-1">วันที่ {{ formatThaiDateFull(pr.request_date) }}</div>
                 </div>
 
                 <!-- Signer 3: Director (ผอ. เซ็นอนุมัติ) -->
-                <div class="col-12 mt-2">
-                  <div class="border border-dark p-3 rounded-2 mx-auto" style="max-width: 480px;">
-                    <div class="fw-bold mb-2 text-center" style="font-size: 15pt;">
+                <div class="col-12 mt-1">
+                  <div class="border border-dark p-2 rounded-2 mx-auto" style="max-width: 440px;">
+                    <div class="fw-bold mb-1 text-center" style="font-size: 16pt;">
                       คำสั่ง / การอนุมัติของผู้อำนวยการโรงพยาบาลชานุมาน
                     </div>
-                    <div class="mb-3 d-flex justify-content-center gap-4">
+                    <div class="mb-2 d-flex justify-content-center gap-3">
                       <label><input type="checkbox" disabled /> อนุมัติให้จัดซื้อได้</label>
                       <label><input type="checkbox" disabled /> ไม่อนุมัติ</label>
                       <label><input type="checkbox" disabled /> อื่นๆ</label>
                     </div>
                     <div class="text-center">
-                      <div class="mb-4">ลงชื่อ..........................................................ผู้อนุมัติ</div>
-                      <div class="fw-bold">(นายชาญชัย ศรีแก้ว)</div>
+                      <div class="mb-3 text-nowrap">ลงชื่อ........................................ผู้อนุมัติ</div>
+                      <div>(นายธนากร  คนเพียร)</div>
                       <div>ผู้อำนวยการโรงพยาบาลชานุมาน</div>
                       <div class="mt-1">วันที่......../......../........</div>
                     </div>
@@ -409,6 +385,11 @@ export default {
         warehouse_id: '',
         request_date: new Date().toISOString().split('T')[0],
         requester_name: '',
+        subject: '',
+        department_name: '',
+        requester_position: '',
+        head_name: '',
+        head_position: '',
         reason: '',
         status: 'DIR_APPROVED',
         items: []
@@ -487,7 +468,11 @@ export default {
       try {
         const res = await axios.get('/api-hosoffice/get_user_profile.php');
         if (res.data.status === 'success') {
-          this.pr.requester_name = res.data.fullname;
+          this.pr.requester_name = res.data.fullname || '';
+          this.pr.department_name = res.data.department_group || res.data.department || '';
+          this.pr.requester_position = res.data.position || '';
+          this.pr.head_name = res.data.head_name || '';
+          this.pr.head_position = res.data.head_position || '';
         }
       } catch (err) {
         console.error('Failed to load user profile', err);
@@ -588,6 +573,11 @@ export default {
           warehouse_id: this.pr.warehouse_id,
           request_date: this.pr.request_date + ' 00:00:00',
           requester_name: this.pr.requester_name,
+          subject: this.pr.subject || '',
+          department_name: this.pr.department_name || '',
+          requester_position: this.pr.requester_position || '',
+          head_name: this.pr.head_name || '',
+          head_position: this.pr.head_position || '',
           reason: this.pr.reason,
           items: this.pr.items
         };
@@ -707,37 +697,106 @@ export default {
         default: return 'พร้อมพิมพ์ (เสนอ ผอ. เซ็น)';
       }
     },
+    memoPurposeText(subject) {
+      const s = (subject || '').trim();
+      if (!s) return 'ขออนุมัติจัดซื้อพัสดุ';
+      return s.startsWith('ขออนุมัติ') ? s : `ขออนุมัติ${s}`;
+    },
     openPrintModal() {
       this.showPrintModal = true;
     },
     executePrint() {
-      window.print();
+      document.body.classList.add('printing-pr-doc');
+      const cleanup = () => {
+        document.body.classList.remove('printing-pr-doc');
+        window.removeEventListener('afterprint', cleanup);
+      };
+      window.addEventListener('afterprint', cleanup);
+      this.$nextTick(() => {
+        window.print();
+        setTimeout(cleanup, 1500);
+      });
     }
   }
 };
 </script>
 
-<style scoped>
-/* Print CSS */
+<style>
 @media print {
-  body * {
-    visibility: hidden;
+  @page {
+    size: A4 portrait;
+    margin: 0;
   }
-  #printable-pr-area, #printable-pr-area * {
-    visibility: visible;
+  body.printing-pr-doc header,
+  body.printing-pr-doc nav,
+  body.printing-pr-doc .navbar,
+  body.printing-pr-doc footer,
+  body.printing-pr-doc .no-print,
+  body.printing-pr-doc .modal-backdrop,
+  body.printing-pr-doc .pr-modal-root .modal-header,
+  body.printing-pr-doc .pr-modal-root .modal-footer,
+  body.printing-pr-doc .pr-page-wrap > *:not(.pr-modal-root) {
+    display: none !important;
   }
-  #printable-pr-area {
-    position: absolute;
-    left: 0;
-    top: 0;
+  body.printing-pr-doc,
+  body.printing-pr-doc #app,
+  body.printing-pr-doc .min-vh-100,
+  body.printing-pr-doc .pr-page-wrap {
+    height: 0 !important;
+    min-height: 0 !important;
+    max-height: 0 !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    overflow: visible !important;
+    background: #fff !important;
+  }
+  body.printing-pr-doc .pr-modal-root {
+    position: static !important;
+    display: block !important;
+    width: 100% !important;
+    height: auto !important;
+    overflow: visible !important;
+  }
+  body.printing-pr-doc .pr-modal-root .modal-dialog,
+  body.printing-pr-doc .pr-modal-root .modal-content,
+  body.printing-pr-doc .pr-modal-root .modal-body {
+    position: static !important;
+    display: block !important;
     width: 100% !important;
     max-width: 100% !important;
+    height: auto !important;
+    max-height: none !important;
     margin: 0 !important;
-    padding: 1.5cm !important;
+    padding: 0 !important;
+    border: none !important;
     box-shadow: none !important;
+    background: #fff !important;
+    overflow: visible !important;
   }
-  .no-print {
-    display: none !important;
+  body.printing-pr-doc {
+    background: #fff !important;
+  }
+  body.printing-pr-doc * {
+    visibility: hidden !important;
+  }
+  body.printing-pr-doc #printable-pr-area,
+  body.printing-pr-doc #printable-pr-area * {
+    visibility: visible !important;
+  }
+  body.printing-pr-doc #printable-pr-area {
+    position: fixed !important;
+    top: 0 !important;
+    left: 0 !important;
+    z-index: 99999 !important;
+    width: 210mm !important;
+    max-width: 210mm !important;
+    min-height: auto !important;
+    margin: 0 !important;
+    padding: 2.5cm 2cm 2cm 3cm !important;
+    box-sizing: border-box !important;
+    box-shadow: none !important;
+    border-radius: 0 !important;
+    background: #fff !important;
   }
 }
 </style>

@@ -141,9 +141,9 @@
               <button
                 type="button"
                 class="btn btn-outline-primary btn-sm rounded-pill px-3 text-nowrap bg-white"
-                @click="openDutyMemoModal"
+                @click="openEvidenceModal('request')"
               >
-                <i class="bi bi-file-earmark-text me-1"></i> บันทึกข้อความขอขึ้นเวร
+                <i class="bi bi-calendar-check me-1"></i> ตารางเวรขอขึ้น
               </button>
               <div
                 v-if="otButtonGroups.length > 1"
@@ -151,14 +151,6 @@
                 role="group"
                 aria-label="สรุป OT เพื่อเบิก"
               >
-                <button
-                  type="button"
-                  class="btn btn-outline-success fw-semibold text-nowrap bg-white"
-                  title="สรุป OT ทุกเวรที่คิด OT"
-                  @click="openOtReportModal([])"
-                >
-                  <i class="bi bi-cash-coin me-1"></i> สรุป OT: ทั้งหมด
-                </button>
                 <button
                   v-for="grp in otButtonGroups"
                   :key="'ot-btn-' + grp.key"
@@ -176,7 +168,28 @@
                 class="btn btn-outline-success btn-sm rounded-pill px-3 fw-semibold text-nowrap bg-white"
                 @click="openOtReportModal(otButtonGroups[0]?.codes || [])"
               >
-                <i class="bi bi-cash-coin me-1"></i> สรุป OT เพื่อเบิก
+                <i class="bi bi-cash-coin me-1"></i> หลักฐานเบิกจ่าย
+              </button>
+              <button
+                type="button"
+                class="btn btn-outline-warning text-dark btn-sm rounded-pill px-3 text-nowrap bg-white"
+                @click="openEvidenceModal('actual')"
+              >
+                <i class="bi bi-calendar2-week me-1"></i> ตารางเวรปฏิบัติงาน
+              </button>
+              <button
+                type="button"
+                class="btn btn-info text-white btn-sm rounded-pill px-3 text-nowrap"
+                @click="openDutyMemoModal"
+              >
+                <i class="bi bi-file-earmark-text me-1"></i> บันทึกข้อความขอขึ้นเวร
+              </button>
+              <button
+                type="button"
+                class="btn btn-secondary btn-sm rounded-pill px-3 text-nowrap"
+                @click="openEvidenceModal('performance')"
+              >
+                <i class="bi bi-clipboard-check me-1"></i> รายงานผลปฏิบัติงาน
               </button>
               <button
                 type="button"
@@ -1719,15 +1732,6 @@
                     <label class="form-label small fw-bold mb-1">รหัสเวรที่นำมาคิด OT (เลือกได้หลายเวร)</label>
                     <div class="d-flex flex-wrap gap-1">
                       <button
-                        type="button"
-                        class="btn btn-sm rounded-pill px-2 py-0"
-                        style="font-size: 0.78rem; height: 28px"
-                        :class="otForm.shiftFilters.length === 0 ? 'btn-success fw-semibold' : 'btn-outline-secondary bg-white'"
-                        @click="otForm.shiftFilters = []"
-                      >
-                        ทั้งหมด
-                      </button>
-                      <button
                         v-for="st in otEligibleShifts"
                         :key="'sf-' + st.code"
                         type="button"
@@ -1759,8 +1763,79 @@
                   </div>
                 </div>
 
+                <!-- รูปแบบตาราง OT (รองรับศูนย์ยานพาหนะ 3 แผ่น) -->
+                <div class="mt-2 pt-2 border-top d-flex flex-wrap align-items-center justify-content-between gap-2">
+                  <div class="d-flex flex-wrap align-items-center gap-2">
+                    <label class="form-label small fw-bold mb-0">
+                      <i class="bi bi-layout-text-window me-1 text-primary"></i>
+                      รูปแบบตารางเบิกจ่าย:
+                    </label>
+                    <div class="btn-group btn-group-sm" role="group">
+                      <button
+                        type="button"
+                        class="btn"
+                        :class="otForm.layoutMode === 'standard' ? 'btn-dark' : 'btn-outline-secondary bg-white'"
+                        @click="setOtLayoutMode('standard')"
+                      >
+                        แบบปกติ
+                      </button>
+                      <button
+                        type="button"
+                        class="btn"
+                        :class="otForm.layoutMode === 'shifts3' ? 'btn-dark' : 'btn-outline-secondary bg-white'"
+                        @click="setOtLayoutMode('shifts3')"
+                      >
+                        แยกเวร ช/บ/ด (3 แถว/คน)
+                      </button>
+                      <button
+                        type="button"
+                        class="btn"
+                        :class="otForm.layoutMode === 'transport5' ? 'btn-dark' : 'btn-outline-secondary bg-white'"
+                        @click="setOtLayoutMode('transport5')"
+                      >
+                        ออกเหตุ / ชม. (510/340/170/100/42.5)
+                      </button>
+                    </div>
+                  </div>
+                  <div class="d-flex align-items-center gap-2">
+                    <div class="form-check form-check-inline mb-0 ms-2" v-if="otForm.layoutMode === 'shifts3'">
+                      <input class="form-check-input" type="checkbox" id="otOnlyActiveCheck" v-model="otForm.onlyActiveInShifts3" />
+                      <label class="form-check-label small" for="otOnlyActiveCheck">แสดงเฉพาะผู้มีเวร</label>
+                    </div>
+                    <div class="form-check form-check-inline mb-0 ms-2" v-if="otForm.layoutMode === 'shifts3'">
+                      <input class="form-check-input" type="checkbox" id="otExpandPeriodsCheck" v-model="otForm.expandShiftPeriods" />
+                      <label class="form-check-label small fw-semibold text-primary" for="otExpandPeriodsCheck">วันปกติ=บ,ด / วันหยุด=ช,บ,ด</label>
+                    </div>
+                    <input
+                      type="text"
+                      class="form-control form-control-sm"
+                      style="width: 220px"
+                      v-model="otForm.customSubtitle"
+                      @input="saveOtSubtitle"
+                      placeholder="ข้อความต่อท้ายหัวเรื่อง เช่น (ค่าประกันเวรReferมือ1)"
+                    />
+                    <button
+                      v-if="otForm.layoutMode === 'transport5'"
+                      type="button"
+                      class="btn btn-sm btn-outline-danger text-nowrap"
+                      @click="clearTransport5Data"
+                    >
+                      <i class="bi bi-eraser me-1"></i> ล้างช่องเดือนนี้
+                    </button>
+                  </div>
+                </div>
+
+                <div v-if="otForm.layoutMode === 'transport5'" class="alert alert-info py-2 px-3 small mt-2 mb-0 rounded-3">
+                  <strong>คำแนะนำการกรอกช่องวันที่:</strong>
+                  แถว <b>510</b> = Refer อุบลฯ (พิมพ์ <code>R</code>),
+                  <b>340</b> = Refer ทั่วไป (พิมพ์ <code>R</code> / <code>RR</code>),
+                  <b>170</b> = ครึ่ง OT Refer มุกดาหาร (พิมพ์ <code>R</code>),
+                  <b>100</b> = EMS (พิมพ์ <code>E</code> / <code>EE</code>),
+                  <b>42.5</b> = ชั่วโมง OT (พิมพ์ตัวเลข ชม. เช่น <code>1</code>, <code>2</code>, <code>5</code>, <code>6</code> เพื่อคูณ 42.5) — บันทึกอัตโนมัติ
+                </div>
+
                 <!-- ตั้งค่าอัตราค่าตอบแทน -->
-                <div class="mt-3 pt-2 border-top">
+                <div v-if="otForm.layoutMode !== 'transport5'" class="mt-3 pt-2 border-top">
                   <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-2">
                     <div class="d-flex flex-wrap align-items-center gap-2">
                       <label class="form-label small fw-bold mb-0">
@@ -1846,11 +1921,11 @@
 
                   <!-- โหมดกำหนดอัตรารายบุคคล -->
                   <div v-else class="row g-2">
-                    <div v-for="row in otReportRows" :key="'ot-person-rate-' + row.member.id" class="col-12 col-sm-6 col-lg-4">
+                    <div v-for="emp in otReportEmployees" :key="'ot-person-rate-' + emp.member.id" class="col-12 col-sm-6 col-lg-4">
                       <div class="d-flex align-items-center justify-content-between gap-2 px-2 py-1 rounded-3 bg-light border">
                         <div class="text-truncate" style="min-width: 0">
-                          <div class="small fw-semibold text-truncate">{{ row.member.person_name }}</div>
-                          <div class="text-muted text-truncate" style="font-size: 0.72rem">{{ row.member.position_name || '-' }}</div>
+                          <div class="small fw-semibold text-truncate">{{ emp.member.person_name }}</div>
+                          <div class="text-muted text-truncate" style="font-size: 0.72rem">{{ emp.member.position_name || '-' }}</div>
                         </div>
                         <div class="input-group input-group-sm flex-shrink-0" style="width: 122px">
                           <input
@@ -1858,9 +1933,9 @@
                             min="0"
                             step="10"
                             class="form-control text-end fw-semibold"
-                            v-model.number="otRatesByMember[row.member.id]"
-                            @input="saveMemberOtRate(row.member.id)"
-                            @change="saveMemberOtRate(row.member.id)"
+                            v-model.number="otRatesByMember[emp.member.id]"
+                            @input="saveMemberOtRate(emp.member.id)"
+                            @change="saveMemberOtRate(emp.member.id)"
                           />
                           <span class="input-group-text">฿</span>
                         </div>
@@ -1875,12 +1950,14 @@
             <div class="ot-report-paper bg-white shadow-sm rounded-3 mx-auto p-4">
               <div class="text-center mb-2">
                 <div class="fw-bold" style="font-size: 16pt">
-                  หลักฐานการเบิกจ่ายเงินค่าตอบแทนนอกเวลาราชการ {{ selectedGroup?.department_name }} ({{ selectedGroup?.title }})
-                  <span v-if="selectedOtShiftLabel"> — {{ selectedOtShiftLabel }}</span>
+                  หลักฐานการเบิกจ่ายเงินค่าตอบแทนนอกเวลาราชการ
+                  <span v-if="otForm.customSubtitle"> {{ otForm.customSubtitle }}</span>
+                  จุดปฏิบัติงาน {{ selectedGroup?.department_name }} ({{ selectedGroup?.title }})
+                  <span v-if="selectedOtShiftLabel && !otForm.customSubtitle"> — {{ selectedOtShiftLabel }}</span>
                   <span v-if="otForm.isDouble">(2 เท่า)</span>
                 </div>
                 <div style="font-size: 15pt">
-                  ชื่อส่วนราชการ โรงพยาบาลชานุมาน จังหวัดอำนาจเจริญ ประจำเดือน {{ months[selectedMonth - 1] }} {{ selectedYear + 543 }}
+                  ชื่อส่วนราชการ โรงพยาบาลชานุมาน จังหวัดอำนาจเจริญ ประจำเดือน {{ months[selectedMonth - 1] }} พ.ศ. {{ selectedYear + 543 }}
                 </div>
                 <div class="d-flex justify-content-center gap-3 mt-1" style="font-size: 14.5pt">
                   <span>ใบสำคัญที่............................................./.............................................</span>
@@ -1895,11 +1972,15 @@
                       <th rowspan="2" class="align-middle" style="width: 28px">ลำดับ</th>
                       <th rowspan="2" class="align-middle text-nowrap" style="min-width: 135px">ชื่อ-สกุล</th>
                       <th rowspan="2" class="align-middle text-nowrap" style="min-width: 105px">ตำแหน่ง</th>
-                      <th rowspan="2" class="align-middle" style="width: 58px; line-height: 1.05">อัตรา<br />ค่าตอบแทน</th>
-                      <th :colspan="daysInMonth.length" class="text-center">วันที่ปฏิบัติงานล่วงเวลา</th>
-                      <th rowspan="2" class="align-middle" style="width: 34px; line-height: 1.05">รวม<br />วัน</th>
-                      <th rowspan="2" class="align-middle" style="width: 66px; line-height: 1.05">จำนวน<br />เงิน</th>
-                      <th rowspan="2" class="align-middle text-nowrap" style="width: 72px; line-height: 1.05">ลายมือชื่อ<br />ผู้รับเงิน</th>
+                      <th v-if="otForm.layoutMode === 'shifts3'" rowspan="2" class="align-middle" style="width: 28px">เวร</th>
+                      <th rowspan="2" class="align-middle" style="width: 52px; line-height: 1.05">อัตรา<br />ค่าตอบแทน</th>
+                      <th :colspan="daysInMonth.length" class="text-center">เดือน {{ months[selectedMonth - 1] }} พ.ศ.{{ selectedYear + 543 }}</th>
+                      <th rowspan="2" class="align-middle" style="width: 32px; line-height: 1.05">รวม</th>
+                      <th rowspan="2" class="align-middle" style="width: 54px; line-height: 1.05">จำนวน<br />เงิน</th>
+                      <th rowspan="2" class="align-middle" style="width: 54px">รวม</th>
+                      <th rowspan="2" class="align-middle text-nowrap" style="width: 42px">ว/ด/ป</th>
+                      <th rowspan="2" class="align-middle text-nowrap" style="width: 66px; line-height: 1.05">ลายมือชื่อ<br />ผู้รับเงิน</th>
+                      <th rowspan="2" class="align-middle text-nowrap" style="width: 48px">หมายเหตุ</th>
                     </tr>
                     <tr>
                       <th
@@ -1913,43 +1994,60 @@
                     </tr>
                   </thead>
                   <tbody>
-                    <tr v-for="(row, idx) in otReportRows" :key="'otr-' + row.member.id">
-                      <td>{{ idx + 1 }}</td>
-                      <td class="text-start px-2 text-nowrap">{{ row.member.person_name }}</td>
-                      <td class="text-start px-2 text-nowrap">{{ row.member.position_name || '-' }}</td>
-                      <td class="text-end px-1">
-                        <template v-if="otForm.rateMode === 'member'">
+                    <template v-for="(emp, idx) in otReportEmployees" :key="'otemp-' + emp.member.id">
+                      <tr v-for="(row, bIdx) in emp.breakdowns" :key="'otr-' + row.rowKey">
+                        <td v-if="bIdx === 0" :rowspan="emp.breakdowns.length">{{ idx + 1 }}</td>
+                        <td v-if="bIdx === 0" :rowspan="emp.breakdowns.length" class="text-start px-2 text-nowrap">{{ emp.member.person_name }}</td>
+                        <td v-if="bIdx === 0" :rowspan="emp.breakdowns.length" class="text-start px-2 text-nowrap">{{ emp.member.position_name || '-' }}</td>
+                        <td v-if="otForm.layoutMode === 'shifts3'" class="fw-semibold">{{ row.periodLabel }}</td>
+                        <td class="text-end px-1">
+                          <template v-if="otForm.rateMode === 'member' && otForm.layoutMode === 'standard'">
+                            <input
+                              type="number"
+                              min="0"
+                              step="10"
+                              class="form-control form-control-sm text-end p-0 px-1 border border-primary-subtle bg-white ot-rate-input"
+                              v-model.number="otRatesByMember[row.member.id]"
+                              @input="saveMemberOtRate(row.member.id)"
+                              @change="saveMemberOtRate(row.member.id)"
+                            />
+                            <span class="ot-rate-print">{{ row.rateDisplay }}</span>
+                          </template>
+                          <span v-else class="text-nowrap">{{ row.rateDisplay }}</span>
+                        </td>
+                        <td
+                          v-for="d in daysInMonth"
+                          :key="'otc-' + row.rowKey + '-' + d"
+                          style="padding: 0"
+                          :class="{ 'ot-holiday-col': isHolidayOrWeekend(d) }"
+                        >
                           <input
-                            type="number"
-                            min="0"
-                            step="10"
-                            class="form-control form-control-sm text-end p-0 px-1 border border-primary-subtle bg-white ot-rate-input"
-                            v-model.number="otRatesByMember[row.member.id]"
-                            @input="saveMemberOtRate(row.member.id)"
-                            @change="saveMemberOtRate(row.member.id)"
+                            v-if="otForm.layoutMode === 'transport5'"
+                            type="text"
+                            maxlength="4"
+                            class="ot-cell-input text-center fw-semibold"
+                            :value="transport5Data[`${row.member.id}_${row.effectiveRate}_${d}`] || ''"
+                            @input="updateTransport5Cell(row.member.id, row.effectiveRate, d, $event.target.value)"
                           />
-                          <span class="ot-rate-print">{{ row.rateDisplay }}</span>
-                        </template>
-                        <span v-else class="text-nowrap">{{ row.rateDisplay }}</span>
-                      </td>
-                      <td
-                        v-for="d in daysInMonth"
-                        :key="'otc-' + row.member.id + '-' + d"
-                        style="padding: 0"
-                        :class="{ 'ot-holiday-col': isHolidayOrWeekend(d) }"
-                      >
-                        {{ row.marks[d] || '' }}
-                      </td>
-                      <td class="fw-bold">{{ row.daysCount }}</td>
-                      <td class="text-end px-1 fw-bold">{{ row.totalAmount.toLocaleString() }}</td>
-                      <td></td>
-                    </tr>
+                          <template v-else>{{ row.marks[d] || '' }}</template>
+                        </td>
+                        <td class="fw-bold">{{ otForm.layoutMode === 'transport5' && row.daysCount === 0 ? '' : row.daysCount }}</td>
+                        <td class="text-end px-1 fw-bold">{{ otForm.layoutMode === 'transport5' && row.totalAmount === 0 ? '' : row.totalAmount.toLocaleString() }}</td>
+                        <td v-if="bIdx === 0" :rowspan="emp.breakdowns.length" class="text-end px-1 fw-bold">
+                          {{ emp.totalAmount.toLocaleString() }}
+                        </td>
+                        <td v-if="bIdx === 0" :rowspan="emp.breakdowns.length"></td>
+                        <td v-if="bIdx === 0" :rowspan="emp.breakdowns.length"></td>
+                        <td v-if="bIdx === 0" :rowspan="emp.breakdowns.length"></td>
+                      </tr>
+                    </template>
                     <tr class="fw-bold">
-                      <td colspan="4" class="text-center">รวม</td>
+                      <td :colspan="otForm.layoutMode === 'shifts3' ? 5 : 4" class="text-center">รวม</td>
                       <td :colspan="daysInMonth.length"></td>
-                      <td>{{ otTotalDaysAll }}</td>
+                      <td>{{ otForm.layoutMode === 'standard' ? otTotalDaysAll : '' }}</td>
+                      <td class="text-end px-1">{{ otForm.layoutMode === 'standard' ? otTotalAmountAll.toLocaleString() : '' }}</td>
                       <td class="text-end px-1">{{ otTotalAmountAll.toLocaleString() }}</td>
-                      <td></td>
+                      <td colspan="3"></td>
                     </tr>
                   </tbody>
                 </table>
@@ -2069,6 +2167,272 @@
         </div>
       </div>
     </div>
+
+    <!-- Modal: Evidence Documents (ตารางเวรขอขึ้น / ตารางเวรปฏิบัติงาน / รายงานผลปฏิบัติงาน) -->
+    <div v-if="showEvidenceModal" class="modal fade show d-block modal-backdrop-custom ot-report-modal-root">
+      <div class="modal-dialog modal-fullscreen modal-dialog-scrollable">
+        <div class="modal-content border-0">
+          <div class="modal-header bg-white border-bottom px-4 py-3 d-print-none">
+            <div class="d-flex flex-wrap align-items-center gap-3">
+              <h5 class="modal-title fw-bold text-primary mb-0">
+                <i class="bi bi-file-earmark-medical me-2"></i>
+                {{
+                  evidenceForm.type === 'request'
+                    ? 'ตารางเวรขอขึ้นปฏิบัติงานนอกเวลาราชการ'
+                    : evidenceForm.type === 'actual'
+                      ? 'ตารางเวรปฏิบัติงานนอกเวลาราชการ'
+                      : 'แบบรายงานผลการปฏิบัติงานนอกเวลา (รายบุคคล)'
+                }}
+              </h5>
+              <div class="btn-group btn-group-sm" role="group">
+                <button
+                  type="button"
+                  class="btn fw-semibold"
+                  :class="evidenceForm.type === 'request' ? 'btn-primary' : 'btn-outline-primary'"
+                  @click="evidenceForm.type = 'request'"
+                >
+                  ตารางเวรขอขึ้น
+                </button>
+                <button
+                  type="button"
+                  class="btn fw-semibold"
+                  :class="evidenceForm.type === 'actual' ? 'btn-warning text-dark' : 'btn-outline-warning text-dark'"
+                  @click="evidenceForm.type = 'actual'"
+                >
+                  ตารางเวรปฏิบัติงาน
+                </button>
+                <button
+                  type="button"
+                  class="btn fw-semibold"
+                  :class="evidenceForm.type === 'performance' ? 'btn-secondary' : 'btn-outline-secondary'"
+                  @click="evidenceForm.type = 'performance'"
+                >
+                  รายงานผลปฏิบัติงาน
+                </button>
+              </div>
+            </div>
+            <button type="button" class="btn-close" @click="showEvidenceModal = false"></button>
+          </div>
+          <div class="modal-body p-3 p-md-4 bg-light">
+            <!-- Controls -->
+            <div class="card border-0 shadow-sm rounded-4 mb-3 ot-report-controls d-print-none">
+              <div class="card-body p-3">
+                <div class="row g-2 align-items-end">
+                  <div class="col-md-3">
+                    <label class="form-label small fw-bold mb-1">เกณฑ์การนับเวร</label>
+                    <select class="form-select form-select-sm" v-model="evidenceForm.countMode">
+                      <option value="holidays">เฉพาะวันหยุด (เสาร์-อาทิตย์ / นักขัตฤกษ์)</option>
+                      <option value="all">รวมทุกเวรในตาราง (วันธรรมดา + วันหยุด)</option>
+                    </select>
+                  </div>
+                  <div class="col-md-4">
+                    <label class="form-label small fw-bold mb-1">รหัสเวรที่ออกเอกสาร</label>
+                    <div class="d-flex flex-wrap gap-1">
+                      <button
+                        type="button"
+                        class="btn btn-sm rounded-pill px-2 py-0"
+                        style="font-size: 0.78rem; height: 28px"
+                        :class="evidenceForm.shiftFilters.length === 0 ? 'btn-primary fw-semibold' : 'btn-outline-secondary bg-white'"
+                        @click="evidenceForm.shiftFilters = []"
+                      >
+                        ทั้งหมด
+                      </button>
+                      <button
+                        v-for="st in otEligibleShifts"
+                        :key="'evf-' + st.code"
+                        type="button"
+                        class="btn btn-sm rounded-pill px-2 py-0"
+                        style="font-size: 0.78rem; height: 28px"
+                        :class="evidenceForm.shiftFilters.includes(st.code) ? 'btn-primary fw-semibold' : 'btn-outline-secondary bg-white'"
+                        @click="toggleEvidenceShift(st.code)"
+                      >
+                        {{ st.code }}
+                      </button>
+                    </div>
+                  </div>
+                  <div v-if="evidenceForm.type === 'performance'" class="col-md-3">
+                    <label class="form-label small fw-bold mb-1">เลือกเจ้าหน้าที่</label>
+                    <select class="form-select form-select-sm" v-model="evidenceForm.memberId">
+                      <option value="">พิมพ์ทุกคน ({{ evidenceRows.length }} คน)</option>
+                      <option v-for="r in evidenceRows" :key="'evm-' + r.member.id" :value="r.member.id">
+                        {{ r.member.person_name }}
+                      </option>
+                    </select>
+                  </div>
+                  <div v-else class="col-md-3">
+                    <label class="form-label small fw-bold mb-1">หัวหน้าผู้ควบคุม / ตำแหน่ง</label>
+                    <div class="d-flex gap-1">
+                      <input type="text" class="form-control form-control-sm" v-model="evidenceForm.leaderName" placeholder="ชื่อหัวหน้า" />
+                      <input type="text" class="form-control form-control-sm" v-model="evidenceForm.leaderPos" placeholder="ตำแหน่ง" />
+                    </div>
+                  </div>
+                  <div class="col-md-2">
+                    <div class="form-check">
+                      <input class="form-check-input" type="checkbox" id="evDoubleCheck" v-model="evidenceForm.isDouble" />
+                      <label class="form-check-label small fw-semibold text-danger" for="evDoubleCheck">
+                        (2 เท่า)
+                      </label>
+                    </div>
+                  </div>
+                </div>
+                <div v-if="evidenceForm.type === 'performance'" class="row g-2 mt-2 pt-2 border-top">
+                  <div class="col-md-3">
+                    <label class="form-label small fw-bold mb-1">เวลาปฏิบัติ (วันธรรมดา)</label>
+                    <input type="text" class="form-control form-control-sm" v-model="evidenceForm.workdayTime" />
+                  </div>
+                  <div class="col-md-3">
+                    <label class="form-label small fw-bold mb-1">เวลาปฏิบัติ (วันหยุด)</label>
+                    <input type="text" class="form-control form-control-sm" v-model="evidenceForm.holidayTime" />
+                  </div>
+                  <div class="col-md-6">
+                    <label class="form-label small fw-bold mb-1">ข้อความผลการปฏิบัติงาน</label>
+                    <input type="text" class="form-control form-control-sm" v-model="evidenceForm.workResultText" />
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Form 1 & Form 3: Landscape Schedule Forms -->
+            <div v-if="evidenceForm.type === 'request' || evidenceForm.type === 'actual'" class="ot-report-paper bg-white shadow-sm rounded-3 mx-auto p-4">
+              <div class="text-center mb-2">
+                <div class="fw-bold" style="font-size: 16pt">
+                  {{ evidenceForm.type === 'request' ? 'ตารางการเวรขอขึ้นปฏิบัติงานนอกเวลาราชการ' : 'ตารางการเวรปฏิบัติงานนอกเวลาราชการ' }}
+                  {{ selectedGroup?.department_name }} ({{ selectedGroup?.title }}) โรงพยาบาลชานุมาน
+                  <span v-if="evidenceShiftLabel"> — {{ evidenceShiftLabel }}</span>
+                  <span v-if="evidenceForm.isDouble">(2 เท่า)</span>
+                </div>
+                <div style="font-size: 15pt">
+                  ประจำเดือน {{ months[selectedMonth - 1] }} {{ selectedYear + 543 }}
+                </div>
+              </div>
+
+              <div class="table-responsive">
+                <table class="table table-bordered border-dark table-sm align-middle text-center mb-2 ot-paper-table">
+                  <thead>
+                    <tr>
+                      <th rowspan="2" class="align-middle" style="width: 28px">ลำดับ</th>
+                      <th rowspan="2" class="align-middle text-nowrap" style="min-width: 135px">ชื่อ-สกุล</th>
+                      <th rowspan="2" class="align-middle text-nowrap" style="min-width: 110px">ตำแหน่ง</th>
+                      <th :colspan="daysInMonth.length" class="text-center">วันที่ปฏิบัติงานล่วงเวลา</th>
+                      <th rowspan="2" class="align-middle" style="width: 34px; line-height: 1.05">รวม<br />วัน</th>
+                      <th rowspan="2" class="align-middle" style="width: 44px">หยุด</th>
+                      <th rowspan="2" class="align-middle" style="width: 60px">หมายเหตุ</th>
+                    </tr>
+                    <tr>
+                      <th
+                        v-for="d in daysInMonth"
+                        :key="'evh-' + d"
+                        style="width: 20px; padding: 1px 0"
+                        :class="{ 'ot-holiday-col': isHolidayOrWeekend(d) }"
+                      >
+                        {{ d }}
+                      </th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr v-for="(row, idx) in evidenceRows" :key="'evr-' + row.member.id">
+                      <td>{{ idx + 1 }}</td>
+                      <td class="text-start px-2 text-nowrap">{{ row.member.person_name }}</td>
+                      <td class="text-start px-2 text-nowrap">{{ row.member.position_name || '-' }}</td>
+                      <td
+                        v-for="d in daysInMonth"
+                        :key="'evc-' + row.member.id + '-' + d"
+                        style="padding: 0"
+                        :class="{ 'ot-holiday-col': isHolidayOrWeekend(d) }"
+                      >
+                        {{ evidenceForm.type === 'request' ? (row.requestMarks[d] || '') : (row.actualMarks[d] || '') }}
+                      </td>
+                      <td class="fw-bold">{{ row.daysCount }}</td>
+                      <td></td>
+                      <td></td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+
+              <div class="row mt-3 pt-1" style="font-size: 14.5pt; line-height: 1.2">
+                <div class="col-6 text-center">
+                  <div class="mb-1">(ลงชื่อ)........................................................................หัวหน้าผู้ควบคุม</div>
+                  <div>({{ evidenceForm.leaderName || '....................................................' }})</div>
+                  <div v-if="evidenceForm.leaderPos">{{ evidenceForm.leaderPos }}</div>
+                  <div>หัวหน้า{{ selectedGroup?.department_name }}</div>
+                </div>
+                <div class="col-6 text-center">
+                  <div class="mb-1">(ลงชื่อ)........................................................................ผู้อนุมัติจ่ายเงิน</div>
+                  <div>(นายธนากร คนเพียร)</div>
+                  <div>นายแพทย์ชำนาญการ รักษาการในตำแหน่ง</div>
+                  <div>ผู้อำนวยการโรงพยาบาลชานุมาน</div>
+                </div>
+              </div>
+              <div class="mt-2 ms-4" style="font-size: 14pt">
+                <strong>หมายเหตุ :</strong>
+                <span v-if="evidenceForm.type === 'request'" class="ms-3">X = ปฏิบัติงานนอกเวลาราชการ วันหยุดราชการ วันหยุดนักขัตฤกษ์</span>
+                <span v-else class="ms-3">O = วันหยุดราชการ / เสาร์-อาทิตย์, รหัสเวร = วันธรรมดา</span>
+              </div>
+            </div>
+
+            <!-- Form 5: Portrait Performance Report Per Employee -->
+            <div v-else>
+              <div
+                v-for="(row, idx) in performancePrintRows"
+                :key="'perf-' + row.member.id"
+                class="ot-report-paper bg-white shadow-sm rounded-3 mx-auto p-4 mb-4"
+                :class="{ 'page-break-after-sheet': idx < performancePrintRows.length - 1 }"
+                style="max-width: 210mm"
+              >
+                <div class="text-center mb-3">
+                  <div class="fw-bold" style="font-size: 16pt">แบบรายงานผลการปฏิบัติงานนอกเวลา</div>
+                  <div style="font-size: 15pt">ประจำเดือน {{ months[selectedMonth - 1] }} {{ selectedYear + 543 }}</div>
+                </div>
+                <div class="mb-3" style="font-size: 14.5pt">
+                  <div class="row">
+                    <div class="col-6">ชื่อ-นามสกุล {{ row.member.person_name }}</div>
+                    <div class="col-6">ตำแหน่ง {{ row.member.position_name || '-' }}</div>
+                  </div>
+                  <div>จุดปฏิบัติงาน {{ selectedGroup?.department_name }} ({{ selectedGroup?.title }})</div>
+                </div>
+                <table class="table table-bordered border-dark table-sm align-middle text-center mb-0" style="font-size: 13.5pt">
+                  <thead>
+                    <tr>
+                      <th style="width: 14%">วันที่ปฏิบัติ</th>
+                      <th style="width: 18%">เวลาปฏิบัติ</th>
+                      <th>ผลการปฏิบัติงาน</th>
+                      <th style="width: 18%">ลายมือชื่อผู้ปฏิบัติ</th>
+                      <th style="width: 18%">ลายมือชื่อผู้รับรอง</th>
+                      <th style="width: 10%">หมายเหตุ</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr v-for="dt in row.dutyDates" :key="'pdt-' + row.member.id + '-' + dt.day" style="height: 32px">
+                      <td class="text-nowrap">{{ dt.day }} {{ months[selectedMonth - 1] }} {{ selectedYear + 543 }}</td>
+                      <td class="text-nowrap">{{ dt.isHol ? evidenceForm.holidayTime : evidenceForm.workdayTime }}</td>
+                      <td class="text-start ps-2">{{ evidenceForm.workResultText }} ({{ dt.codes.join('/') }})</td>
+                      <td></td>
+                      <td></td>
+                      <td></td>
+                    </tr>
+                    <tr v-for="blank in 4" :key="'pbl-' + blank" style="height: 32px">
+                      <td>&nbsp;</td>
+                      <td></td>
+                      <td></td>
+                      <td></td>
+                      <td></td>
+                      <td></td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+          <div class="modal-footer bg-white border-top px-4 py-3 d-print-none">
+            <button type="button" class="btn btn-light border rounded-pill px-4" @click="showEvidenceModal = false">ปิด</button>
+            <button type="button" class="btn btn-primary rounded-pill px-4 fw-semibold" @click="printEvidenceDoc">
+              <i class="bi bi-printer me-1"></i> สั่งพิมพ์เอกสาร
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
   </div>
 </template>
 
@@ -2159,13 +2523,31 @@ export default {
       krutImg,
       showDutyMemoModal: false,
       showOtReportModal: false,
+      showEvidenceModal: false,
+      evidenceForm: {
+        type: 'request',
+        countMode: 'holidays',
+        shiftFilters: [],
+        isDouble: false,
+        leaderName: '',
+        leaderPos: '',
+        memberId: '',
+        workdayTime: '16.00 - 20.00 น.',
+        holidayTime: '08.00 - 16.00 น.',
+        workResultText: '-ปฏิบัติงานนอกเวลาราชการตามที่ได้รับมอบหมาย'
+      },
       showMemberRatesModal: false,
       savingMemberRates: false,
       memberRateRows: [],
       memberRateBulk: { workday: '', holiday: '', special: '' },
       otRatesByMember: {},
       otRatesByShift: {},
+      transport5Data: {},
       otForm: {
+        layoutMode: 'standard',
+        customSubtitle: '',
+        onlyActiveInShifts3: true,
+        expandShiftPeriods: true,
         countMode: 'holidays',
         shiftFilters: [],
         rateMode: 'member',
@@ -2274,6 +2656,41 @@ export default {
       return `เวร ${filters.join(', ')}`;
     },
     otReportRows() {
+      const layoutMode = this.otForm.layoutMode || 'standard';
+      if (layoutMode === 'transport5') {
+        const rates = [510, 340, 170, 100, 42.5];
+        const resultRows = [];
+        for (const m of this.members) {
+          for (const rate of rates) {
+            const marks = {};
+            let daysCount = 0;
+            for (const d of this.daysInMonth) {
+              const raw = String(this.transport5Data[`${m.id}_${rate}_${d}`] || '').trim();
+              if (!raw) continue;
+              marks[d] = raw;
+              if (rate === 42.5) {
+                daysCount += parseFloat(raw) || 0;
+              } else if (/^\d+(\.\d+)?$/.test(raw)) {
+                daysCount += parseFloat(raw) || 0;
+              } else {
+                daysCount += raw.replace(/\s+/g, '').length;
+              }
+            }
+            const totalAmount = Math.round(daysCount * rate * 100) / 100;
+            resultRows.push({
+              rowKey: `${m.id}-t5-${rate}`,
+              member: m,
+              marks,
+              daysCount,
+              effectiveRate: rate,
+              rateDisplay: rate.toLocaleString(),
+              totalAmount
+            });
+          }
+        }
+        return resultRows;
+      }
+
       const mult = this.otForm.isDouble ? 2 : 1;
       const filters = Array.isArray(this.otForm.shiftFilters) ? this.otForm.shiftFilters : [];
       const filterSet = new Set(filters);
@@ -2286,23 +2703,36 @@ export default {
           return [code, eligible];
         })
       );
-      return this.members
-        .map((m) => {
-          const baseMemberRate = Number(this.otRatesByMember[m.id] ?? this.otForm.defaultRate) || 0;
-          const effectiveRate = baseMemberRate * mult;
-          const dbHolidayRate = m.ot_rate_holiday !== null && m.ot_rate_holiday !== undefined && m.ot_rate_holiday !== ''
-            ? Number(m.ot_rate_holiday)
-            : baseMemberRate;
-          const dbWorkdayRate = m.ot_rate_workday !== null && m.ot_rate_workday !== undefined && m.ot_rate_workday !== ''
-            ? Number(m.ot_rate_workday)
-            : dbHolidayRate;
-          const dbSpecialRate = m.ot_rate_special !== null && m.ot_rate_special !== undefined && m.ot_rate_special !== ''
-            ? Number(m.ot_rate_special)
-            : null;
-          const marks = {};
-          let daysCount = 0;
-          let variableRateTotal = 0;
-          const usedRates = new Set();
+      const resultRows = [];
+      for (const m of this.members) {
+        const baseMemberRate = Number(this.otRatesByMember[m.id] ?? this.otForm.defaultRate) || 0;
+        const effectiveMemberRate = baseMemberRate * mult;
+        const dbHolidayRate = m.ot_rate_holiday !== null && m.ot_rate_holiday !== undefined && m.ot_rate_holiday !== ''
+          ? Number(m.ot_rate_holiday)
+          : baseMemberRate;
+        const dbWorkdayRate = m.ot_rate_workday !== null && m.ot_rate_workday !== undefined && m.ot_rate_workday !== ''
+          ? Number(m.ot_rate_workday)
+          : dbHolidayRate;
+        const dbSpecialRate = m.ot_rate_special !== null && m.ot_rate_special !== undefined && m.ot_rate_special !== ''
+          ? Number(m.ot_rate_special)
+          : null;
+
+        if (layoutMode === 'shifts3') {
+          const periods = ['ช', 'บ', 'ด'];
+          const periodBuckets = new Map(
+            periods.map((p) => [p, { marksByDay: new Map(), daysCount: 0, totalAmount: 0, rate: null }])
+          );
+          let fallbackRate = effectiveMemberRate;
+          if (isShiftRateMode && filters.length > 0) {
+            fallbackRate = (Number(this.otRatesByShift[filters[0]] ?? this.otForm.defaultRate) || 0) * mult;
+          } else if (isDayTypeRateMode) {
+            fallbackRate = this.otForm.isDouble
+              ? dbSpecialRate !== null
+                ? dbSpecialRate
+                : dbHolidayRate * 2
+              : dbHolidayRate;
+          }
+
           for (const d of this.daysInMonth) {
             const rawVal = String(m.duties?.[String(d)] || '').trim();
             if (!rawVal) continue;
@@ -2316,47 +2746,191 @@ export default {
             if (matchedCodes.length === 0) continue;
             const isHol = this.isHolidayOrWeekend(d);
             if (this.otForm.countMode === 'holidays' && !isHol) continue;
-            marks[d] = matchedCodes.length === 1 ? (isHol ? 'O' : matchedCodes[0]) : matchedCodes.join('/');
+
             for (const code of matchedCodes) {
-              daysCount++;
+              let dayRate = effectiveMemberRate;
               if (isShiftRateMode) {
-                const sBase = Number(this.otRatesByShift[code] ?? this.otForm.defaultRate) || 0;
-                const sRate = sBase * mult;
-                variableRateTotal += sRate;
-                usedRates.add(sRate);
+                dayRate = (Number(this.otRatesByShift[code] ?? this.otForm.defaultRate) || 0) * mult;
               } else if (isDayTypeRateMode) {
-                let dRate = isHol ? dbHolidayRate : dbWorkdayRate;
+                dayRate = isHol ? dbHolidayRate : dbWorkdayRate;
                 if (this.otForm.isDouble) {
-                  dRate = dbSpecialRate !== null ? dbSpecialRate : dRate * 2;
+                  dayRate = dbSpecialRate !== null ? dbSpecialRate : dayRate * 2;
                 }
-                variableRateTotal += dRate;
-                usedRates.add(dRate);
+              }
+              const targetPeriods = this.otForm.expandShiftPeriods
+                ? this.expandShiftToPeriods(code, isHol)
+                : [this.mapShiftToPeriod(code)];
+              for (const period of targetPeriods) {
+                const bucket = periodBuckets.get(period);
+                bucket.daysCount++;
+                bucket.totalAmount += dayRate;
+                if (bucket.rate === null) bucket.rate = dayRate;
+                if (!bucket.marksByDay.has(d)) bucket.marksByDay.set(d, []);
+                bucket.marksByDay.get(d).push(period);
               }
             }
           }
-          const isVariableMode = isShiftRateMode || isDayTypeRateMode;
-          const totalAmount = isVariableMode ? variableRateTotal : daysCount * effectiveRate;
-          const rateDisplay = isVariableMode
-            ? Array.from(usedRates)
-                .map((r) => r.toLocaleString())
-                .join(' / ')
-            : effectiveRate.toLocaleString();
-          return {
+
+          if (this.otForm.layoutMode === 'shifts3' && this.otForm.onlyActiveInShifts3) {
+            const hasAnyShift = Array.from(periodBuckets.values()).some((b) => b.daysCount > 0);
+            if (!hasAnyShift) continue;
+          }
+
+          for (const period of periods) {
+            const bucket = periodBuckets.get(period);
+            const marks = {};
+            for (const [d, arr] of bucket.marksByDay.entries()) {
+              marks[d] = arr.join('/');
+            }
+            const displayRate = bucket.rate !== null ? bucket.rate : fallbackRate;
+            resultRows.push({
+              rowKey: `${m.id}-s3-${period}`,
+              member: m,
+              periodLabel: period,
+              marks,
+              daysCount: bucket.daysCount,
+              effectiveRate: displayRate,
+              rateDisplay: displayRate.toLocaleString(),
+              totalAmount: bucket.totalAmount
+            });
+          }
+          continue;
+        }
+
+        // Group entries by rate so different rates (e.g. 340 vs 85) appear on separate rows
+        const rateBuckets = new Map();
+        for (const d of this.daysInMonth) {
+          const rawVal = String(m.duties?.[String(d)] || '').trim();
+          if (!rawVal) continue;
+          const dayCodes = this.parseShiftCodes(rawVal);
+          const matchedCodes = dayCodes.filter((code) => {
+            const isOtShift = shiftOtMap.has(code) ? shiftOtMap.get(code) : code !== 'X';
+            if (!isOtShift) return false;
+            if (filterSet.size > 0 && !filterSet.has(code)) return false;
+            return true;
+          });
+          if (matchedCodes.length === 0) continue;
+          const isHol = this.isHolidayOrWeekend(d);
+          if (this.otForm.countMode === 'holidays' && !isHol) continue;
+
+          for (const code of matchedCodes) {
+            let dayRate = effectiveMemberRate;
+            if (isShiftRateMode) {
+              dayRate = (Number(this.otRatesByShift[code] ?? this.otForm.defaultRate) || 0) * mult;
+            } else if (isDayTypeRateMode) {
+              dayRate = isHol ? dbHolidayRate : dbWorkdayRate;
+              if (this.otForm.isDouble) {
+                dayRate = dbSpecialRate !== null ? dbSpecialRate : dayRate * 2;
+              }
+            }
+            if (!rateBuckets.has(dayRate)) {
+              rateBuckets.set(dayRate, { marksByDay: new Map(), daysCount: 0 });
+            }
+            const bucket = rateBuckets.get(dayRate);
+            bucket.daysCount++;
+            if (!bucket.marksByDay.has(d)) bucket.marksByDay.set(d, []);
+            bucket.marksByDay.get(d).push(isHol ? 'O' : code);
+          }
+        }
+
+        for (const [rate, bucket] of rateBuckets.entries()) {
+          if (bucket.daysCount <= 0) continue;
+          const marks = {};
+          for (const [d, arr] of bucket.marksByDay.entries()) {
+            marks[d] = arr.join('/');
+          }
+          resultRows.push({
+            rowKey: `${m.id}-${rate}`,
             member: m,
             marks,
-            daysCount,
-            effectiveRate,
-            rateDisplay,
-            totalAmount
-          };
-        })
-        .filter((r) => r.daysCount > 0);
+            daysCount: bucket.daysCount,
+            effectiveRate: rate,
+            rateDisplay: rate.toLocaleString(),
+            totalAmount: bucket.daysCount * rate
+          });
+        }
+      }
+      return resultRows;
+    },
+    otReportEmployees() {
+      const grouped = [];
+      const byMemberId = new Map();
+      for (const r of this.otReportRows) {
+        const mid = r.member.id;
+        if (!byMemberId.has(mid)) {
+          const entry = { member: r.member, breakdowns: [], totalAmount: 0 };
+          byMemberId.set(mid, entry);
+          grouped.push(entry);
+        }
+        const entry = byMemberId.get(mid);
+        entry.breakdowns.push(r);
+        entry.totalAmount += r.totalAmount;
+      }
+      return grouped;
     },
     otTotalDaysAll() {
       return this.otReportRows.reduce((s, r) => s + r.daysCount, 0);
     },
     otTotalAmountAll() {
       return this.otReportRows.reduce((s, r) => s + r.totalAmount, 0);
+    },
+    evidenceShiftLabel() {
+      const filters = Array.isArray(this.evidenceForm.shiftFilters) ? this.evidenceForm.shiftFilters : [];
+      if (filters.length === 0) return '';
+      if (filters.length === 1) {
+        const code = filters[0];
+        const found = this.otEligibleShifts.find((s) => s.code === code);
+        return found && found.label !== found.code ? `เวร ${found.code} (${found.label})` : `เวร ${code}`;
+      }
+      return `เวร ${filters.join(', ')}`;
+    },
+    evidenceRows() {
+      const filters = Array.isArray(this.evidenceForm.shiftFilters) ? this.evidenceForm.shiftFilters : [];
+      const filterSet = new Set(filters);
+      const shiftOtMap = new Map(
+        (this.selectedGroup?.shift_types || []).map((st) => {
+          const code = String(st.code || '').trim();
+          const eligible = st.is_ot !== undefined ? Boolean(st.is_ot) : code !== 'X';
+          return [code, eligible];
+        })
+      );
+      return this.members
+        .map((m) => {
+          const requestMarks = {};
+          const actualMarks = {};
+          const dutyDates = [];
+          let daysCount = 0;
+          for (const d of this.daysInMonth) {
+            const rawVal = String(m.duties?.[String(d)] || '').trim();
+            if (!rawVal) continue;
+            const dayCodes = this.parseShiftCodes(rawVal);
+            const matchedCodes = dayCodes.filter((code) => {
+              const isOtShift = shiftOtMap.has(code) ? shiftOtMap.get(code) : code !== 'X';
+              if (!isOtShift) return false;
+              if (filterSet.size > 0 && !filterSet.has(code)) return false;
+              return true;
+            });
+            if (matchedCodes.length === 0) continue;
+            const isHol = this.isHolidayOrWeekend(d);
+            if (this.evidenceForm.countMode === 'holidays' && !isHol) continue;
+            requestMarks[d] = matchedCodes.length === 1 ? 'X' : matchedCodes.join('/');
+            actualMarks[d] = matchedCodes.length === 1 ? (isHol ? 'O' : matchedCodes[0]) : matchedCodes.join('/');
+            dutyDates.push({ day: d, isHol, codes: matchedCodes });
+            daysCount += matchedCodes.length;
+          }
+          return {
+            member: m,
+            requestMarks,
+            actualMarks,
+            dutyDates,
+            daysCount
+          };
+        })
+        .filter((r) => r.daysCount > 0);
+    },
+    performancePrintRows() {
+      if (!this.evidenceForm.memberId) return this.evidenceRows;
+      return this.evidenceRows.filter((r) => String(r.member.id) === String(this.evidenceForm.memberId));
     },
     displaySchedulerName() {
       const saved = String(this.selectedGroup?.scheduler_name || '').trim();
@@ -3285,6 +3859,50 @@ export default {
         setTimeout(cleanup, 1500);
       });
     },
+    openEvidenceModal(type = 'request') {
+      const g = this.selectedGroup;
+      if (!g) return;
+      const savedMode = localStorage.getItem(`dept_ot_count_mode_${g.id}`);
+      const hasCustomNonOtShift = (g.shift_types || []).some(
+        (st) => st.is_ot === false && String(st.code || '').trim() !== 'X'
+      );
+      const defaultMode = savedMode || (hasCustomNonOtShift ? 'all' : 'holidays');
+      this.evidenceForm = {
+        type,
+        countMode: defaultMode,
+        shiftFilters: [],
+        isDouble: false,
+        leaderName: g.leader_name || '',
+        leaderPos: g.leader_position || '',
+        memberId: '',
+        workdayTime: '16.00 - 20.00 น.',
+        holidayTime: '08.00 - 16.00 น.',
+        workResultText: '-ปฏิบัติงานนอกเวลาราชการตามที่ได้รับมอบหมาย'
+      };
+      this.showEvidenceModal = true;
+    },
+    toggleEvidenceShift(code) {
+      const current = Array.isArray(this.evidenceForm.shiftFilters) ? [...this.evidenceForm.shiftFilters] : [];
+      const idx = current.indexOf(code);
+      if (idx >= 0) current.splice(idx, 1);
+      else current.push(code);
+      this.evidenceForm.shiftFilters = current;
+    },
+    printEvidenceDoc() {
+      const isPortrait = this.evidenceForm.type === 'performance';
+      this.setPrintPageRule(isPortrait ? '@page { size: A4 portrait; margin: 10mm 14mm; }' : '@page { size: A4 landscape; margin: 8mm 10mm; }');
+      document.body.classList.add('printing-ot-report');
+      const cleanup = () => {
+        document.body.classList.remove('printing-ot-report');
+        this.setPrintPageRule('@page { size: A4 landscape; margin: 10mm 14mm; }');
+        window.removeEventListener('afterprint', cleanup);
+      };
+      window.addEventListener('afterprint', cleanup);
+      this.$nextTick(() => {
+        window.print();
+        setTimeout(cleanup, 1500);
+      });
+    },
     openOtReportModal(shiftInput = []) {
       const g = this.selectedGroup;
       if (!g) return;
@@ -3346,8 +3964,33 @@ export default {
       } else if (typeof shiftInput === 'string' && shiftInput.trim()) {
         initialFilters = [shiftInput.trim()];
       }
+      const isHand1 = initialFilters.some((c) => c === '1' || c.startsWith('1')) && !initialFilters.some((c) => c.startsWith('2'));
+      const isHand2 = initialFilters.some((c) => c === '2' || c.startsWith('2')) && !initialFilters.some((c) => c.startsWith('1'));
+      const savedLayoutMode = localStorage.getItem(`dept_ot_layout_mode_${g.id}`);
+      let layoutMode = ['standard', 'shifts3', 'transport5'].includes(savedLayoutMode) ? savedLayoutMode : 'standard';
+      let subtitle = localStorage.getItem(`dept_ot_subtitle_${g.id}`) || '';
+      let effectiveCountMode = defaultMode;
+      if (isHand1) {
+        layoutMode = 'shifts3';
+        effectiveCountMode = 'all';
+        subtitle = '(ค่าประกันเวรReferมือ1)';
+      } else if (isHand2) {
+        layoutMode = 'shifts3';
+        effectiveCountMode = 'all';
+        subtitle = '(ประกันเวรReferมือ2)';
+      }
+      try {
+        this.transport5Data =
+          JSON.parse(localStorage.getItem(`dept_ot_transport5_${g.id}_${this.selectedYear}_${this.selectedMonth}`) || '{}') || {};
+      } catch {
+        this.transport5Data = {};
+      }
       this.otForm = {
-        countMode: defaultMode,
+        layoutMode,
+        customSubtitle: subtitle,
+        onlyActiveInShifts3: true,
+        expandShiftPeriods: true,
+        countMode: effectiveCountMode,
         shiftFilters: initialFilters,
         rateMode,
         defaultRate: savedDefault,
@@ -3356,6 +3999,57 @@ export default {
         leaderPos: g.leader_position || ''
       };
       this.showOtReportModal = true;
+    },
+    mapShiftToPeriod(code) {
+      const c = String(code || '').trim();
+      if (c.includes('บ') || c.toLowerCase().includes('s')) return 'บ';
+      if (c.includes('ด')) return 'ด';
+      return 'ช';
+    },
+    expandShiftToPeriods(code, isHoliday) {
+      const c = String(code || '').trim();
+      if (c.includes('บ')) return ['บ'];
+      if (c.includes('ด')) return ['ด'];
+      if (c.includes('ช')) return ['ช'];
+      // Base standby/on-call codes (e.g. 1, 2, 2s):
+      // Weekday -> บ, ด | Holiday/Weekend -> ช, บ, ด
+      return isHoliday ? ['ช', 'บ', 'ด'] : ['บ', 'ด'];
+    },
+    setOtLayoutMode(mode) {
+      this.otForm.layoutMode = mode;
+      const g = this.selectedGroup;
+      if (g) {
+        localStorage.setItem(`dept_ot_layout_mode_${g.id}`, mode);
+      }
+      if (mode === 'shifts3' && this.otForm.countMode !== 'all') {
+        this.otForm.countMode = 'all';
+        this.onOtCountModeChange();
+      }
+    },
+    saveOtSubtitle() {
+      const g = this.selectedGroup;
+      if (g) {
+        localStorage.setItem(`dept_ot_subtitle_${g.id}`, this.otForm.customSubtitle || '');
+      }
+    },
+    updateTransport5Cell(memberId, rate, day, value) {
+      const key = `${memberId}_${rate}_${day}`;
+      const clean = String(value || '').toUpperCase().trim();
+      this.transport5Data = { ...this.transport5Data, [key]: clean };
+      const g = this.selectedGroup;
+      if (g) {
+        localStorage.setItem(
+          `dept_ot_transport5_${g.id}_${this.selectedYear}_${this.selectedMonth}`,
+          JSON.stringify(this.transport5Data)
+        );
+      }
+    },
+    clearTransport5Data() {
+      this.transport5Data = {};
+      const g = this.selectedGroup;
+      if (g) {
+        localStorage.removeItem(`dept_ot_transport5_${g.id}_${this.selectedYear}_${this.selectedMonth}`);
+      }
     },
     isShiftSelectedForOt(code) {
       return Array.isArray(this.otForm.shiftFilters) && this.otForm.shiftFilters.includes(code);
@@ -3685,6 +4379,21 @@ th.is-weekend-col {
   display: none;
 }
 
+.ot-cell-input {
+  width: 100%;
+  min-width: 18px;
+  border: none;
+  background: transparent;
+  font-size: 10.5pt;
+  padding: 0;
+  outline: none;
+  color: #000;
+}
+
+.ot-cell-input:focus {
+  background: #fef9c3;
+}
+
 @media print {
   .print-hide {
     display: none !important;
@@ -3903,6 +4612,11 @@ th.is-weekend-col {
 
   body.printing-ot-report .ot-rate-print {
     display: inline !important;
+  }
+
+  .page-break-after-sheet {
+    page-break-after: always !important;
+    break-after: page !important;
   }
 }
 </style>

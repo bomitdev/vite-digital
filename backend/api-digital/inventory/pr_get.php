@@ -1,6 +1,7 @@
 <?php
 require_once '../../config.php';
 require_once '../../cors.php';
+require_once __DIR__ . '/pr_meta_helper.php';
 
 header("Content-Type: application/json");
 
@@ -17,6 +18,7 @@ if ($id <= 0) {
 }
 
 try {
+    ensurePrExtraColumns($pdo2);
     // Get Header
     $stmt = $pdo2->prepare("
         SELECT pr.*, w.name as warehouse_name 
@@ -41,6 +43,7 @@ try {
     ");
     $stmt->execute([$id]);
     $pr['items'] = $stmt->fetchAll(PDO::FETCH_ASSOC);
+    enrichPrRecord($pr, $pdo3 ?? null);
     
     echo json_encode(['status' => 'success', 'data' => $pr]);
 

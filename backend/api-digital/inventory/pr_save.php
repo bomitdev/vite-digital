@@ -2,6 +2,7 @@
 require_once '../../config.php';
 require_once '../../cors.php';
 require_once __DIR__ . '/inv_log_helper.php';
+require_once __DIR__ . '/pr_meta_helper.php';
 
 header("Content-Type: application/json");
 
@@ -21,6 +22,11 @@ $pr_id = isset($data['id']) ? intval($data['id']) : 0;
 $warehouse_id = intval($data['warehouse_id']);
 $request_date = $data['request_date'];
 $requester_name = $data['requester_name'];
+$subject = trim($data['subject'] ?? '');
+$department_name = trim($data['department_name'] ?? '');
+$requester_position = trim($data['requester_position'] ?? '');
+$head_name = trim($data['head_name'] ?? '');
+$head_position = trim($data['head_position'] ?? '');
 $reason = $data['reason'] ?? '';
 $items = $data['items'] ?? [];
 
@@ -30,6 +36,7 @@ if ($warehouse_id <= 0 || empty($requester_name) || empty($items)) {
 }
 
 try {
+    ensurePrExtraColumns($pdo2);
     $pdo2->beginTransaction();
 
     if ($pr_id > 0) {
@@ -42,8 +49,8 @@ try {
             throw new Exception("ไม่พบใบขอซื้อนี้");
         }
         
-        $stmt = $pdo2->prepare("UPDATE inv_purchase_requests SET warehouse_id=?, request_date=?, requester_name=?, reason=? WHERE id=?");
-        $stmt->execute([$warehouse_id, $request_date, $requester_name, $reason, $pr_id]);
+        $stmt = $pdo2->prepare("UPDATE inv_purchase_requests SET warehouse_id=?, request_date=?, requester_name=?, subject=?, department_name=?, requester_position=?, head_name=?, head_position=?, reason=? WHERE id=?");
+        $stmt->execute([$warehouse_id, $request_date, $requester_name, $subject, $department_name, $requester_position, $head_name, $head_position, $reason, $pr_id]);
         
         // Delete old items and insert updated ones
         $pdo2->prepare("DELETE FROM inv_purchase_request_items WHERE pr_id=?")->execute([$pr_id]);
@@ -65,8 +72,8 @@ try {
         $pr_number = "PR-{$ym}-{$new_num}";
         
         // สร้างเอกสารพร้อมพิมพ์เสนอ ผอ. ลงนาม (สถานะ DIR_APPROVED พร้อมเปิด PO)
-        $stmt = $pdo2->prepare("INSERT INTO inv_purchase_requests (pr_number, warehouse_id, request_date, requester_name, reason, status) VALUES (?, ?, ?, ?, ?, 'DIR_APPROVED')");
-        $stmt->execute([$pr_number, $warehouse_id, $request_date, $requester_name, $reason]);
+        $stmt = $pdo2->prepare("INSERT INTO inv_purchase_requests (pr_number, warehouse_id, request_date, requester_name, subject, department_name, requester_position, head_name, head_position, reason, status) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'DIR_APPROVED')");
+        $stmt->execute([$pr_number, $warehouse_id, $request_date, $requester_name, $subject, $department_name, $requester_position, $head_name, $head_position, $reason]);
         $pr_id = $pdo2->lastInsertId();
     }
     
@@ -75,7 +82,7 @@ try {
     foreach ($items as $item) {
         $item_id = intval($item['item_id']);
         $qty = intval($item['qty_requested']);
-        $price = floatval($item['estimated_price']);
+        $price = isset($item['estimated_price']) ? floatval($item['estimated_price']) : 0;
         if ($item_id > 0 && $qty > 0) {
             $stmt->execute([$pr_id, $item_id, $qty, $price]);
         }
