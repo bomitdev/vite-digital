@@ -1758,11 +1758,35 @@
                     </div>
                   </div>
                   <div class="col-md-3">
-                    <label class="form-label small fw-bold mb-1">หัวหน้าผู้ควบคุม / ตำแหน่ง</label>
-                    <div class="d-flex gap-1">
-                      <input type="text" class="form-control form-control-sm" v-model="otForm.leaderName" placeholder="ชื่อหัวหน้า" />
-                      <input type="text" class="form-control form-control-sm" v-model="otForm.leaderPos" placeholder="ตำแหน่ง" />
+                    <label class="form-label small fw-bold mb-1">หัวหน้าผู้ควบคุม / ตำแหน่ง / สังกัด</label>
+                    <div class="d-flex flex-column gap-1">
+                      <div class="d-flex gap-1">
+                        <input type="text" class="form-control form-control-sm" v-model="otForm.leaderName" @input="saveOtFooterMeta" placeholder="ชื่อหัวหน้า" />
+                        <input type="text" class="form-control form-control-sm" v-model="otForm.leaderPos" @input="saveOtFooterMeta" placeholder="ตำแหน่ง" />
+                      </div>
+                      <input type="text" class="form-control form-control-sm" v-model="otForm.leaderRole" @input="saveOtFooterMeta" placeholder="เช่น หัวหน้ากลุ่มงานบริหารทั่วไป" />
                     </div>
+                  </div>
+                </div>
+
+                <!-- ผู้จ่ายเงิน & หมายเหตุท้ายกระดาษ -->
+                <div class="row g-2 mt-1 pt-2 border-top align-items-start">
+                  <div class="col-md-5">
+                    <label class="form-label small fw-bold mb-1">ผู้จ่ายเงิน / ตำแหน่งผู้จ่ายเงิน</label>
+                    <div class="d-flex gap-1">
+                      <input type="text" class="form-control form-control-sm" v-model="otForm.payerName" @input="saveOtFooterMeta" placeholder="ชื่อผู้จ่ายเงิน" />
+                      <input type="text" class="form-control form-control-sm" v-model="otForm.payerPos" @input="saveOtFooterMeta" placeholder="ตำแหน่งผู้จ่ายเงิน" />
+                    </div>
+                  </div>
+                  <div class="col-md-7">
+                    <label class="form-label small fw-bold mb-1">หมายเหตุท้ายกระดาษ (เว้นว่างได้หากไม่แสดง)</label>
+                    <textarea
+                      class="form-control form-control-sm"
+                      rows="2"
+                      v-model="otForm.footerNote"
+                      @input="saveOtFooterMeta"
+                      placeholder="เช่น ช  ปฏิบัติเวร Refer เวรเช้า 08.00 - 16.00 น."
+                    ></textarea>
                   </div>
                 </div>
 
@@ -2075,28 +2099,41 @@
               </div>
 
               <div class="ot-paper-footer">
-                <div class="d-flex ps-3 mt-1" style="font-size: 13.5pt; line-height: 1.15">
-                  <div style="width: 160px">จำนวนเงิน (ตัวอักษร)</div>
-                  <div class="fw-bold">{{ thaiBahtText(otTotalAmountAll) }}</div>
-                </div>
-                <div class="ps-3 mb-1" style="font-size: 13.5pt; line-height: 1.15">
-                  ขอรับรองว่าผู้ที่ได้รับเงินค่าตอบแทนการปฏิบัติงานนอกเวลาดังกล่าวได้ปฏิบัติงานนอกเวลาจริง
+                <div class="row g-0 align-items-start mt-1" style="font-size: 13pt; line-height: 1.2">
+                  <div class="col-7 ps-3">
+                    <div class="d-flex">
+                      <div style="width: 155px">จำนวนเงิน &nbsp;&nbsp;(ตัวอักษร)</div>
+                      <div class="fw-bold">({{ thaiBahtText(otTotalAmountAll) }})</div>
+                    </div>
+                    <div class="mt-1">
+                      ขอรับรองว่าผู้ที่ได้รับเงินค่าตอบแทนการปฏิบัติงานนอกเวลาดังกล่าวได้ปฏิบัติงานนอกเวลาจริง
+                    </div>
+                  </div>
+                  <div class="col-5 ps-3">
+                    <div class="text-nowrap">ลงชื่อ....................................ผู้จ่ายเงิน................/................/................</div>
+                    <div v-if="otForm.payerName" class="ps-4">({{ otForm.payerName }})</div>
+                    <div v-if="otForm.payerPos" class="ps-3">{{ otForm.payerPos }}</div>
+                  </div>
                 </div>
 
-                <div class="row mt-2" style="font-size: 13.5pt; line-height: 1.15">
+                <div class="row mt-2 pt-1" style="font-size: 13pt; line-height: 1.2">
                   <div class="col-6 text-center">
-                    <div class="mb-1">(ลงชื่อ)........................................................................หัวหน้าผู้ควบคุม</div>
+                    <div>(ลงชื่อ)....................................หัวหน้าผู้ควบคุม</div>
                     <div>({{ otForm.leaderName || '....................................................' }})</div>
                     <div v-if="otForm.leaderPos">{{ otForm.leaderPos }}</div>
-                    <div>หัวหน้า{{ selectedGroup?.department_name }}</div>
+                    <div v-if="otForm.leaderRole">{{ otForm.leaderRole }}</div>
                   </div>
                   <div class="col-6 text-center">
-                    <div class="mb-1">ลงชื่อ..........................................................ผู้จ่ายเงิน................/................/................</div>
-                    <div class="mb-1">(ลงชื่อ)........................................................................ผู้อนุมัติจ่ายเงิน</div>
+                    <div>(ลงชื่อ)....................................ผู้อนุมัติจ่ายเงิน</div>
                     <div>(นายธนากร คนเพียร)</div>
                     <div>นายแพทย์ชำนาญการ รักษาการในตำแหน่ง</div>
                     <div>ผู้อำนวยการโรงพยาบาลชานุมาน</div>
                   </div>
+                </div>
+
+                <div v-if="otForm.footerNote && otForm.footerNote.trim()" class="d-flex align-items-start ps-5 mt-2" style="font-size: 12pt; line-height: 1.18">
+                  <div class="fw-semibold me-4 text-nowrap">หมายเหตุ :</div>
+                  <div style="white-space: pre-line">{{ otForm.footerNote }}</div>
                 </div>
               </div>
             </div>
@@ -2578,7 +2615,11 @@ export default {
         defaultRate: 240,
         isDouble: false,
         leaderName: '',
-        leaderPos: ''
+        leaderPos: '',
+        leaderRole: '',
+        payerName: 'นายปาราเมศ  แย้มงาม',
+        payerPos: 'เจ้าพนักงานธุรการชำนาญงาน',
+        footerNote: ''
       },
       dutyMemoForm: {
         agency: '',
@@ -4024,6 +4065,19 @@ export default {
       } catch {
         this.transport5Data = {};
       }
+      let savedFooterMeta = {};
+      try {
+        savedFooterMeta = JSON.parse(localStorage.getItem(`dept_ot_footer_meta_${g.id}`) || '{}') || {};
+      } catch {
+        savedFooterMeta = {};
+      }
+      let rawLeaderPos = g.leader_position || '';
+      if (rawLeaderPos.includes('รักษาการในตำแหน่งผู้อำนวยการ')) {
+        rawLeaderPos = 'นายแพทย์ชำนาญการ รักษาการในตำแหน่ง';
+      }
+      const defaultLeaderRole = `หัวหน้า${g.main_department_name || g.department_name || ''}`;
+      const defaultShifts3Note =
+        'ช   ปฏิบัติเวร Refer เวรเช้า 08.00 - 16.00 น.\nบ   ปฏิบัติเวร Refer เวรบ่าย 16.00 - 24.00 น.\nด   ปฏิบัติเวร Refer เวรดึก 24.00 - 08.00 น.';
       this.otForm = {
         layoutMode,
         customSubtitle: subtitle,
@@ -4034,8 +4088,17 @@ export default {
         rateMode: effectiveRateMode,
         defaultRate: savedDefault,
         isDouble: false,
-        leaderName: g.leader_name || '',
-        leaderPos: g.leader_position || ''
+        leaderName: savedFooterMeta.leaderName !== undefined ? savedFooterMeta.leaderName : g.leader_name || '',
+        leaderPos: savedFooterMeta.leaderPos !== undefined ? savedFooterMeta.leaderPos : rawLeaderPos,
+        leaderRole: savedFooterMeta.leaderRole !== undefined ? savedFooterMeta.leaderRole : defaultLeaderRole,
+        payerName: savedFooterMeta.payerName !== undefined ? savedFooterMeta.payerName : 'นายปาราเมศ  แย้มงาม',
+        payerPos: savedFooterMeta.payerPos !== undefined ? savedFooterMeta.payerPos : 'เจ้าพนักงานธุรการชำนาญงาน',
+        footerNote:
+          savedFooterMeta.footerNote !== undefined
+            ? savedFooterMeta.footerNote
+            : layoutMode === 'shifts3'
+              ? defaultShifts3Note
+              : ''
       };
       this.loadShifts3Overrides();
       this.showOtReportModal = true;
@@ -4111,6 +4174,19 @@ export default {
       if (g) {
         localStorage.setItem(`dept_ot_subtitle_${g.id}`, this.otForm.customSubtitle || '');
       }
+    },
+    saveOtFooterMeta() {
+      const g = this.selectedGroup;
+      if (!g) return;
+      const meta = {
+        leaderName: this.otForm.leaderName || '',
+        leaderPos: this.otForm.leaderPos || '',
+        leaderRole: this.otForm.leaderRole || '',
+        payerName: this.otForm.payerName || '',
+        payerPos: this.otForm.payerPos || '',
+        footerNote: this.otForm.footerNote || ''
+      };
+      localStorage.setItem(`dept_ot_footer_meta_${g.id}`, JSON.stringify(meta));
     },
     updateTransport5Cell(memberId, rate, day, value) {
       const key = `${memberId}_${rate}_${day}`;
@@ -4705,19 +4781,20 @@ th.is-weekend-col {
 
   body.printing-ot-report .ot-report-paper .ot-paper-table {
     width: 100% !important;
-    font-size: 10pt !important;
-    margin-bottom: 4px !important;
+    font-size: 9.5pt !important;
+    margin-bottom: 3px !important;
   }
 
   body.printing-ot-report .ot-report-paper .ot-paper-table th,
   body.printing-ot-report .ot-report-paper .ot-paper-table td {
-    padding: 1px 2px !important;
-    line-height: 1.05 !important;
+    padding: 0.5px 2px !important;
+    line-height: 1.02 !important;
   }
 
-  body.printing-ot-report .ot-report-paper .ot-paper-footer {
-    font-size: 12.5pt !important;
-    line-height: 1.15 !important;
+  body.printing-ot-report .ot-report-paper .ot-paper-footer,
+  body.printing-ot-report .ot-report-paper .ot-paper-footer .row {
+    font-size: 11.5pt !important;
+    line-height: 1.14 !important;
   }
 
   body.printing-ot-report .ot-rate-input {

@@ -227,16 +227,19 @@ try {
             $g['notify_shift_codes'] = is_array($decodedNotifyShifts) ? array_values($decodedNotifyShifts) : [];
             $g['leader_name'] = '';
             $g['leader_position'] = '';
+            $g['main_department_name'] = '';
             $g['book_num'] = '';
 
             if (isset($pdo3)) {
                 try {
                     $leaderId = null;
                     $bookNum = '';
+                    $mainDeptName = '';
                     if ($g['department_id']) {
                         $stLeader = $pdo3->prepare("
                             SELECT COALESCE(NULLIF(ds.LEADER_HR_ID, ''), NULLIF(d.LEADER_HR_ID, '')) AS leader_id,
-                                   COALESCE(NULLIF(ds.BOOK_NUM, ''), NULLIF(d.BOOK_NUM, ''), '') AS book_num
+                                   COALESCE(NULLIF(ds.BOOK_NUM, ''), NULLIF(d.BOOK_NUM, ''), '') AS book_num,
+                                   COALESCE(d.HR_DEPARTMENT_NAME, '') AS main_dept_name
                             FROM hr_department_sub ds
                             LEFT JOIN hr_department d ON ds.HR_DEPARTMENT_ID = d.HR_DEPARTMENT_ID
                             WHERE ds.HR_DEPARTMENT_SUB_ID = ?
@@ -246,11 +249,13 @@ try {
                         $ldRow = $stLeader->fetch(PDO::FETCH_ASSOC);
                         $leaderId = $ldRow['leader_id'] ?? null;
                         $bookNum = trim((string)($ldRow['book_num'] ?? ''));
+                        $mainDeptName = trim((string)($ldRow['main_dept_name'] ?? ''));
                     }
-                    if (!$leaderId && !empty($g['department_name'])) {
+                    if ((!$leaderId || $mainDeptName === '') && !empty($g['department_name'])) {
                         $stLeader2 = $pdo3->prepare("
                             SELECT COALESCE(NULLIF(ds.LEADER_HR_ID, ''), NULLIF(d.LEADER_HR_ID, '')) AS leader_id,
-                                   COALESCE(NULLIF(ds.BOOK_NUM, ''), NULLIF(d.BOOK_NUM, ''), '') AS book_num
+                                   COALESCE(NULLIF(ds.BOOK_NUM, ''), NULLIF(d.BOOK_NUM, ''), '') AS book_num,
+                                   COALESCE(d.HR_DEPARTMENT_NAME, '') AS main_dept_name
                             FROM hr_department_sub ds
                             LEFT JOIN hr_department d ON ds.HR_DEPARTMENT_ID = d.HR_DEPARTMENT_ID
                             WHERE ds.HR_DEPARTMENT_SUB_NAME = ? OR d.HR_DEPARTMENT_NAME = ?
@@ -258,12 +263,18 @@ try {
                         ");
                         $stLeader2->execute([$g['department_name'], $g['department_name']]);
                         $ldRow2 = $stLeader2->fetch(PDO::FETCH_ASSOC);
-                        $leaderId = $ldRow2['leader_id'] ?? null;
+                        if (!$leaderId) {
+                            $leaderId = $ldRow2['leader_id'] ?? null;
+                        }
                         if ($bookNum === '') {
                             $bookNum = trim((string)($ldRow2['book_num'] ?? ''));
                         }
+                        if ($mainDeptName === '') {
+                            $mainDeptName = trim((string)($ldRow2['main_dept_name'] ?? ''));
+                        }
                     }
                     $g['book_num'] = $bookNum;
+                    $g['main_department_name'] = $mainDeptName;
                     if ($leaderId) {
                         $stPerson = $pdo3->prepare("
                             SELECT TRIM(CONCAT(COALESCE(pf.HR_PREFIX_NAME, ''), p.HR_FNAME, ' ', p.HR_LNAME)) AS fullname,
