@@ -2335,18 +2335,81 @@
                     </div>
                   </div>
                 </div>
-                <div v-if="evidenceForm.type === 'performance'" class="row g-2 mt-2 pt-2 border-top">
-                  <div class="col-md-3">
-                    <label class="form-label small fw-bold mb-1">เวลาปฏิบัติ (วันธรรมดา)</label>
-                    <input type="text" class="form-control form-control-sm" v-model="evidenceForm.workdayTime" />
+                <div v-if="evidenceForm.type === 'performance'" class="mt-2 pt-2 border-top">
+                  <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-2">
+                    <div class="d-flex flex-wrap align-items-center gap-2">
+                      <label class="form-label small fw-bold mb-0">รูปแบบเวลาปฏิบัติ:</label>
+                      <div class="btn-group btn-group-sm" role="group">
+                        <button
+                          type="button"
+                          class="btn"
+                          :class="evidenceForm.timeMode === 'single' ? 'btn-dark' : 'btn-outline-secondary bg-white'"
+                          @click="setEvidenceTimeMode('single')"
+                        >
+                          แบบปกติ (1 ช่วงเวลา/วัน)
+                        </button>
+                        <button
+                          type="button"
+                          class="btn"
+                          :class="evidenceForm.timeMode === 'shifts3' ? 'btn-dark' : 'btn-outline-secondary bg-white'"
+                          @click="setEvidenceTimeMode('shifts3')"
+                        >
+                          แยกเวร เช้า / บ่าย / ดึก
+                        </button>
+                      </div>
+                      <div v-if="evidenceForm.timeMode === 'shifts3'" class="btn-group btn-group-sm ms-1" role="group">
+                        <button
+                          type="button"
+                          class="btn"
+                          :class="evidenceForm.splitShiftLines ? 'btn-primary' : 'btn-outline-secondary bg-white'"
+                          @click="evidenceForm.splitShiftLines = true"
+                        >
+                          แยกคนละแถว (ช / บ / ด)
+                        </button>
+                        <button
+                          type="button"
+                          class="btn"
+                          :class="!evidenceForm.splitShiftLines ? 'btn-primary' : 'btn-outline-secondary bg-white'"
+                          @click="evidenceForm.splitShiftLines = false"
+                        >
+                          รวมในแถวเดียวของวันนั้น
+                        </button>
+                      </div>
+                    </div>
                   </div>
-                  <div class="col-md-3">
-                    <label class="form-label small fw-bold mb-1">เวลาปฏิบัติ (วันหยุด)</label>
-                    <input type="text" class="form-control form-control-sm" v-model="evidenceForm.holidayTime" />
+
+                  <div v-if="evidenceForm.timeMode === 'single'" class="row g-2">
+                    <div class="col-md-3">
+                      <label class="form-label small fw-bold mb-1">เวลาปฏิบัติ (วันธรรมดา)</label>
+                      <input type="text" class="form-control form-control-sm" v-model="evidenceForm.workdayTime" />
+                    </div>
+                    <div class="col-md-3">
+                      <label class="form-label small fw-bold mb-1">เวลาปฏิบัติ (วันหยุด)</label>
+                      <input type="text" class="form-control form-control-sm" v-model="evidenceForm.holidayTime" />
+                    </div>
+                    <div class="col-md-6">
+                      <label class="form-label small fw-bold mb-1">ข้อความผลการปฏิบัติงาน</label>
+                      <input type="text" class="form-control form-control-sm" v-model="evidenceForm.workResultText" />
+                    </div>
                   </div>
-                  <div class="col-md-6">
-                    <label class="form-label small fw-bold mb-1">ข้อความผลการปฏิบัติงาน</label>
-                    <input type="text" class="form-control form-control-sm" v-model="evidenceForm.workResultText" />
+
+                  <div v-else class="row g-2">
+                    <div class="col-md-2">
+                      <label class="form-label small fw-bold mb-1">เวลาเวรเช้า (ช)</label>
+                      <input type="text" class="form-control form-control-sm" v-model="evidenceForm.morningTime" />
+                    </div>
+                    <div class="col-md-2">
+                      <label class="form-label small fw-bold mb-1">เวลาเวรบ่าย (บ)</label>
+                      <input type="text" class="form-control form-control-sm" v-model="evidenceForm.afternoonTime" />
+                    </div>
+                    <div class="col-md-2">
+                      <label class="form-label small fw-bold mb-1">เวลาเวรดึก (ด)</label>
+                      <input type="text" class="form-control form-control-sm" v-model="evidenceForm.nightTime" />
+                    </div>
+                    <div class="col-md-6">
+                      <label class="form-label small fw-bold mb-1">ข้อความผลการปฏิบัติงาน</label>
+                      <input type="text" class="form-control form-control-sm" v-model="evidenceForm.workResultText" />
+                    </div>
                   </div>
                 </div>
               </div>
@@ -2451,27 +2514,38 @@
                   </div>
                   <div>จุดปฏิบัติงาน {{ selectedGroup?.department_name }} ({{ selectedGroup?.title }})</div>
                 </div>
-                <table class="table table-bordered border-dark table-sm align-middle text-center mb-0" style="font-size: 13.5pt">
+                <table
+                  class="table table-bordered border-dark table-sm align-middle text-center mb-0"
+                  :style="{ fontSize: row.perfEntries.length > 12 ? '12pt' : '13.5pt' }"
+                >
                   <thead>
                     <tr>
-                      <th style="width: 14%">วันที่ปฏิบัติ</th>
-                      <th style="width: 18%">เวลาปฏิบัติ</th>
+                      <th style="width: 15%">วันที่ปฏิบัติ</th>
+                      <th style="width: 19%">เวลาปฏิบัติ</th>
                       <th>ผลการปฏิบัติงาน</th>
-                      <th style="width: 18%">ลายมือชื่อผู้ปฏิบัติ</th>
-                      <th style="width: 18%">ลายมือชื่อผู้รับรอง</th>
-                      <th style="width: 10%">หมายเหตุ</th>
+                      <th style="width: 17%">ลายมือชื่อผู้ปฏิบัติ</th>
+                      <th style="width: 17%">ลายมือชื่อผู้รับรอง</th>
+                      <th style="width: 9%">หมายเหตุ</th>
                     </tr>
                   </thead>
                   <tbody>
-                    <tr v-for="dt in row.dutyDates" :key="'pdt-' + row.member.id + '-' + dt.day" style="height: 32px">
-                      <td class="text-nowrap">{{ dt.day }} {{ months[selectedMonth - 1] }} {{ selectedYear + 543 }}</td>
-                      <td class="text-nowrap">{{ dt.isHol ? evidenceForm.holidayTime : evidenceForm.workdayTime }}</td>
-                      <td class="text-start ps-2">{{ evidenceForm.workResultText }} ({{ dt.codes.join('/') }})</td>
+                    <tr
+                      v-for="pe in row.perfEntries"
+                      :key="'pdt-' + row.member.id + '-' + pe.key"
+                      :style="{ height: row.perfEntries.length > 12 ? '24px' : '32px' }"
+                    >
+                      <td class="text-nowrap">{{ pe.day }} {{ months[selectedMonth - 1] }} {{ selectedYear + 543 }}</td>
+                      <td style="white-space: pre-line">{{ pe.timeText }}</td>
+                      <td class="text-start ps-2">{{ pe.resultText }}</td>
                       <td></td>
                       <td></td>
                       <td></td>
                     </tr>
-                    <tr v-for="blank in 4" :key="'pbl-' + blank" style="height: 32px">
+                    <tr
+                      v-for="blank in row.blankCount"
+                      :key="'pbl-' + blank"
+                      :style="{ height: row.perfEntries.length > 12 ? '24px' : '32px' }"
+                    >
                       <td>&nbsp;</td>
                       <td></td>
                       <td></td>
@@ -2592,8 +2666,13 @@ export default {
         leaderName: '',
         leaderPos: '',
         memberId: '',
+        timeMode: 'single',
+        splitShiftLines: true,
         workdayTime: '16.00 - 20.00 น.',
         holidayTime: '08.00 - 16.00 น.',
+        morningTime: '08.00 - 16.00 น.',
+        afternoonTime: '16.00 - 24.00 น.',
+        nightTime: '24.00 - 08.00 น.',
         workResultText: '-ปฏิบัติงานนอกเวลาราชการตามที่ได้รับมอบหมาย'
       },
       showMemberRatesModal: false,
@@ -3006,8 +3085,95 @@ export default {
         .filter((r) => r.daysCount > 0);
     },
     performancePrintRows() {
-      if (!this.evidenceForm.memberId) return this.evidenceRows;
-      return this.evidenceRows.filter((r) => String(r.member.id) === String(this.evidenceForm.memberId));
+      const baseRows = !this.evidenceForm.memberId
+        ? this.evidenceRows
+        : this.evidenceRows.filter((r) => String(r.member.id) === String(this.evidenceForm.memberId));
+
+      const g = this.selectedGroup;
+      const fk =
+        (Array.isArray(this.evidenceForm.shiftFilters) ? this.evidenceForm.shiftFilters : [])
+          .slice()
+          .sort()
+          .join('_') || 'all';
+      let ovrMap = {};
+      if (g && this.evidenceForm.timeMode === 'shifts3') {
+        try {
+          ovrMap =
+            JSON.parse(
+              localStorage.getItem(`dept_ot_shifts3_ovr_${g.id}_${this.selectedYear}_${this.selectedMonth}_${fk}`) || '{}'
+            ) || {};
+        } catch {
+          ovrMap = {};
+        }
+      }
+
+      const periodTimeMap = {
+        ช: this.evidenceForm.morningTime || '08.00 - 16.00 น.',
+        บ: this.evidenceForm.afternoonTime || '16.00 - 24.00 น.',
+        ด: this.evidenceForm.nightTime || '24.00 - 08.00 น.'
+      };
+      const periodNameMap = { ช: 'เวรเช้า', บ: 'เวรบ่าย', ด: 'เวรดึก' };
+
+      return baseRows
+        .map((row) => {
+          const perfEntries = [];
+          if (this.evidenceForm.timeMode !== 'shifts3') {
+            for (const dt of row.dutyDates) {
+              perfEntries.push({
+                key: `${dt.day}`,
+                day: dt.day,
+                timeText: dt.isHol ? this.evidenceForm.holidayTime : this.evidenceForm.workdayTime,
+                resultText: `${this.evidenceForm.workResultText} (${dt.codes.join('/')})`
+              });
+            }
+          } else {
+            const byDay = new Map(row.dutyDates.map((dt) => [dt.day, dt]));
+            for (const d of this.daysInMonth) {
+              const dt = byDay.get(d);
+              const activeSet = new Set();
+              const dayCodes = dt ? dt.codes : [];
+              const isHol = dt ? dt.isHol : this.isHolidayOrWeekend(d);
+              for (const code of dayCodes) {
+                for (const p of this.expandShiftToPeriods(code, isHol)) {
+                  activeSet.add(p);
+                }
+              }
+              for (const p of ['ช', 'บ', 'ด']) {
+                const ovr = ovrMap[`${row.member.id}_${p}_${d}`];
+                if (ovr === '0') activeSet.delete(p);
+                else if (ovr === '1') activeSet.add(p);
+              }
+              const orderedPeriods = ['ช', 'บ', 'ด'].filter((p) => activeSet.has(p));
+              if (orderedPeriods.length === 0) continue;
+
+              const codeSuffix = dayCodes.length > 0 ? ` (${dayCodes.join('/')})` : '';
+              if (this.evidenceForm.splitShiftLines) {
+                for (const p of orderedPeriods) {
+                  perfEntries.push({
+                    key: `${d}-${p}`,
+                    day: d,
+                    timeText: periodTimeMap[p],
+                    resultText: `${this.evidenceForm.workResultText}${codeSuffix} — ${periodNameMap[p]}`
+                  });
+                }
+              } else {
+                perfEntries.push({
+                  key: `${d}-all`,
+                  day: d,
+                  timeText: orderedPeriods.map((p) => periodTimeMap[p]).join('\n'),
+                  resultText: `${this.evidenceForm.workResultText}${codeSuffix} (${orderedPeriods.join('/')})`
+                });
+              }
+            }
+          }
+          const blankCount = perfEntries.length >= 14 ? 1 : Math.min(4, Math.max(1, 12 - perfEntries.length));
+          return {
+            ...row,
+            perfEntries,
+            blankCount
+          };
+        })
+        .filter((r) => r.perfEntries.length > 0);
     },
     displaySchedulerName() {
       const saved = String(this.selectedGroup?.scheduler_name || '').trim();
@@ -3944,6 +4110,13 @@ export default {
         (st) => st.is_ot === false && String(st.code || '').trim() !== 'X'
       );
       const defaultMode = savedMode || (hasCustomNonOtShift ? 'all' : 'holidays');
+      const savedEvTimeMode = localStorage.getItem(`dept_ev_time_mode_${g.id}`);
+      const hasStandbyShifts = (g.shift_types || []).some((st) => ['1', '2s'].includes(String(st.code || '').trim()));
+      const defaultTimeMode = ['single', 'shifts3'].includes(savedEvTimeMode)
+        ? savedEvTimeMode
+        : hasStandbyShifts
+          ? 'shifts3'
+          : 'single';
       this.evidenceForm = {
         type,
         countMode: defaultMode,
@@ -3952,11 +4125,23 @@ export default {
         leaderName: g.leader_name || '',
         leaderPos: g.leader_position || '',
         memberId: '',
+        timeMode: defaultTimeMode,
+        splitShiftLines: true,
         workdayTime: '16.00 - 20.00 น.',
         holidayTime: '08.00 - 16.00 น.',
+        morningTime: '08.00 - 16.00 น.',
+        afternoonTime: '16.00 - 24.00 น.',
+        nightTime: '24.00 - 08.00 น.',
         workResultText: '-ปฏิบัติงานนอกเวลาราชการตามที่ได้รับมอบหมาย'
       };
       this.showEvidenceModal = true;
+    },
+    setEvidenceTimeMode(mode) {
+      this.evidenceForm.timeMode = mode;
+      const g = this.selectedGroup;
+      if (g) {
+        localStorage.setItem(`dept_ev_time_mode_${g.id}`, mode);
+      }
     },
     toggleEvidenceShift(code) {
       const current = Array.isArray(this.evidenceForm.shiftFilters) ? [...this.evidenceForm.shiftFilters] : [];
