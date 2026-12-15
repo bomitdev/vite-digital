@@ -580,6 +580,7 @@
                 <tr>
                   <th class="text-center d-none d-print-table-cell" style="width: 34px">ลำดับ</th>
                   <th class="sticky-col text-start ps-3" style="min-width: 220px">ชื่อ - สกุล</th>
+                  <th class="text-start ps-2 text-nowrap" style="min-width: 140px">ตำแหน่ง</th>
                   <th
                     v-for="day in daysInMonth"
                     :key="day"
@@ -640,6 +641,8 @@
                       </div>
                     </div>
                   </td>
+
+                  <td class="text-start ps-2 small text-muted text-nowrap">{{ m.position_name || '-' }}</td>
 
                   <td
                     v-for="day in daysInMonth"
@@ -1815,6 +1818,14 @@
                       placeholder="ข้อความต่อท้ายหัวเรื่อง เช่น (ค่าประกันเวรReferมือ1)"
                     />
                     <button
+                      v-if="otForm.layoutMode === 'shifts3' && Object.keys(shifts3Overrides).length > 0"
+                      type="button"
+                      class="btn btn-sm btn-outline-warning text-dark text-nowrap"
+                      @click="resetShifts3Overrides"
+                    >
+                      <i class="bi bi-arrow-counterclockwise me-1"></i> คืนค่าตามตารางเวร
+                    </button>
+                    <button
                       v-if="otForm.layoutMode === 'transport5'"
                       type="button"
                       class="btn btn-sm btn-outline-danger text-nowrap"
@@ -1823,6 +1834,11 @@
                       <i class="bi bi-eraser me-1"></i> ล้างช่องเดือนนี้
                     </button>
                   </div>
+                </div>
+
+                <div v-if="otForm.layoutMode === 'shifts3'" class="alert alert-success py-2 px-3 small mt-2 mb-0 rounded-3">
+                  <i class="bi bi-hand-index-thumb me-1"></i>
+                  <strong>แก้ไขได้โดยตรง:</strong> คลิกที่ช่องวันที่ในตารางด้านล่างเพื่อติ๊กเพิ่ม / ลบ <b>ช, บ, ด</b> ได้ทันที (เช่น ตัดเวรสแตนบายวันที่ออก Refer จริง) — บันทึกอัตโนมัติ
                 </div>
 
                 <div v-if="otForm.layoutMode === 'transport5'" class="alert alert-info py-2 px-3 small mt-2 mb-0 rounded-3">
@@ -1948,18 +1964,18 @@
 
             <!-- Printable A4 Landscape Paper -->
             <div class="ot-report-paper bg-white shadow-sm rounded-3 mx-auto p-4">
-              <div class="text-center mb-2">
-                <div class="fw-bold" style="font-size: 16pt">
+              <div class="text-center mb-2 ot-paper-header">
+                <div class="fw-bold" style="font-size: 15pt; line-height: 1.15">
                   หลักฐานการเบิกจ่ายเงินค่าตอบแทนนอกเวลาราชการ
                   <span v-if="otForm.customSubtitle"> {{ otForm.customSubtitle }}</span>
-                  จุดปฏิบัติงาน {{ selectedGroup?.department_name }} ({{ selectedGroup?.title }})
+                  จุดปฏิบัติงาน {{ selectedGroup?.department_name }}<span v-if="!otForm.customSubtitle"> ({{ selectedGroup?.title }})</span>
                   <span v-if="selectedOtShiftLabel && !otForm.customSubtitle"> — {{ selectedOtShiftLabel }}</span>
                   <span v-if="otForm.isDouble">(2 เท่า)</span>
                 </div>
-                <div style="font-size: 15pt">
+                <div style="font-size: 14pt; line-height: 1.15">
                   ชื่อส่วนราชการ โรงพยาบาลชานุมาน จังหวัดอำนาจเจริญ ประจำเดือน {{ months[selectedMonth - 1] }} พ.ศ. {{ selectedYear + 543 }}
                 </div>
-                <div class="d-flex justify-content-center gap-3 mt-1" style="font-size: 14.5pt">
+                <div class="d-flex justify-content-center gap-3" style="font-size: 13.5pt; line-height: 1.15">
                   <span>ใบสำคัญที่............................................./.............................................</span>
                   <span>ลงวันที่.............................................</span>
                 </div>
@@ -2019,7 +2035,12 @@
                           v-for="d in daysInMonth"
                           :key="'otc-' + row.rowKey + '-' + d"
                           style="padding: 0"
-                          :class="{ 'ot-holiday-col': isHolidayOrWeekend(d) }"
+                          :class="{
+                            'ot-holiday-col': isHolidayOrWeekend(d),
+                            'ot-shifts3-cell': otForm.layoutMode === 'shifts3'
+                          }"
+                          :title="otForm.layoutMode === 'shifts3' ? `คลิกเพื่อสลับเวร ${row.periodLabel} วันที่ ${d}` : ''"
+                          @click="otForm.layoutMode === 'shifts3' && toggleShifts3Cell(row, d)"
                         >
                           <input
                             v-if="otForm.layoutMode === 'transport5'"
@@ -2053,27 +2074,29 @@
                 </table>
               </div>
 
-              <div class="d-flex ps-3 mt-1" style="font-size: 14.5pt">
-                <div style="width: 170px">จำนวนเงิน (ตัวอักษร)</div>
-                <div class="fw-bold">{{ thaiBahtText(otTotalAmountAll) }}</div>
-              </div>
-              <div class="ps-3 mb-2" style="font-size: 14.5pt">
-                ขอรับรองว่าผู้ที่ได้รับเงินค่าตอบแทนการปฏิบัติงานนอกเวลาดังกล่าวได้ปฏิบัติงานนอกเวลาจริง
-              </div>
-
-              <div class="row mt-3 pt-1" style="font-size: 14.5pt; line-height: 1.2">
-                <div class="col-6 text-center">
-                  <div class="mb-1">(ลงชื่อ)........................................................................หัวหน้าผู้ควบคุม</div>
-                  <div>({{ otForm.leaderName || '....................................................' }})</div>
-                  <div v-if="otForm.leaderPos">{{ otForm.leaderPos }}</div>
-                  <div>หัวหน้า{{ selectedGroup?.department_name }}</div>
+              <div class="ot-paper-footer">
+                <div class="d-flex ps-3 mt-1" style="font-size: 13.5pt; line-height: 1.15">
+                  <div style="width: 160px">จำนวนเงิน (ตัวอักษร)</div>
+                  <div class="fw-bold">{{ thaiBahtText(otTotalAmountAll) }}</div>
                 </div>
-                <div class="col-6 text-center">
-                  <div class="mb-1">ลงชื่อ..........................................................ผู้จ่ายเงิน................/................/................</div>
-                  <div class="mb-1">(ลงชื่อ)........................................................................ผู้อนุมัติจ่ายเงิน</div>
-                  <div>(นายธนากร คนเพียร)</div>
-                  <div>นายแพทย์ชำนาญการ รักษาการในตำแหน่ง</div>
-                  <div>ผู้อำนวยการโรงพยาบาลชานุมาน</div>
+                <div class="ps-3 mb-1" style="font-size: 13.5pt; line-height: 1.15">
+                  ขอรับรองว่าผู้ที่ได้รับเงินค่าตอบแทนการปฏิบัติงานนอกเวลาดังกล่าวได้ปฏิบัติงานนอกเวลาจริง
+                </div>
+
+                <div class="row mt-2" style="font-size: 13.5pt; line-height: 1.15">
+                  <div class="col-6 text-center">
+                    <div class="mb-1">(ลงชื่อ)........................................................................หัวหน้าผู้ควบคุม</div>
+                    <div>({{ otForm.leaderName || '....................................................' }})</div>
+                    <div v-if="otForm.leaderPos">{{ otForm.leaderPos }}</div>
+                    <div>หัวหน้า{{ selectedGroup?.department_name }}</div>
+                  </div>
+                  <div class="col-6 text-center">
+                    <div class="mb-1">ลงชื่อ..........................................................ผู้จ่ายเงิน................/................/................</div>
+                    <div class="mb-1">(ลงชื่อ)........................................................................ผู้อนุมัติจ่ายเงิน</div>
+                    <div>(นายธนากร คนเพียร)</div>
+                    <div>นายแพทย์ชำนาญการ รักษาการในตำแหน่ง</div>
+                    <div>ผู้อำนวยการโรงพยาบาลชานุมาน</div>
+                  </div>
                 </div>
               </div>
             </div>
@@ -2543,6 +2566,7 @@ export default {
       otRatesByMember: {},
       otRatesByShift: {},
       transport5Data: {},
+      shifts3Overrides: {},
       otForm: {
         layoutMode: 'standard',
         customSubtitle: '',
@@ -2773,7 +2797,10 @@ export default {
 
           if (this.otForm.layoutMode === 'shifts3' && this.otForm.onlyActiveInShifts3) {
             const hasAnyShift = Array.from(periodBuckets.values()).some((b) => b.daysCount > 0);
-            if (!hasAnyShift) continue;
+            const hasAnyOverrideAdd = periods.some((p) =>
+              this.daysInMonth.some((d) => this.shifts3Overrides[`${m.id}_${p}_${d}`] === '1')
+            );
+            if (!hasAnyShift && !hasAnyOverrideAdd) continue;
           }
 
           for (const period of periods) {
@@ -2782,16 +2809,25 @@ export default {
             for (const [d, arr] of bucket.marksByDay.entries()) {
               marks[d] = arr.join('/');
             }
+            for (const d of this.daysInMonth) {
+              const ovr = this.shifts3Overrides[`${m.id}_${period}_${d}`];
+              if (ovr === '0') {
+                delete marks[d];
+              } else if (ovr === '1') {
+                marks[d] = period;
+              }
+            }
             const displayRate = bucket.rate !== null ? bucket.rate : fallbackRate;
+            const effectiveDaysCount = Object.keys(marks).length;
             resultRows.push({
               rowKey: `${m.id}-s3-${period}`,
               member: m,
               periodLabel: period,
               marks,
-              daysCount: bucket.daysCount,
+              daysCount: effectiveDaysCount,
               effectiveRate: displayRate,
               rateDisplay: displayRate.toLocaleString(),
-              totalAmount: bucket.totalAmount
+              totalAmount: effectiveDaysCount * displayRate
             });
           }
           continue;
@@ -3591,7 +3627,7 @@ export default {
     },
     exportExcel() {
       const rows = this.members.map((m) => {
-        const obj = { 'ชื่อ - สกุล': m.person_name, เบอร์โทร: m.phone || '' };
+        const obj = { 'ชื่อ - สกุล': m.person_name, ตำแหน่ง: m.position_name || '', เบอร์โทร: m.phone || '' };
         for (const d of this.daysInMonth) {
           obj[String(d)] = m.duties?.[String(d)] || '';
         }
@@ -3970,14 +4006,17 @@ export default {
       let layoutMode = ['standard', 'shifts3', 'transport5'].includes(savedLayoutMode) ? savedLayoutMode : 'standard';
       let subtitle = localStorage.getItem(`dept_ot_subtitle_${g.id}`) || '';
       let effectiveCountMode = defaultMode;
+      let effectiveRateMode = rateMode;
       if (isHand1) {
         layoutMode = 'shifts3';
         effectiveCountMode = 'all';
         subtitle = '(ค่าประกันเวรReferมือ1)';
+        if (hasGroupShiftRate) effectiveRateMode = 'shift';
       } else if (isHand2) {
         layoutMode = 'shifts3';
         effectiveCountMode = 'all';
         subtitle = '(ประกันเวรReferมือ2)';
+        if (hasGroupShiftRate) effectiveRateMode = 'shift';
       }
       try {
         this.transport5Data =
@@ -3992,13 +4031,54 @@ export default {
         expandShiftPeriods: true,
         countMode: effectiveCountMode,
         shiftFilters: initialFilters,
-        rateMode,
+        rateMode: effectiveRateMode,
         defaultRate: savedDefault,
         isDouble: false,
         leaderName: g.leader_name || '',
         leaderPos: g.leader_position || ''
       };
+      this.loadShifts3Overrides();
       this.showOtReportModal = true;
+    },
+    getShifts3StorageKey() {
+      const g = this.selectedGroup;
+      if (!g) return '';
+      const fk =
+        (Array.isArray(this.otForm.shiftFilters) ? this.otForm.shiftFilters : [])
+          .slice()
+          .sort()
+          .join('_') || 'all';
+      return `dept_ot_shifts3_ovr_${g.id}_${this.selectedYear}_${this.selectedMonth}_${fk}`;
+    },
+    loadShifts3Overrides() {
+      const key = this.getShifts3StorageKey();
+      if (!key) {
+        this.shifts3Overrides = {};
+        return;
+      }
+      try {
+        this.shifts3Overrides = JSON.parse(localStorage.getItem(key) || '{}') || {};
+      } catch {
+        this.shifts3Overrides = {};
+      }
+    },
+    toggleShifts3Cell(row, day) {
+      if (this.otForm.layoutMode !== 'shifts3') return;
+      const cellKey = `${row.member.id}_${row.periodLabel}_${day}`;
+      const isCurrentlyOn = Boolean(row.marks[day]);
+      const nextVal = isCurrentlyOn ? '0' : '1';
+      this.shifts3Overrides = { ...this.shifts3Overrides, [cellKey]: nextVal };
+      const storageKey = this.getShifts3StorageKey();
+      if (storageKey) {
+        localStorage.setItem(storageKey, JSON.stringify(this.shifts3Overrides));
+      }
+    },
+    resetShifts3Overrides() {
+      this.shifts3Overrides = {};
+      const storageKey = this.getShifts3StorageKey();
+      if (storageKey) {
+        localStorage.removeItem(storageKey);
+      }
     },
     mapShiftToPeriod(code) {
       const c = String(code || '').trim();
@@ -4063,6 +4143,7 @@ export default {
         current.push(code);
       }
       this.otForm.shiftFilters = current;
+      this.loadShifts3Overrides();
     },
     setOtRateMode(mode) {
       this.otForm.rateMode = mode;
@@ -4204,7 +4285,7 @@ export default {
       return bahtText + 'บาทถ้วน';
     },
     printOtReport() {
-      this.setPrintPageRule('@page { size: A4 landscape; margin: 10mm 12mm; }');
+      this.setPrintPageRule('@page { size: A4 landscape; margin: 0; }');
       document.body.classList.add('printing-ot-report');
       const cleanup = () => {
         document.body.classList.remove('printing-ot-report');
@@ -4392,6 +4473,17 @@ th.is-weekend-col {
 
 .ot-cell-input:focus {
   background: #fef9c3;
+}
+
+.ot-shifts3-cell {
+  cursor: pointer;
+  user-select: none;
+}
+
+@media screen {
+  .ot-shifts3-cell:hover {
+    background-color: #fef08a !important;
+  }
 }
 
 @media print {
@@ -4598,12 +4690,34 @@ th.is-weekend-col {
   }
 
   body.printing-ot-report .ot-report-paper {
-    width: 100% !important;
+    width: 297mm !important;
+    max-width: 297mm !important;
     box-sizing: border-box !important;
-    padding: 6mm 8mm !important;
-    margin: 0 !important;
+    padding: 8mm 10mm 6mm 10mm !important;
+    margin: 0 auto !important;
     box-shadow: none !important;
     border-radius: 0 !important;
+  }
+
+  body.printing-ot-report .ot-report-paper .ot-paper-header {
+    margin-bottom: 4px !important;
+  }
+
+  body.printing-ot-report .ot-report-paper .ot-paper-table {
+    width: 100% !important;
+    font-size: 10pt !important;
+    margin-bottom: 4px !important;
+  }
+
+  body.printing-ot-report .ot-report-paper .ot-paper-table th,
+  body.printing-ot-report .ot-report-paper .ot-paper-table td {
+    padding: 1px 2px !important;
+    line-height: 1.05 !important;
+  }
+
+  body.printing-ot-report .ot-report-paper .ot-paper-footer {
+    font-size: 12.5pt !important;
+    line-height: 1.15 !important;
   }
 
   body.printing-ot-report .ot-rate-input {
