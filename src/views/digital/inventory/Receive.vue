@@ -277,7 +277,7 @@
                               />
                             </div>
                           </td>
-                          <td style="width: 130px;">
+                          <td style="width: 145px;">
                             <input
                               type="number"
                               step="0.01"
@@ -285,6 +285,9 @@
                               class="form-control form-control-sm text-end text-primary fw-bold"
                               v-model.number="item.unit_cost"
                             />
+                            <div v-if="form.vat_mode === 'excl7'" class="text-muted text-end mt-1" style="font-size: 0.72rem;">
+                              รวม VAT: {{ formatCurrency((Number(item.unit_cost) || 0) * 1.07) }}
+                            </div>
                           </td>
                           <td style="width: 120px;">
                             <input
@@ -307,8 +310,62 @@
                         </tr>
                       </tbody>
                       <tfoot>
-                        <tr class="table-light fw-bold">
-                          <td colspan="7" class="text-end">มูลค่ารวมทั้งสิ้น</td>
+                        <tr class="table-light">
+                          <td colspan="5" :rowspan="form.vat_mode === 'excl7' ? 3 : 1" class="align-middle ps-3">
+                            <div class="d-flex flex-wrap align-items-center gap-2">
+                              <span class="small fw-bold text-secondary">
+                                <i class="bi bi-receipt me-1"></i>การคิดภาษี (VAT):
+                              </span>
+                              <div class="btn-group btn-group-sm" role="group">
+                                <button
+                                  type="button"
+                                  class="btn"
+                                  :class="form.vat_mode === 'none' ? 'btn-dark fw-semibold' : 'btn-outline-secondary bg-white'"
+                                  @click="form.vat_mode = 'none'"
+                                >
+                                  ไม่มี VAT / ราคารวม VAT แล้ว
+                                </button>
+                                <button
+                                  type="button"
+                                  class="btn"
+                                  :class="form.vat_mode === 'excl7' ? 'btn-primary fw-semibold' : 'btn-outline-secondary bg-white'"
+                                  @click="form.vat_mode = 'excl7'"
+                                >
+                                  + VAT 7% ท้ายบิล (ราคายังไม่รวม VAT)
+                                </button>
+                              </div>
+                              <button
+                                v-if="form.vat_mode === 'excl7'"
+                                type="button"
+                                class="btn btn-sm btn-outline-success rounded-pill px-3 bg-white"
+                                @click="applyVatToUnitCosts"
+                                title="คูณ 1.07 เข้าช่องราคา/หน่วยโดยตรง แล้วสลับเป็นโหมดราคารวม VAT แล้ว"
+                              >
+                                <i class="bi bi-calculator me-1"></i>แปลงช่องราคาเป็นรวม VAT 7%
+                              </button>
+                            </div>
+                            <div v-if="form.vat_mode === 'excl7'" class="text-muted mt-1" style="font-size: 0.76rem;">
+                              * ตอนบันทึกเข้าคลัง ระบบจะบันทึกต้นทุนต่อหน่วยแบบรวม VAT 7% เข้า Stock Card ให้อัตโนมัติ เพื่อให้มูลค่าคลังตรงกับยอดจ่ายตามใบกำกับภาษี
+                            </div>
+                          </td>
+                          <template v-if="form.vat_mode === 'excl7'">
+                            <td colspan="2" class="text-end text-secondary fw-semibold">รวมเงินก่อนภาษี (Sub Total)</td>
+                            <td class="text-end fw-bold">{{ formatCurrency(subTotalAmount) }} ฿</td>
+                            <td></td>
+                          </template>
+                          <template v-else>
+                            <td colspan="2" class="text-end fw-bold">มูลค่ารวมทั้งสิ้น</td>
+                            <td class="text-end text-danger fw-bold fs-5">{{ formatCurrency(totalAmount) }} ฿</td>
+                            <td></td>
+                          </template>
+                        </tr>
+                        <tr v-if="form.vat_mode === 'excl7'" class="table-light">
+                          <td colspan="2" class="text-end text-secondary fw-semibold">ภาษีมูลค่าเพิ่ม (VAT 7%)</td>
+                          <td class="text-end fw-bold text-primary">{{ formatCurrency(vatAmount) }} ฿</td>
+                          <td></td>
+                        </tr>
+                        <tr v-if="form.vat_mode === 'excl7'" class="table-light fw-bold">
+                          <td colspan="2" class="text-end">มูลค่ารวมสุทธิเข้าคลัง (Grand Total)</td>
                           <td class="text-end text-danger fs-5">{{ formatCurrency(totalAmount) }} ฿</td>
                           <td></td>
                         </tr>
@@ -1004,6 +1061,9 @@
                   <span class="badge bg-primary-subtle text-primary rounded-pill">
                     {{ parsedData.items.length }} รายการ (เลือกนำเข้า {{ selectedParsedCount }} รายการ)
                   </span>
+                  <span v-if="isParsedExclVat7" class="badge bg-warning-subtle text-dark border border-warning-subtle rounded-pill">
+                    <i class="bi bi-percent me-1"></i>ตรวจพบบิลแยก VAT 7% (ระบบจะตั้ง +VAT 7% ท้ายบิลให้อัตโนมัติ)
+                  </span>
                 </div>
                 <div class="d-flex gap-2">
                   <button type="button" class="btn btn-sm btn-link text-decoration-none p-0 text-primary fw-bold" @click="toggleSelectAllItems(true)">เลือกทั้งหมด</button>
@@ -1361,6 +1421,7 @@ export default {
         receipt_date: moment().format('YYYY-MM-DDTHH:mm'),
         receipt_no: `RC-${moment().format('YYMMDDHHmmss')}`,
         invoice_no: '',
+        vat_mode: 'none',
         vendor_id: '',
         remark: '',
         po_id: '',
@@ -1440,8 +1501,29 @@ export default {
         m.item_code.toLowerCase().includes(q)
       );
     },
+    subTotalAmount() {
+      const raw = this.selectedItems.reduce(
+        (sum, item) => sum + Math.round((Number(item.qty) || 0) * (Number(item.unit_cost) || 0) * 100) / 100,
+        0
+      );
+      return Math.round(raw * 100) / 100;
+    },
+    vatAmount() {
+      if (this.form.vat_mode !== 'excl7') return 0;
+      return Math.round(this.subTotalAmount * 0.07 * 100) / 100;
+    },
     totalAmount() {
-      return this.selectedItems.reduce((sum, item) => sum + (item.qty * item.unit_cost), 0);
+      return Math.round((this.subTotalAmount + this.vatAmount) * 100) / 100;
+    },
+    isParsedExclVat7() {
+      if (!this.parsedData) return false;
+      if (this.parsedData.vat_mode === 'excl7') return true;
+      const grand = Number(this.parsedData.total_amount) || 0;
+      const sub = this.selectedParsedTotal;
+      if (grand > 0 && sub > 0 && Math.abs(sub * 1.07 - grand) <= 2 && Math.abs(sub - grand) > 2) {
+        return true;
+      }
+      return false;
     },
     paginatedReceipts() {
       const start = (this.receiptHistoryPage - 1) * this.receiptHistoryPageSize;
@@ -2132,6 +2214,7 @@ export default {
     resetAll() {
       this.form.receipt_no = `RC-${moment().format('YYMMDDHHmmss')}`;
       this.form.invoice_no = '';
+      this.form.vat_mode = 'none';
       this.form.vendor_id = '';
       this.form.po_id = '';
       this.form.remark = '';
@@ -2158,6 +2241,14 @@ export default {
           item.item_type_name = typeObj ? typeObj.name : '';
         }
       });
+    },
+    applyVatToUnitCosts() {
+      if (this.form.vat_mode !== 'excl7') return;
+      this.selectedItems.forEach((it) => {
+        const base = Number(it.unit_cost) || 0;
+        it.unit_cost = Math.round(base * 1.07 * 10000) / 10000;
+      });
+      this.form.vat_mode = 'none';
     },
     async submitTx() {
       if (this.selectedItems.length === 0) return;
@@ -2194,6 +2285,7 @@ export default {
           receipt_date: this.form.receipt_date,
           receipt_no: this.form.receipt_no,
           invoice_no: this.form.invoice_no,
+          vat_mode: this.form.vat_mode || 'none',
           vendor_id: this.form.vendor_id,
           remark: this.form.remark,
           po_id: this.form.po_id,
@@ -2416,6 +2508,9 @@ export default {
       if (!this.parsedData || !this.parsedData.items) return;
 
       // 1. Header Information
+      if (this.isParsedExclVat7) {
+        this.form.vat_mode = 'excl7';
+      }
       if (this.parsedData.invoice_no && !this.form.invoice_no) {
         this.form.invoice_no = this.parsedData.invoice_no;
       }

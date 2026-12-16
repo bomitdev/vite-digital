@@ -179,9 +179,12 @@ Extract the following fields accurately:
 3. invoice_no: The invoice number or delivery note number (เลขที่ใบส่งของ, เลขที่ใบกำกับภาษี, เลขที่บิล, เช่น IV-2569/001, DO-6902, 67-089)
 4. delivery_date: Date of document or delivery in YYYY-MM-DD format (convert Thai Buddhist year e.g. 2567 or 2569 to CE 2024 or 2026)
 5. po_number: Reference PO number if visible on the document (เลขที่ใบสั่งซื้อ เช่น PO-69001) or null
-6. total_amount: Grand total amount (ยอดรวมสุทธิทั้งสิ้น) as float
-7. remark: Any visible notes, payment conditions, or special instructions
-8. items: Array of delivered items from the table:
+6. sub_total: Sub-total amount before VAT (รวมเงินก่อนภาษี) as float, or 0.00 if not shown
+7. vat_amount: VAT 7% amount (ภาษีมูลค่าเพิ่ม) as float if shown separately at the bottom, or 0.00
+8. vat_mode: "excl7" if item unit_price values in the table are BEFORE VAT and 7% VAT is added at the bottom to get total_amount; otherwise "none"
+9. total_amount: Grand total amount (ยอดรวมสุทธิทั้งสิ้น) as float
+10. remark: Any visible notes, payment conditions, or special instructions
+11. items: Array of delivered items from the table:
    - item_name: Thai description/name of the item
    - item_code: Item model, part code, cartridge code, brand, or SKU if visible (e.g. "MLT-D203E", "MX-60AT", "CAT6-UTP", "A4 80g Double A") or ""
    - lot_number: Lot or Batch number if mentioned (e.g. "Lot 240815", "Batch B-01") or ""
@@ -198,6 +201,9 @@ Output format must be ONLY raw valid JSON (no markdown text, no explanation outs
   "invoice_no": "...",
   "delivery_date": "YYYY-MM-DD",
   "po_number": null,
+  "sub_total": 0.00,
+  "vat_amount": 0.00,
+  "vat_mode": "none",
   "total_amount": 0.00,
   "remark": "...",
   "items": [

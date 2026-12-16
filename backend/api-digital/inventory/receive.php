@@ -24,6 +24,10 @@ $receipt_no = trim($data['receipt_no'] ?? '');
 $vendor_id = isset($data['vendor_id']) && $data['vendor_id'] !== '' ? (int)$data['vendor_id'] : null;
 $po_id = isset($data['po_id']) && $data['po_id'] !== '' ? (int)$data['po_id'] : null;
 $invoice_no = trim($data['invoice_no'] ?? '');
+$vat_mode = trim($data['vat_mode'] ?? 'none');
+if (!in_array($vat_mode, ['none', 'excl7'], true)) {
+    $vat_mode = 'none';
+}
 $remark = trim($data['remark'] ?? '');
 $user_name = trim($data['user_name'] ?? 'System');
 $items = $data['items'] ?? [];
@@ -34,14 +38,56 @@ if (!$warehouse_id || !$receipt_no || empty($items)) {
 }
 
 try {
+    // Ensure VAT columns exist on inv_receipts (outside transaction because DDL auto-commits in MariaDB)
+    $rcCols = $pdo2->query("SHOW COLUMNS FROM `inv_receipts`")->fetchAll(PDO::FETCH_COLUMN);
+    if (!in_array('vat_mode', $rcCols, true)) {
+        $pdo2->exec("ALTER TABLE `inv_receipts` ADD COLUMN `vat_mode` VARCHAR(20) NOT NULL DEFAULT 'none' AFTER `invoice_no`");
+    }
+    if (!in_array('sub_total', $rcCols, true)) {
+        $pdo2->exec("ALTER TABLE `inv_receipts` ADD COLUMN `sub_total` DECIMAL(12,2) NOT NULL DEFAULT 0.00 AFTER `vat_mode`");
+    }
+    if (!in_array('vat_amount', $rcCols, true)) {
+        $pdo2->exec("ALTER TABLE `inv_receipts` ADD COLUMN `vat_amount` DECIMAL(12,2) NOT NULL DEFAULT 0.00 AFTER `sub_total`");
+    }
+
     $pdo2->beginTransaction();
 
-    // Calculate total amount
-    $total_amount = 0;
-    foreach ($items as $item) {
-        $qty = (float)($item['qty'] ?? 0);
-        $cost = (float)($item['unit_cost'] ?? 0);
-        $total_amount += ($qty * $cost);
+    // Calculate sub_total, vat_amount, and grand total_amount
+    $sub_total = 0.0;
+    foreach ($items as $idx => &$itRef) {
+        $qty = (float)($itRef['qty'] ?? 0);
+        $rawCost = (float)($itRef['unit_cost'] ?? 0);
+        $lineSub = round($qty * $rawCost, 2);
+        $sub_total += $lineSub;
+        if ($vat_mode === 'excl7') {
+            $effUnitCost = round($rawCost * 1.07, 4);
+            $itRef['_effective_unit_cost'] = $effUnitCost;
+            $itRef['_effective_total_price'] = round($qty * $effUnitCost, 2);
+        } else {
+            $itRef['_effective_unit_cost'] = $rawCost;
+            $itRef['_effective_total_price'] = $lineSub;
+        }
+    }
+    unset($itRef);
+
+    $sub_total = round($sub_total, 2);
+    $vat_amount = ($vat_mode === 'excl7') ? round($sub_total * 0.07, 2) : 0.00;
+    $total_amount = round($sub_total + $vat_amount, 2);
+
+    // Reconcile any 1-satang rounding difference on the last positive-qty item
+    if ($vat_mode === 'excl7' && !empty($items)) {
+        $sumLineTotals = 0.0;
+        $lastPositiveIdx = -1;
+        foreach ($items as $idx => $chkIt) {
+            $sumLineTotals += (float)$chkIt['_effective_total_price'];
+            if ((float)($chkIt['qty'] ?? 0) > 0) {
+                $lastPositiveIdx = $idx;
+            }
+        }
+        $diff = round($total_amount - round($sumLineTotals, 2), 2);
+        if ($diff != 0.0 && $lastPositiveIdx >= 0) {
+            $items[$lastPositiveIdx]['_effective_total_price'] = round($items[$lastPositiveIdx]['_effective_total_price'] + $diff, 2);
+        }
     }
 
     $attachment_url = trim($data['attachment_url'] ?? '');
@@ -50,11 +96,11 @@ try {
     // 1. Insert Receipt
     $stmt = $pdo2->prepare("
         INSERT INTO inv_receipts 
-        (receipt_no, receipt_date, warehouse_id, vendor_id, po_id, invoice_no, total_amount, receiver_name, remark, attachment_url, attachment_name, status) 
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'COMPLETED')
+        (receipt_no, receipt_date, warehouse_id, vendor_id, po_id, invoice_no, vat_mode, sub_total, vat_amount, total_amount, receiver_name, remark, attachment_url, attachment_name, status) 
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'COMPLETED')
     ");
     $stmt->execute([
-        $receipt_no, $receipt_date, $warehouse_id, $vendor_id, $po_id, $invoice_no, $total_amount, $user_name, $remark, $attachment_url, $attachment_name
+        $receipt_no, $receipt_date, $warehouse_id, $vendor_id, $po_id, $invoice_no, $vat_mode, $sub_total, $vat_amount, $total_amount, $user_name, $remark, $attachment_url, $attachment_name
     ]);
     $receipt_id = $pdo2->lastInsertId();
 
@@ -104,8 +150,8 @@ try {
         $item_id = (int)($item['item_id'] ?? 0);
         $qty = (float)($item['qty'] ?? 0);
         $unit_id = (int)($item['unit_id'] ?? 0);
-        $unit_cost = (float)($item['unit_cost'] ?? 0);
-        $total_price = $qty * $unit_cost;
+        $unit_cost = isset($item['_effective_unit_cost']) ? (float)$item['_effective_unit_cost'] : (float)($item['unit_cost'] ?? 0);
+        $total_price = isset($item['_effective_total_price']) ? (float)$item['_effective_total_price'] : ($qty * $unit_cost);
         $lot_number = trim((string)($item['lot_number'] ?? ''));
         $expiry_date = !empty($item['expiry_date']) ? trim((string)$item['expiry_date']) : null;
         $item_code_input = trim((string)($item['item_code'] ?? ''));
