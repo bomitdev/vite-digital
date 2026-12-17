@@ -1625,45 +1625,74 @@
             </div>
 
             <div v-else>
-              <div class="d-flex justify-content-between align-items-center mb-3">
+              <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
                 <small class="text-muted fw-semibold">
                   <i class="bi bi-check-circle-fill text-success me-1"></i>
                   กลุ่มงานที่สร้างตารางเวรแล้ว: <strong class="text-dark">{{ deptScheduleGroups.length }}</strong> กลุ่มงาน
                 </small>
-              </div>
-              <div class="row g-3">
-              <div v-for="g in deptScheduleGroups" :key="g.id" class="col-12 col-md-6">
-                <div
-                  class="warehouse-card p-3 rounded-4 bg-white border shadow-sm cursor-pointer position-relative h-100 d-flex flex-column justify-content-between transition-all"
-                  @click="selectDeptScheduleAndEnter(g)"
-                >
-                  <div class="d-flex align-items-start gap-3 mb-3">
-                    <div class="wh-icon-box bg-gradient-purple text-white rounded-3 d-flex align-items-center justify-content-center flex-shrink-0 shadow-xs">
-                      <i class="bi bi-calendar2-week-fill fs-5"></i>
-                    </div>
-                    <div class="flex-grow-1 overflow-hidden">
-                      <div class="d-flex align-items-center justify-content-between gap-1 mb-1">
-                        <span class="badge bg-light text-secondary border small">{{ g.member_count || 0 }} คน</span>
-                        <span v-if="g.access_level === 'ADMIN'" class="badge bg-primary-subtle text-primary border border-primary-subtle rounded-pill">
-                          <i class="bi bi-shield-check me-1"></i> ผู้ดูแลกลุ่มงาน
-                        </span>
-                        <span v-else-if="g.access_level === 'STAFF'" class="badge bg-success-subtle text-success border border-success-subtle rounded-pill">
-                          <i class="bi bi-pencil-square me-1"></i> ผู้จัดเวร
-                        </span>
-                        <span v-else class="badge bg-light text-secondary border rounded-pill">
-                          <i class="bi bi-eye me-1"></i> ดูอย่างเดียว
-                        </span>
-                      </div>
-                      <h6 class="fw-bold text-dark mb-1" :title="g.title">{{ g.title }}</h6>
-                      <small class="text-muted d-block">{{ g.department_name }}</small>
-                    </div>
-                  </div>
-                  <div class="pt-2 border-top d-flex align-items-center justify-content-between fw-semibold small text-primary">
-                    <span>{{ g.access_level === 'VIEWER' ? 'เปิดดูตารางเวร' : 'เข้าจัดการตารางเวร' }}</span>
-                    <i class="bi bi-arrow-right"></i>
-                  </div>
+                <div class="position-relative" style="min-width: 240px;">
+                  <i class="bi bi-search position-absolute text-muted small" style="left: 12px; top: 50%; transform: translateY(-50%);"></i>
+                  <input
+                    type="text"
+                    class="form-control form-control-sm rounded-pill ps-4 pe-4 bg-white"
+                    v-model="deptScheduleSearch"
+                    placeholder="ค้นหาชื่อตารางเวร / กลุ่มงาน..."
+                  />
+                  <button
+                    v-if="deptScheduleSearch"
+                    type="button"
+                    class="btn btn-link btn-sm p-0 text-muted position-absolute"
+                    style="right: 10px; top: 50%; transform: translateY(-50%);"
+                    @click="deptScheduleSearch = ''"
+                  >
+                    <i class="bi bi-x-circle-fill"></i>
+                  </button>
                 </div>
               </div>
+
+              <div v-if="filteredDeptScheduleGroups.length === 0" class="text-center py-4 bg-white rounded-4 border text-muted small">
+                ไม่พบตารางเวรที่ตรงกับคำค้นหา "{{ deptScheduleSearch }}"
+              </div>
+
+              <div v-else class="bg-white rounded-4 border shadow-sm overflow-hidden">
+                <div
+                  v-for="(g, idx) in filteredDeptScheduleGroups"
+                  :key="g.id"
+                  class="dept-schedule-list-row p-3 d-flex flex-column flex-md-row align-items-md-center justify-content-between gap-3 cursor-pointer"
+                  :class="{ 'border-bottom': idx < filteredDeptScheduleGroups.length - 1 }"
+                  @click="selectDeptScheduleAndEnter(g)"
+                >
+                  <div class="d-flex align-items-start align-items-md-center gap-3 flex-grow-1" style="min-width: 0;">
+                    <div class="bg-gradient-purple text-white rounded-3 d-flex align-items-center justify-content-center flex-shrink-0 shadow-xs" style="width: 40px; height: 40px;">
+                      <i class="bi bi-calendar2-week-fill"></i>
+                    </div>
+                    <div class="flex-grow-1" style="min-width: 0;">
+                      <div class="fw-bold text-dark mb-1" style="line-height: 1.35;">{{ g.title }}</div>
+                      <div class="small text-muted d-flex flex-wrap align-items-center gap-2">
+                        <span><i class="bi bi-building me-1"></i>{{ g.department_name }}</span>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div class="d-flex flex-wrap align-items-center gap-2 flex-shrink-0 ps-5 ps-md-0">
+                    <span class="badge bg-light text-secondary border rounded-pill px-2 py-1">
+                      <i class="bi bi-people me-1"></i>{{ g.member_count || 0 }} คน
+                    </span>
+                    <span v-if="g.access_level === 'ADMIN'" class="badge bg-primary-subtle text-primary border border-primary-subtle rounded-pill px-2 py-1">
+                      <i class="bi bi-shield-check me-1"></i>ผู้ดูแลกลุ่มงาน
+                    </span>
+                    <span v-else-if="g.access_level === 'STAFF'" class="badge bg-success-subtle text-success border border-success-subtle rounded-pill px-2 py-1">
+                      <i class="bi bi-pencil-square me-1"></i>ผู้จัดเวร
+                    </span>
+                    <span v-else class="badge bg-light text-secondary border rounded-pill px-2 py-1">
+                      <i class="bi bi-eye me-1"></i>ดูอย่างเดียว
+                    </span>
+                    <span class="btn btn-sm btn-outline-primary rounded-pill px-3 fw-semibold dept-enter-btn">
+                      {{ g.access_level === 'VIEWER' ? 'เปิดดู' : 'เข้าจัดการ' }}
+                      <i class="bi bi-arrow-right ms-1"></i>
+                    </span>
+                  </div>
+                </div>
               </div>
             </div>
           </div>
@@ -1715,11 +1744,21 @@ export default {
       showDeptScheduleModal: false,
       loadingDeptGroups: false,
       deptScheduleGroups: [],
+      deptScheduleSearch: '',
       menuSearch: '',
       visibleMenuCount: -1
     };
   },
   computed: {
+    filteredDeptScheduleGroups() {
+      const q = (this.deptScheduleSearch || '').trim().toLowerCase();
+      if (!q) return this.deptScheduleGroups;
+      return this.deptScheduleGroups.filter(
+        (g) =>
+          String(g.title || '').toLowerCase().includes(q) ||
+          String(g.department_name || '').toLowerCase().includes(q)
+      );
+    },
     showStaffCategory() {
       return this.hasPermission([
         'menu_time_in_out',
@@ -2632,6 +2671,16 @@ export default {
 .wh-icon-box {
   width: 48px;
   height: 48px;
+}
+.dept-schedule-list-row {
+  transition: background-color 0.18s ease;
+}
+.dept-schedule-list-row:hover {
+  background-color: #f8fafc;
+}
+.dept-schedule-list-row:hover .dept-enter-btn {
+  background-color: #0d6efd;
+  color: #fff;
 }
 .animate-fade-in-up {
   animation: fadeInUpModal 0.25s cubic-bezier(0.16, 1, 0.3, 1);

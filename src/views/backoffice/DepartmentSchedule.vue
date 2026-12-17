@@ -714,10 +714,10 @@
                   ผู้ขออนุมัติตารางเวร
                 </div>
                 <div class="text-nowrap">
-                  ({{ selectedGroup.leader_name || '....................................' }})
+                  ({{ displayLeaderName }})
                 </div>
-                <div v-if="selectedGroup.leader_position">{{ selectedGroup.leader_position }}</div>
-                <div>หัวหน้า{{ selectedGroup.department_name }}</div>
+                <div v-if="displayLeaderPosition">{{ displayLeaderPosition }}</div>
+                <div v-if="displayLeaderRole">{{ displayLeaderRole }}</div>
               </div>
               <div class="col-4">
                 <div class="text-nowrap mb-1">
@@ -751,6 +751,25 @@
                 <span v-for="st in selectedGroup.shift_types" :key="'pm-' + st.code" class="me-3">
                   <strong>{{ st.code }}</strong> = {{ st.label }}
                 </span>
+              </div>
+            </div>
+            <div class="mb-3 p-3 rounded-3 bg-light border">
+              <div class="fw-bold small text-secondary mb-2">
+                <i class="bi bi-person-badge me-1 text-primary"></i>ผู้ขออนุมัติตารางเวร (หัวหน้ากลุ่มงาน)
+              </div>
+              <div class="row g-2">
+                <div class="col-md-4">
+                  <label class="form-label small text-muted mb-1">ชื่อ - สกุล</label>
+                  <input type="text" class="form-control form-control-sm" v-model="printLeaderForm.name" placeholder="ชื่อหัวหน้ากลุ่มงาน" />
+                </div>
+                <div class="col-md-4">
+                  <label class="form-label small text-muted mb-1">ตำแหน่งสายงาน</label>
+                  <input type="text" class="form-control form-control-sm" v-model="printLeaderForm.pos" placeholder="เช่น นายแพทย์ชำนาญการ รักษาการในตำแหน่ง" />
+                </div>
+                <div class="col-md-4">
+                  <label class="form-label small text-muted mb-1">ตำแหน่งบริหาร</label>
+                  <input type="text" class="form-control form-control-sm" v-model="printLeaderForm.role" placeholder="เช่น หัวหน้ากลุ่มงานบริหารทั่วไป" />
+                </div>
               </div>
             </div>
             <div>
@@ -1483,7 +1502,7 @@
                       ></textarea>
                     </div>
                     <div class="row g-2 mb-2">
-                      <div class="col-6">
+                      <div class="col-4">
                         <label class="form-label small fw-bold mb-1"
                           >ผู้เสนอ (หัวหน้ากลุ่มงาน)</label
                         >
@@ -1493,12 +1512,20 @@
                           v-model="dutyMemoForm.leaderName"
                         />
                       </div>
-                      <div class="col-6">
-                        <label class="form-label small fw-bold mb-1">ตำแหน่ง</label>
+                      <div class="col-4">
+                        <label class="form-label small fw-bold mb-1">ตำแหน่งสายงาน</label>
                         <input
                           type="text"
                           class="form-control form-control-sm"
                           v-model="dutyMemoForm.leaderPos"
+                        />
+                      </div>
+                      <div class="col-4">
+                        <label class="form-label small fw-bold mb-1">ตำแหน่งบริหาร</label>
+                        <input
+                          type="text"
+                          class="form-control form-control-sm"
+                          v-model="dutyMemoForm.leaderRole"
                         />
                       </div>
                     </div>
@@ -1654,7 +1681,7 @@
                       }})
                     </div>
                     <div v-if="dutyMemoForm.leaderPos" class="text-nowrap">{{ dutyMemoForm.leaderPos }}</div>
-                    <div class="text-nowrap">หัวหน้า{{ selectedGroup?.department_name }}</div>
+                    <div v-if="dutyMemoForm.leaderRole" class="text-nowrap">{{ dutyMemoForm.leaderRole }}</div>
                   </div>
 
                   <div class="mt-1 mb-1" style="line-height: 1.15; font-size: 15.5pt">
@@ -2321,9 +2348,12 @@
                   </div>
                   <div v-else class="col-md-3">
                     <label class="form-label small fw-bold mb-1">หัวหน้าผู้ควบคุม / ตำแหน่ง</label>
-                    <div class="d-flex gap-1">
-                      <input type="text" class="form-control form-control-sm" v-model="evidenceForm.leaderName" placeholder="ชื่อหัวหน้า" />
-                      <input type="text" class="form-control form-control-sm" v-model="evidenceForm.leaderPos" placeholder="ตำแหน่ง" />
+                    <div class="d-flex flex-column gap-1">
+                      <div class="d-flex gap-1">
+                        <input type="text" class="form-control form-control-sm" v-model="evidenceForm.leaderName" placeholder="ชื่อหัวหน้า" />
+                        <input type="text" class="form-control form-control-sm" v-model="evidenceForm.leaderPos" placeholder="ตำแหน่ง" />
+                      </div>
+                      <input type="text" class="form-control form-control-sm" v-model="evidenceForm.leaderRole" placeholder="เช่น หัวหน้ากลุ่มงานบริหารทั่วไป" />
                     </div>
                   </div>
                   <div class="col-md-2">
@@ -2478,7 +2508,7 @@
                   <div class="mb-1">(ลงชื่อ)........................................................................หัวหน้าผู้ควบคุม</div>
                   <div>({{ evidenceForm.leaderName || '....................................................' }})</div>
                   <div v-if="evidenceForm.leaderPos">{{ evidenceForm.leaderPos }}</div>
-                  <div>หัวหน้า{{ selectedGroup?.department_name }}</div>
+                  <div v-if="evidenceForm.leaderRole">{{ evidenceForm.leaderRole }}</div>
                 </div>
                 <div class="col-6 text-center">
                   <div class="mb-1">(ลงชื่อ)........................................................................ผู้อนุมัติจ่ายเงิน</div>
@@ -2626,6 +2656,12 @@ export default {
       togglingLock: false,
       showPrintModal: false,
       printNote: '',
+      printLeaderForm: {
+        groupId: null,
+        name: '',
+        pos: '',
+        role: ''
+      },
       showGroupModal: false,
       groupForm: {
         id: 0,
@@ -2665,6 +2701,7 @@ export default {
         isDouble: false,
         leaderName: '',
         leaderPos: '',
+        leaderRole: '',
         memberId: '',
         timeMode: 'single',
         splitShiftLines: true,
@@ -2708,6 +2745,7 @@ export default {
         reason: '',
         leaderName: '',
         leaderPos: '',
+        leaderRole: '',
         onlyScheduled: true
       },
       permForm: {
@@ -3191,6 +3229,37 @@ export default {
         if (me?.position_name) return me.position_name;
       }
       return '';
+    },
+    resolvedPrintLeader() {
+      const g = this.selectedGroup;
+      if (!g) return { name: '....................................', pos: '', role: '' };
+      if (String(this.printLeaderForm.groupId) === String(g.id)) {
+        return {
+          name: this.printLeaderForm.name || '....................................',
+          pos: this.printLeaderForm.pos || '',
+          role: this.printLeaderForm.role || ''
+        };
+      }
+      let saved = null;
+      try {
+        saved = JSON.parse(localStorage.getItem(`dept_schedule_print_leader_${g.id}`) || 'null');
+      } catch {
+        saved = null;
+      }
+      return {
+        name: (saved?.name !== undefined ? saved.name : g.leader_name) || '....................................',
+        pos: saved?.pos !== undefined ? saved.pos : this.getNormalizedLeaderPos(g),
+        role: saved?.role !== undefined ? saved.role : this.getDefaultLeaderRole(g)
+      };
+    },
+    displayLeaderName() {
+      return this.resolvedPrintLeader.name;
+    },
+    displayLeaderPosition() {
+      return this.resolvedPrintLeader.pos;
+    },
+    displayLeaderRole() {
+      return this.resolvedPrintLeader.role;
     },
     schedulerStaffOptions() {
       if (!this.allStaff || !this.allStaff.length) return [];
@@ -3864,14 +3933,48 @@ export default {
         this.groupForm.scheduler_position = staff.HR_POSITION_NAME || '';
       }
     },
+    getNormalizedLeaderPos(g) {
+      let pos = String(g?.leader_position || '').trim();
+      if (pos.includes('รักษาการในตำแหน่งผู้อำนวยการ')) {
+        pos = 'นายแพทย์ชำนาญการ รักษาการในตำแหน่ง';
+      }
+      return pos;
+    },
+    getDefaultLeaderRole(g) {
+      if (!g) return '';
+      if (g.leader_role) return String(g.leader_role).trim();
+      const dept = String(g.main_department_name || g.department_name || '').trim();
+      return dept ? `หัวหน้า${dept}` : '';
+    },
     openPrintModal() {
+      const g = this.selectedGroup;
       const gid = this.selectedGroupId || 'default';
       this.printNote = localStorage.getItem(`dept_schedule_print_note_${gid}`) || '';
+      let saved = null;
+      try {
+        saved = JSON.parse(localStorage.getItem(`dept_schedule_print_leader_${gid}`) || 'null');
+      } catch {
+        saved = null;
+      }
+      this.printLeaderForm = {
+        groupId: g ? g.id : gid,
+        name: saved?.name !== undefined ? saved.name : (g?.leader_name || ''),
+        pos: saved?.pos !== undefined ? saved.pos : this.getNormalizedLeaderPos(g),
+        role: saved?.role !== undefined ? saved.role : this.getDefaultLeaderRole(g)
+      };
       this.showPrintModal = true;
     },
     confirmPrintPage() {
       const gid = this.selectedGroupId || 'default';
       localStorage.setItem(`dept_schedule_print_note_${gid}`, this.printNote || '');
+      localStorage.setItem(
+        `dept_schedule_print_leader_${gid}`,
+        JSON.stringify({
+          name: this.printLeaderForm.name || '',
+          pos: this.printLeaderForm.pos || '',
+          role: this.printLeaderForm.role || ''
+        })
+      );
       this.showPrintModal = false;
       setTimeout(() => {
         this.printPage();
@@ -4074,7 +4177,8 @@ export default {
         subject: `ขออนุมัติปฏิบัติงานนอกเวลาราชการ (${g.department_name})`,
         reason: `ด้วย${g.department_name} มีความจำเป็นต้องจัดเจ้าหน้าที่ขึ้นปฏิบัติงานนอกเวลาราชการ เพื่อดูแลให้บริการผู้ป่วยและงานราชการได้อย่างต่อเนื่องและมีประสิทธิภาพ`,
         leaderName: g.leader_name || '',
-        leaderPos: g.leader_position || '',
+        leaderPos: this.getNormalizedLeaderPos(g),
+        leaderRole: this.getDefaultLeaderRole(g),
         onlyScheduled: true
       };
       this.showDutyMemoModal = true;
@@ -4123,7 +4227,8 @@ export default {
         shiftFilters: [],
         isDouble: false,
         leaderName: g.leader_name || '',
-        leaderPos: g.leader_position || '',
+        leaderPos: this.getNormalizedLeaderPos(g),
+        leaderRole: this.getDefaultLeaderRole(g),
         memberId: '',
         timeMode: defaultTimeMode,
         splitShiftLines: true,

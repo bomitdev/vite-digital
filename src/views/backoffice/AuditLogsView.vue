@@ -31,35 +31,67 @@
       <div class="col-6 col-md-3">
         <div class="card border-0 shadow-sm rounded-4 h-100">
           <div class="card-body p-3">
-            <div class="text-muted small fw-bold">รายการทั้งหมดใน DB</div>
-            <div class="fs-4 fw-bold text-primary mt-1">{{ Number(stats.total_rows || 0).toLocaleString() }}</div>
+            <div class="text-muted small fw-bold">
+              <i class="bi bi-box-arrow-in-right text-success me-1"></i>Login สำเร็จวันนี้
+            </div>
+            <div class="fs-4 fw-bold text-success mt-1">{{ Number(stats.today_login_count || 0).toLocaleString() }}</div>
+            <div class="text-muted" style="font-size: 0.75rem;">กิจกรรมวันนี้ทั้งหมด {{ Number(stats.today_count || 0).toLocaleString() }} รายการ</div>
           </div>
         </div>
       </div>
       <div class="col-6 col-md-3">
         <div class="card border-0 shadow-sm rounded-4 h-100">
           <div class="card-body p-3">
-            <div class="text-muted small fw-bold">กิจกรรมวันนี้</div>
-            <div class="fs-4 fw-bold text-success mt-1">{{ Number(stats.today_count || 0).toLocaleString() }}</div>
+            <div class="text-muted small fw-bold">
+              <i class="bi bi-pc-display text-primary me-1"></i>เครื่อง / IP ที่ใช้งานวันนี้
+            </div>
+            <div class="fs-4 fw-bold text-primary mt-1">{{ Number(stats.today_unique_ips || 0).toLocaleString() }}</div>
+            <div class="text-muted" style="font-size: 0.75rem;">นับจาก IP Address ที่ไม่ซ้ำกัน</div>
           </div>
         </div>
       </div>
       <div class="col-6 col-md-3">
         <div class="card border-0 shadow-sm rounded-4 h-100">
           <div class="card-body p-3">
-            <div class="text-muted small fw-bold">เข้าสู่ระบบไม่สำเร็จวันนี้</div>
+            <div class="text-muted small fw-bold">
+              <i class="bi bi-exclamation-octagon text-danger me-1"></i>เข้าสู่ระบบไม่สำเร็จวันนี้
+            </div>
             <div class="fs-4 fw-bold text-danger mt-1">{{ Number(stats.today_fail_count || 0).toLocaleString() }}</div>
+            <div class="text-muted" style="font-size: 0.75rem;">รหัสผ่านผิด / OTP ไม่ผ่าน</div>
           </div>
         </div>
       </div>
       <div class="col-6 col-md-3">
         <div class="card border-0 shadow-sm rounded-4 h-100">
           <div class="card-body p-3">
-            <div class="text-muted small fw-bold">ข้อมูลเก่าสุดในระบบ</div>
-            <div class="fs-6 fw-bold text-dark mt-2">{{ formatDateTime(stats.oldest_log_at) }}</div>
+            <div class="text-muted small fw-bold">
+              <i class="bi bi-database text-secondary me-1"></i>รายการสะสมทั้งหมดใน DB
+            </div>
+            <div class="fs-4 fw-bold text-dark mt-1">{{ Number(stats.total_rows || 0).toLocaleString() }}</div>
+            <div class="text-muted text-truncate" style="font-size: 0.75rem;">เก่าสุด: {{ formatDateTime(stats.oldest_log_at) }}</div>
           </div>
         </div>
       </div>
+    </div>
+
+    <!-- Quick Mode Switcher -->
+    <div class="d-flex flex-wrap gap-2 mb-3">
+      <button
+        type="button"
+        class="btn btn-sm rounded-pill px-3 fw-semibold"
+        :class="filters.module === 'auth' ? 'btn-primary shadow-sm' : 'btn-white bg-white border text-secondary'"
+        @click="switchMode('auth')"
+      >
+        <i class="bi bi-person-check-fill me-1"></i> ประวัติการ Login & เครื่องที่เข้าใช้งาน
+      </button>
+      <button
+        type="button"
+        class="btn btn-sm rounded-pill px-3 fw-semibold"
+        :class="filters.module === 'all' ? 'btn-primary shadow-sm' : 'btn-white bg-white border text-secondary'"
+        @click="switchMode('all')"
+      >
+        <i class="bi bi-list-ul me-1"></i> กิจกรรมทั้งหมดทุกโมดูล
+      </button>
     </div>
 
     <!-- Filters -->
@@ -73,13 +105,14 @@
               class="form-control form-control-sm"
               v-model="filters.search"
               @keyup.enter="applyFilters"
-              placeholder="ชื่อผู้ใช้, IP, รายละเอียด, Endpoint..."
+              placeholder="ชื่อผู้ใช้, ชื่อเครื่อง, แผนก, IP..."
             />
           </div>
           <div class="col-md-2">
             <label class="form-label small fw-bold text-secondary mb-1">โมดูล</label>
             <select class="form-select form-select-sm" v-model="filters.module" @change="applyFilters">
               <option value="all">ทั้งหมด</option>
+              <option v-if="!modules.includes('auth')" value="auth">auth</option>
               <option v-for="m in modules" :key="m" :value="m">{{ m }}</option>
             </select>
           </div>
@@ -123,16 +156,17 @@
               <tr>
                 <th class="ps-3 text-nowrap">วัน-เวลา</th>
                 <th>ผู้ใช้งาน</th>
+                <th>ชื่อเครื่อง / อุปกรณ์</th>
+                <th>IP Address</th>
                 <th>โมดูล</th>
                 <th>การกระทำ</th>
                 <th>รายละเอียด</th>
-                <th>IP Address</th>
                 <th class="text-center">สถานะ</th>
               </tr>
             </thead>
             <tbody>
               <tr v-if="logs.length === 0">
-                <td colspan="7" class="text-center text-muted py-5">ไม่พบข้อมูลบันทึกการใช้งาน</td>
+                <td colspan="8" class="text-center text-muted py-5">ไม่พบข้อมูลบันทึกการใช้งาน</td>
               </tr>
               <tr v-for="log in logs" :key="log.id">
                 <td class="ps-3 text-nowrap font-monospace">{{ formatDateTime(log.created_at) }}</td>
@@ -140,19 +174,41 @@
                   <div class="fw-bold text-dark">{{ log.fullname || log.username || 'System' }}</div>
                   <div class="text-muted" style="font-size: 0.72rem;" v-if="log.username">@{{ log.username }}</div>
                 </td>
+                <td style="min-width: 190px;">
+                  <div class="d-flex align-items-center gap-1 fw-semibold text-dark">
+                    <i class="bi" :class="deviceIconClass(log.user_agent, log.registered_device_type)"></i>
+                    <span>{{ log.hostname || 'ไม่ระบุชื่อเครื่อง' }}</span>
+                  </div>
+                  <div v-if="log.registered_department" class="mt-1">
+                    <span class="badge bg-info-subtle text-info-emphasis border border-info-subtle fw-normal" style="font-size: 0.68rem;">
+                      <i class="bi bi-building me-1"></i>{{ log.registered_department }}
+                    </span>
+                  </div>
+                  <div
+                    class="text-muted mt-1 text-truncate"
+                    style="font-size: 0.72rem; max-width: 220px;"
+                    :title="log.user_agent || ''"
+                  >
+                    {{ parseUserAgent(log.user_agent) }}
+                  </div>
+                </td>
+                <td class="text-nowrap">
+                  <span class="badge bg-light text-dark border font-monospace fw-semibold px-2 py-1">
+                    {{ log.ip_address || '-' }}
+                  </span>
+                </td>
                 <td>
                   <span class="badge bg-light text-dark border">{{ log.module }}</span>
                 </td>
                 <td>
                   <span class="badge" :class="actionBadgeClass(log.action)">{{ log.action }}</span>
                 </td>
-                <td style="max-width: 360px;">
+                <td style="max-width: 320px;">
                   <div class="text-dark">{{ log.details || '-' }}</div>
                   <div class="text-muted font-monospace text-truncate" style="font-size: 0.7rem;" v-if="log.endpoint">
                     {{ log.method }} {{ log.endpoint }}
                   </div>
                 </td>
-                <td class="font-monospace text-muted">{{ log.ip_address || '-' }}</td>
                 <td class="text-center">
                   <span
                     v-if="log.status_code"
@@ -202,7 +258,7 @@ export default {
       offset: 0,
       filters: {
         search: '',
-        module: 'all',
+        module: 'auth',
         action: 'all',
         date_from: '',
         date_to: '',
@@ -213,6 +269,44 @@ export default {
     this.fetchLogs();
   },
   methods: {
+    switchMode(mod) {
+      this.filters.module = mod;
+      this.filters.action = 'all';
+      this.applyFilters();
+    },
+    parseUserAgent(ua) {
+      if (!ua) return '-';
+      const s = String(ua);
+      let os = 'Other OS';
+      if (/iPhone/i.test(s)) os = 'iPhone (iOS)';
+      else if (/iPad/i.test(s)) os = 'iPad (iPadOS)';
+      else if (/Android/i.test(s)) os = 'Android';
+      else if (/Windows NT 10\.0/i.test(s)) os = 'Windows 10/11';
+      else if (/Windows NT 6\.3/i.test(s)) os = 'Windows 8.1';
+      else if (/Windows NT 6\.1/i.test(s)) os = 'Windows 7';
+      else if (/Windows/i.test(s)) os = 'Windows';
+      else if (/Mac OS X|Macintosh/i.test(s)) os = 'macOS';
+      else if (/Linux/i.test(s)) os = 'Linux';
+
+      let browser = 'Browser';
+      if (/Line\//i.test(s)) browser = 'LINE App';
+      else if (/Edg\//i.test(s)) browser = 'Edge';
+      else if (/OPR\/|Opera/i.test(s)) browser = 'Opera';
+      else if (/Chrome\//i.test(s) && !/Chromium/i.test(s)) browser = 'Chrome';
+      else if (/Firefox\//i.test(s)) browser = 'Firefox';
+      else if (/Safari\//i.test(s) && !/Chrome/i.test(s)) browser = 'Safari';
+
+      return `${os} • ${browser}`;
+    },
+    deviceIconClass(ua, regType) {
+      const t = String(regType || '').toLowerCase();
+      const s = String(ua || '');
+      if (t.includes('server')) return 'bi-hdd-rack text-primary';
+      if (t.includes('printer')) return 'bi-printer text-secondary';
+      if (/iPhone|Android.*Mobile|Mobile/i.test(s)) return 'bi-phone text-success';
+      if (/iPad|Tablet/i.test(s)) return 'bi-tablet text-info';
+      return 'bi-pc-display text-primary';
+    },
     formatDateTime(val) {
       if (!val) return '-';
       return moment(val).format('DD/MM/YYYY HH:mm:ss');
@@ -265,10 +359,28 @@ export default {
       }
     },
     exportCsv() {
-      const headers = ['ID', 'Created At', 'User ID', 'Username', 'Fullname', 'Module', 'Action', 'Method', 'Endpoint', 'IP', 'Status', 'Details'];
+      const headers = [
+        'ID', 'Created At', 'User ID', 'Username', 'Fullname',
+        'Computer Name (Hostname)', 'Department (IT Registry)', 'OS / Browser', 'IP Address',
+        'Module', 'Action', 'Method', 'Endpoint', 'Status', 'Details'
+      ];
       const esc = (v) => `"${String(v ?? '').replace(/"/g, '""')}"`;
       const rows = this.logs.map((r) => [
-        r.id, r.created_at, r.user_id, r.username, r.fullname, r.module, r.action, r.method, r.endpoint, r.ip_address, r.status_code, r.details
+        r.id,
+        r.created_at,
+        r.user_id,
+        r.username,
+        r.fullname,
+        r.hostname || '',
+        r.registered_department || '',
+        this.parseUserAgent(r.user_agent),
+        r.ip_address,
+        r.module,
+        r.action,
+        r.method,
+        r.endpoint,
+        r.status_code,
+        r.details,
       ].map(esc).join(','));
       const csv = '\uFEFF' + [headers.join(','), ...rows].join('\n');
       const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });

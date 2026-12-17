@@ -227,6 +227,7 @@ try {
             $g['notify_shift_codes'] = is_array($decodedNotifyShifts) ? array_values($decodedNotifyShifts) : [];
             $g['leader_name'] = '';
             $g['leader_position'] = '';
+            $g['leader_role'] = '';
             $g['main_department_name'] = '';
             $g['book_num'] = '';
 
@@ -275,10 +276,14 @@ try {
                     }
                     $g['book_num'] = $bookNum;
                     $g['main_department_name'] = $mainDeptName;
+                    $roleDeptName = $mainDeptName !== '' ? $mainDeptName : trim((string)$g['department_name']);
+                    $g['leader_role'] = $roleDeptName !== '' ? ('หัวหน้า' . $roleDeptName) : '';
                     if ($leaderId) {
                         $stPerson = $pdo3->prepare("
                             SELECT TRIM(CONCAT(COALESCE(pf.HR_PREFIX_NAME, ''), p.HR_FNAME, ' ', p.HR_LNAME)) AS fullname,
-                                   TRIM(CONCAT(COALESCE(pos.HR_POSITION_NAME, ''), IF(hl.HR_LEVEL_NAME IS NOT NULL AND hl.HR_LEVEL_NAME != '', CONCAT('', hl.HR_LEVEL_NAME), ''))) AS position_name
+                                   TRIM(COALESCE(p.POSITION_IN_WORK, '')) AS pos_in_work,
+                                   TRIM(COALESCE(pos.HR_POSITION_NAME, '')) AS hr_pos_name,
+                                   TRIM(COALESCE(hl.HR_LEVEL_NAME, '')) AS hr_level_name
                             FROM hr_person p
                             LEFT JOIN hr_prefix pf ON p.HR_PREFIX_ID = pf.HR_PREFIX_ID
                             LEFT JOIN hr_position pos ON p.HR_POSITION_ID = pos.HR_POSITION_ID
@@ -290,7 +295,15 @@ try {
                         $pRow = $stPerson->fetch(PDO::FETCH_ASSOC);
                         if ($pRow) {
                             $g['leader_name'] = trim((string)($pRow['fullname'] ?? ''));
-                            $g['leader_position'] = trim((string)($pRow['position_name'] ?? ''));
+                            $hrPosName = (string)($pRow['hr_pos_name'] ?? '');
+                            $hrLevelName = (string)($pRow['hr_level_name'] ?? '');
+                            $posInWork = (string)($pRow['pos_in_work'] ?? '');
+                            if (mb_strpos($hrPosName, 'รักษาการในตำแหน่ง') !== false) {
+                                $baseRank = ($posInWork !== '' && mb_strpos($posInWork, 'หัวหน้า') === false) ? $posInWork : 'นายแพทย์ชำนาญการ';
+                                $g['leader_position'] = $baseRank . ' รักษาการในตำแหน่ง';
+                            } else {
+                                $g['leader_position'] = trim($hrPosName . $hrLevelName);
+                            }
                         }
                     }
                 } catch (Throwable $e) {
@@ -488,7 +501,9 @@ try {
                     $ph = implode(',', array_fill(0, count($personIds), '?'));
                     $stPos = $pdo3->prepare("
                         SELECT p.ID,
-                               TRIM(CONCAT(COALESCE(pos.HR_POSITION_NAME, ''), IF(hl.HR_LEVEL_NAME IS NOT NULL AND hl.HR_LEVEL_NAME != '', CONCAT('', hl.HR_LEVEL_NAME), ''))) AS position_name
+                               TRIM(COALESCE(p.POSITION_IN_WORK, '')) AS pos_in_work,
+                               TRIM(COALESCE(pos.HR_POSITION_NAME, '')) AS hr_pos_name,
+                               TRIM(COALESCE(hl.HR_LEVEL_NAME, '')) AS hr_level_name
                         FROM hr_person p
                         LEFT JOIN hr_position pos ON p.HR_POSITION_ID = pos.HR_POSITION_ID
                         LEFT JOIN hr_level hl ON p.HR_LEVEL_ID = hl.HR_LEVEL_ID
@@ -496,7 +511,14 @@ try {
                     ");
                     $stPos->execute($personIds);
                     while ($pr = $stPos->fetch(PDO::FETCH_ASSOC)) {
-                        $posMap[(int)$pr['ID']] = trim((string)($pr['position_name'] ?? ''));
+                        $hp = (string)($pr['hr_pos_name'] ?? '');
+                        $hlv = (string)($pr['hr_level_name'] ?? '');
+                        $piw = (string)($pr['pos_in_work'] ?? '');
+                        if (mb_strpos($hp, 'รักษาการในตำแหน่ง') !== false) {
+                            $posMap[(int)$pr['ID']] = $piw !== '' ? $piw : $hp;
+                        } else {
+                            $posMap[(int)$pr['ID']] = trim($hp . $hlv);
+                        }
                     }
                 } catch (Throwable $e) {
                     // ignore position lookup errors

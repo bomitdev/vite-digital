@@ -49,43 +49,70 @@ try {
         $limit = max(1, min(500, (int)($_GET['limit'] ?? 100)));
         $offset = max(0, (int)($_GET['offset'] ?? 0));
 
+        $hasIpTable = false;
+        try {
+            $chkTbl = $pdo2->query("SHOW TABLES LIKE 'it_ip_addresses'")->fetchColumn();
+            $hasIpTable = !empty($chkTbl);
+        } catch (Throwable $e) {
+            $hasIpTable = false;
+        }
+
+        $joinSql = $hasIpTable ? "LEFT JOIN it_ip_addresses ipreg ON ipreg.ip_address = l.ip_address" : "";
         $where = ["1=1"];
         $params = [];
 
         if ($module !== '' && $module !== 'all') {
-            $where[] = "module = ?";
+            $where[] = "l.module = ?";
             $params[] = $module;
         }
         if ($action !== '' && $action !== 'all') {
-            $where[] = "action = ?";
+            $where[] = "l.action = ?";
             $params[] = $action;
         }
         if ($dateFrom !== '') {
-            $where[] = "created_at >= ?";
+            $where[] = "l.created_at >= ?";
             $params[] = $dateFrom . ' 00:00:00';
         }
         if ($dateTo !== '') {
-            $where[] = "created_at <= ?";
+            $where[] = "l.created_at <= ?";
             $params[] = $dateTo . ' 23:59:59';
         }
         if ($search !== '') {
-            $where[] = "(username LIKE ? OR fullname LIKE ? OR details LIKE ? OR endpoint LIKE ? OR target_id LIKE ? OR ip_address LIKE ?)";
             $q = "%{$search}%";
-            array_push($params, $q, $q, $q, $q, $q, $q);
+            if ($hasIpTable) {
+                $where[] = "(l.username LIKE ? OR l.fullname LIKE ? OR l.details LIKE ? OR l.endpoint LIKE ? OR l.target_id LIKE ? OR l.ip_address LIKE ? OR l.hostname LIKE ? OR ipreg.device_name LIKE ? OR ipreg.department LIKE ?)";
+                array_push($params, $q, $q, $q, $q, $q, $q, $q, $q, $q);
+            } else {
+                $where[] = "(l.username LIKE ? OR l.fullname LIKE ? OR l.details LIKE ? OR l.endpoint LIKE ? OR l.target_id LIKE ? OR l.ip_address LIKE ? OR l.hostname LIKE ?)";
+                array_push($params, $q, $q, $q, $q, $q, $q, $q);
+            }
         }
 
         $whereSql = implode(' AND ', $where);
 
-        $stCount = $pdo2->prepare("SELECT COUNT(*) FROM sys_audit_logs WHERE {$whereSql}");
+        $stCount = $pdo2->prepare("SELECT COUNT(*) FROM sys_audit_logs l {$joinSql} WHERE {$whereSql}");
         $stCount->execute($params);
         $total = (int)$stCount->fetchColumn();
 
+        $ipSelectCols = $hasIpTable
+            ? "COALESCE(NULLIF(ipreg.device_name, ''), NULLIF(l.hostname, '')) AS hostname,
+               ipreg.device_name AS registered_device_name,
+               ipreg.department AS registered_department,
+               ipreg.device_type AS registered_device_type,"
+            : "l.hostname AS hostname,
+               NULL AS registered_device_name,
+               NULL AS registered_department,
+               NULL AS registered_device_type,";
+
         $stRows = $pdo2->prepare("
-            SELECT id, user_id, username, fullname, module, action, method, endpoint,
-                   target_type, target_id, status_code, details, meta_json, ip_address, user_agent, created_at
-            FROM sys_audit_logs
+            SELECT l.id, l.user_id, l.username, l.fullname, l.module, l.action, l.method, l.endpoint,
+                   l.target_type, l.target_id, l.status_code, l.details, l.meta_json, l.ip_address,
+                   {$ipSelectCols}
+                   l.user_agent, l.created_at
+            FROM sys_audit_logs l
+            {$joinSql}
             WHERE {$whereSql}
-            ORDER BY id DESC
+            ORDER BY l.id DESC
             LIMIT {$limit} OFFSET {$offset}
         ");
         $stRows->execute($params);
@@ -95,6 +122,8 @@ try {
             SELECT
                 COUNT(*) AS total_rows,
                 SUM(CASE WHEN DATE(created_at) = CURDATE() THEN 1 ELSE 0 END) AS today_count,
+                SUM(CASE WHEN DATE(created_at) = CURDATE() AND module = 'auth' AND action NOT LIKE '%FAIL%' AND action != 'LOGOUT' THEN 1 ELSE 0 END) AS today_login_count,
+                COUNT(DISTINCT CASE WHEN DATE(created_at) = CURDATE() AND ip_address IS NOT NULL AND ip_address != '' THEN ip_address END) AS today_unique_ips,
                 SUM(CASE WHEN DATE(created_at) = CURDATE() AND action LIKE '%FAIL%' THEN 1 ELSE 0 END) AS today_fail_count,
                 MIN(created_at) AS oldest_log_at
             FROM sys_audit_logs
