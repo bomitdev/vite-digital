@@ -481,6 +481,98 @@
         </div>
       </div>
     </transition>
+
+    <!-- Custom Cloud-Wave Alert / Status Modal (Success / Warning / Error) -->
+    <transition name="modal-pop">
+      <div
+        v-if="statusModal.open"
+        class="forgot-backdrop d-flex align-items-center justify-content-center p-3"
+        @click.self="closeStatusModal"
+      >
+        <div
+          class="forgot-modal-card status-modal-card position-relative overflow-hidden"
+          role="alertdialog"
+          aria-modal="true"
+        >
+          <!-- Purple Cloud-Wave Header -->
+          <div class="forgot-header position-relative">
+            <div class="forgot-header-glow" aria-hidden="true"></div>
+            <button
+              v-if="!statusModal.autoClose"
+              type="button"
+              class="btn-forgot-close"
+              @click="closeStatusModal"
+              aria-label="ปิดหน้าต่าง"
+            >
+              <i class="bi bi-x-lg"></i>
+            </button>
+
+            <svg
+              class="forgot-cloud-wave"
+              viewBox="0 0 500 95"
+              preserveAspectRatio="none"
+              aria-hidden="true"
+            >
+              <path
+                fill="#ffffff"
+                d="M0,62 C38,36 88,38 122,64 C158,30 222,26 262,58 C302,28 368,30 404,62 C436,42 472,42 500,58 L500,95 L0,95 Z"
+              />
+            </svg>
+
+            <!-- Floating Status Crest Icon -->
+            <div
+              class="forgot-floating-icon"
+              :class="{
+                'is-success': statusModal.type === 'success',
+                'is-warning': statusModal.type === 'warning',
+                'is-error': statusModal.type === 'error'
+              }"
+            >
+              <i
+                class="bi"
+                :class="
+                  statusModal.type === 'success'
+                    ? 'bi-check-lg'
+                    : statusModal.type === 'warning'
+                      ? 'bi-exclamation-triangle-fill'
+                      : 'bi-x-lg'
+                "
+              ></i>
+            </div>
+          </div>
+
+          <!-- Modal Body -->
+          <div class="forgot-body px-4 pb-4 pt-2 text-center">
+            <h4
+              class="forgot-title mb-2"
+              :class="{
+                'text-status-success': statusModal.type === 'success',
+                'text-status-warning': statusModal.type === 'warning',
+                'text-status-error': statusModal.type === 'error'
+              }"
+            >
+              {{ statusModal.title }}
+            </h4>
+            <p class="forgot-subtitle status-modal-text mb-4">
+              {{ statusModal.message }}
+            </p>
+
+            <div v-if="statusModal.autoClose" class="status-progress-track mx-auto mb-1">
+              <div class="status-progress-bar"></div>
+            </div>
+            <button
+              v-else
+              ref="statusOkBtnRef"
+              type="button"
+              class="btn-signin-pill"
+              @click="closeStatusModal"
+            >
+              ตกลง
+            </button>
+          </div>
+        </div>
+      </div>
+    </transition>
   </div>
 </template>
 
@@ -488,7 +580,6 @@
 import { computed, nextTick, reactive, ref, onMounted, onUnmounted } from 'vue';
 import { useRouter, useRoute } from 'vue-router';
 import axios from 'axios';
-import Swal from 'sweetalert2';
 import cnmhLogo from '../../assets/logo-cnmh-nobg.png';
 
 const router = useRouter();
@@ -498,6 +589,67 @@ const errorMessage = ref('');
 const showPassword = ref(false);
 const rememberMe = ref(false);
 const backendUrl = import.meta.env.VITE_BACKEND_URL || '';
+
+// Custom Cloud-Wave Alert / Status Modal State
+const statusOkBtnRef = ref(null);
+let statusTimer = null;
+let statusResolveCallback = null;
+const statusModal = reactive({
+  open: false,
+  type: 'error',
+  title: '',
+  message: '',
+  autoClose: false
+});
+
+const openStatusModal = ({ type = 'error', title = '', message = '', autoCloseMs = 0, onClose = null }) => {
+  if (statusTimer) {
+    clearTimeout(statusTimer);
+    statusTimer = null;
+  }
+  statusModal.type = type;
+  statusModal.title = title;
+  statusModal.message = message;
+  statusModal.autoClose = autoCloseMs > 0;
+  statusModal.open = true;
+  statusResolveCallback = onClose;
+
+  if (autoCloseMs > 0) {
+    statusTimer = setTimeout(() => {
+      closeStatusModal();
+    }, autoCloseMs);
+  } else {
+    nextTick(() => {
+      statusOkBtnRef.value?.focus();
+    });
+  }
+};
+
+const closeStatusModal = () => {
+  if (statusTimer) {
+    clearTimeout(statusTimer);
+    statusTimer = null;
+  }
+  if (!statusModal.open) return;
+  statusModal.open = false;
+  const cb = statusResolveCallback;
+  statusResolveCallback = null;
+  if (typeof cb === 'function') {
+    cb();
+  }
+};
+
+const onGlobalKeydown = (e) => {
+  if (e.key === 'Escape') {
+    if (statusModal.open && !statusModal.autoClose) {
+      closeStatusModal();
+    } else if (showForgotModal.value && !forgotLoading.value) {
+      closeForgotModal();
+    } else if (showOtpModal.value && !otpVerifying.value) {
+      closeOtpModal();
+    }
+  }
+};
 
 // OTP / Google Authenticator Modal State
 const showOtpModal = ref(false);
@@ -535,6 +687,11 @@ const clearOtpTimer = () => {
 
 onUnmounted(() => {
   clearOtpTimer();
+  if (statusTimer) {
+    clearTimeout(statusTimer);
+    statusTimer = null;
+  }
+  window.removeEventListener('keydown', onGlobalKeydown);
 });
 
 // Forgot Password Modal State
@@ -564,6 +721,7 @@ const form = reactive({
 });
 
 onMounted(() => {
+  window.addEventListener('keydown', onGlobalKeydown);
   const savedUser = localStorage.getItem(REMEMBER_USER_KEY);
   if (savedUser) {
     form.username = savedUser;
@@ -575,17 +733,15 @@ onMounted(() => {
     localStorage.setItem('user_name', decodeURIComponent(route.query.name || ''));
     localStorage.setItem('last_activity', Date.now());
 
-    Swal.fire({
-      icon: 'success',
-      title: 'เข้าสู่ระบบสำเร็จ',
-      text: `สวัสดีคุณ ${decodeURIComponent(route.query.name || '')}`,
-      timer: 2000,
-      showConfirmButton: false,
-      background: '#fff',
-      iconColor: '#6200ea'
-    }).then(() => {
-      const redirectPath = route.query.redirect || '/home-backoffice';
-      router.replace(redirectPath);
+    openStatusModal({
+      type: 'success',
+      title: 'เข้าสู่ระบบสำเร็จ!',
+      message: `สวัสดีคุณ ${decodeURIComponent(route.query.name || '')}`,
+      autoCloseMs: 1800,
+      onClose: () => {
+        const redirectPath = route.query.redirect || '/home-backoffice';
+        router.replace(redirectPath);
+      }
     });
   } else if (route.query.error) {
     let errorMsg = 'เกิดข้อผิดพลาดในการเชื่อมต่อกับ Provider ID';
@@ -600,13 +756,13 @@ onMounted(() => {
       errorMsg = 'ไม่สามารถดึงข้อมูลส่วนตัวจาก MOPH ได้';
     }
 
-    Swal.fire({
-      icon: 'error',
+    openStatusModal({
+      type: 'error',
       title: 'ไม่สามารถเข้าใช้งานได้',
-      text: errorMsg,
-      confirmButtonColor: '#d33'
-    }).then(() => {
-      router.replace('/login');
+      message: errorMsg,
+      onClose: () => {
+        router.replace('/login');
+      }
     });
   }
 });
@@ -753,17 +909,15 @@ const submitOtpCode = async () => {
       localStorage.setItem('user_name', data.user.name);
       localStorage.setItem('last_activity', Date.now());
 
-      Swal.fire({
-        icon: 'success',
-        title: 'เข้าสู่ระบบสำเร็จ',
-        text: `สวัสดีคุณ ${data.user.name}`,
-        timer: 2000,
-        showConfirmButton: false,
-        background: '#fff',
-        iconColor: '#6200ea'
-      }).then(() => {
-        const redirectPath = route.query.redirect || '/home-backoffice';
-        router.push(redirectPath);
+      openStatusModal({
+        type: 'success',
+        title: 'เข้าสู่ระบบสำเร็จ!',
+        message: `สวัสดีคุณ ${data.user.name}`,
+        autoCloseMs: 1800,
+        onClose: () => {
+          const redirectPath = route.query.redirect || '/home-backoffice';
+          router.push(redirectPath);
+        }
       });
     } else {
       otpErrorMsg.value = otpResponse.data.message || 'รหัสยืนยันไม่ถูกต้อง';
@@ -788,13 +942,28 @@ const resendOtp = async () => {
 };
 
 const handleLogin = async () => {
-  loading.value = true;
   errorMessage.value = '';
+  if (!form.username.trim() || !form.password) {
+    const missingMsg = !form.username.trim() && !form.password
+      ? 'กรุณากรอกชื่อผู้ใช้งาน (Username) และรหัสผ่าน (Password)'
+      : !form.username.trim()
+        ? 'กรุณากรอกชื่อผู้ใช้งาน (Username)'
+        : 'กรุณากรอกรหัสผ่าน (Password)';
+    errorMessage.value = missingMsg;
+    openStatusModal({
+      type: 'warning',
+      title: 'ข้อมูลไม่ครบถ้วน',
+      message: missingMsg
+    });
+    return;
+  }
+
+  loading.value = true;
   syncRememberUsername();
 
   try {
     const response = await axios.post('/backend/login.php', {
-      username: form.username,
+      username: form.username.trim(),
       password: form.password
     });
 
@@ -811,32 +980,33 @@ const handleLogin = async () => {
         localStorage.setItem('user_name', response.data.user.name);
         localStorage.setItem('last_activity', Date.now());
 
-        Swal.fire({
-          icon: 'success',
-          title: 'เข้าสู่ระบบสำเร็จ',
-          text: `สวัสดีคุณ ${response.data.user.name}`,
-          timer: 2000,
-          showConfirmButton: false,
-          background: '#fff',
-          iconColor: '#6200ea'
-        }).then(() => {
-          const redirectPath = route.query.redirect || '/home-backoffice';
-          router.push(redirectPath);
+        openStatusModal({
+          type: 'success',
+          title: 'เข้าสู่ระบบสำเร็จ!',
+          message: `สวัสดีคุณ ${response.data.user.name}`,
+          autoCloseMs: 1800,
+          onClose: () => {
+            const redirectPath = route.query.redirect || '/home-backoffice';
+            router.push(redirectPath);
+          }
         });
       }
     } else {
       errorMessage.value = response.data.message;
-      Swal.fire({
-        icon: 'warning',
+      openStatusModal({
+        type: 'warning',
         title: 'ไม่สามารถเข้าใช้งานได้',
-        text: response.data.message,
-        confirmButtonColor: '#6200ea'
+        message: response.data.message
       });
     }
   } catch (error) {
     let msg = error.response?.data?.message || 'เกิดข้อผิดพลาดในการเชื่อมต่อเซิร์ฟเวอร์';
     errorMessage.value = msg;
-    Swal.fire({ icon: 'error', title: 'ผิดพลาด', text: msg, confirmButtonColor: '#d33' });
+    openStatusModal({
+      type: 'error',
+      title: 'เข้าสู่ระบบไม่สำเร็จ',
+      message: msg
+    });
   } finally {
     loading.value = false;
   }
@@ -1300,7 +1470,64 @@ const submitForgotPassword = async () => {
 
 .forgot-floating-icon.is-success {
   background: linear-gradient(135deg, #10b981 0%, #059669 100%);
-  box-shadow: 0 10px 24px rgba(16, 185, 129, 0.32);
+  box-shadow: 0 10px 24px rgba(16, 185, 129, 0.34);
+}
+
+.forgot-floating-icon.is-warning {
+  background: linear-gradient(135deg, #fbbf24 0%, #f97316 100%);
+  box-shadow: 0 10px 24px rgba(249, 115, 22, 0.34);
+}
+
+.forgot-floating-icon.is-error {
+  background: linear-gradient(135deg, #ff4d6d 0%, #e11d48 100%);
+  box-shadow: 0 10px 24px rgba(225, 29, 72, 0.36);
+}
+
+.status-modal-card {
+  max-width: 410px;
+}
+
+.text-status-success {
+  color: #059669 !important;
+}
+
+.text-status-warning {
+  color: #d97706 !important;
+}
+
+.text-status-error {
+  color: #e11d48 !important;
+}
+
+.status-modal-text {
+  white-space: pre-line;
+  font-size: 0.94rem;
+}
+
+.status-progress-track {
+  width: 160px;
+  height: 5px;
+  border-radius: 999px;
+  background: #ede9fe;
+  overflow: hidden;
+}
+
+.status-progress-bar {
+  height: 100%;
+  width: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #9d4edd 0%, #5e00eb 100%);
+  animation: statusShrink 1.8s linear forwards;
+  transform-origin: left center;
+}
+
+@keyframes statusShrink {
+  from {
+    transform: scaleX(1);
+  }
+  to {
+    transform: scaleX(0);
+  }
 }
 
 .forgot-title {
