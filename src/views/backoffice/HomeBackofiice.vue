@@ -1,14 +1,43 @@
 <template>
-  <div class="page-container min-vh-100 bg-light py-5">
+  <div class="page-container min-vh-100 py-5">
     <div class="container-xxl">
+      <!-- Profile Loading Skeleton (prevents layout jump on initial load) -->
+      <div v-if="loadingProfile && !userProfile.fullname" class="row justify-content-center mb-5">
+        <div class="col-12 d-flex justify-content-center">
+          <div class="profile-card profile-skeleton-card p-4 p-md-5 rounded-5 position-relative overflow-hidden d-flex flex-column flex-md-row align-items-center gap-4">
+            <div class="skeleton-shimmer rounded-circle flex-shrink-0" style="width: 140px; height: 140px;"></div>
+            <div class="flex-grow-1 w-100 text-center text-md-start">
+              <div class="skeleton-shimmer rounded-pill mb-2 mx-auto mx-md-0" style="width: 130px; height: 18px;"></div>
+              <div class="skeleton-shimmer rounded-pill mb-3 mx-auto mx-md-0" style="width: 260px; height: 34px;"></div>
+              <div class="skeleton-shimmer rounded-pill mb-2 mx-auto mx-md-0" style="width: 190px; height: 22px;"></div>
+              <div class="skeleton-shimmer rounded-pill mx-auto mx-md-0" style="width: 170px; height: 34px;"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
       <!-- User Profile Header -->
-      <div v-if="userProfile.fullname" class="row justify-content-center mb-5 fade-in-up">
-        <div class="col-12">
+      <div v-else-if="userProfile.fullname" class="row justify-content-center mb-5 fade-in-up">
+        <div class="col-12 d-flex justify-content-center">
           <div
-            class="profile-card p-4 p-md-5 rounded-5 shadow text-white position-relative overflow-hidden"
+            class="profile-card p-4 p-md-5 rounded-5 text-white position-relative overflow-hidden"
           >
+            <div class="profile-glow-spot" aria-hidden="true"></div>
             <div class="bg-decoration-circle-1"></div>
             <div class="bg-decoration-circle-2"></div>
+
+            <!-- Soft Cloud Wave Accent at Bottom Right of Banner -->
+            <svg
+              class="profile-cloud-accent"
+              viewBox="0 0 1200 110"
+              preserveAspectRatio="none"
+              aria-hidden="true"
+            >
+              <path
+                fill="rgba(255, 255, 255, 0.08)"
+                d="M0,110 L420,110 C465,78 535,74 585,96 C635,62 725,58 785,88 C845,52 940,50 1005,82 C1065,48 1145,46 1200,72 L1200,110 Z"
+              />
+            </svg>
 
             <!-- Animated ECG / Heartbeat Line -->
             <svg
@@ -69,20 +98,20 @@
                   </div>
                   <div
                     v-if="userProfile.department"
-                    class="d-inline-flex align-items-center bg-white bg-opacity-20 backdrop-blur rounded-pill px-4 py-2 border border-white border-opacity-25"
+                    class="dept-pill d-inline-flex align-items-center rounded-pill px-4 py-2 shadow-sm"
                   >
-                    <i class="bi bi-building-fill me-2 fs-5 text-primary"></i>
-                    <span class="fs-6 text-dark">{{ userProfile.department }}</span>
+                    <i class="bi bi-building-fill me-2 fs-5 text-purple-theme"></i>
+                    <span class="fs-6 fw-semibold text-dept-label">{{ userProfile.department }}</span>
                   </div>
                 </div>
               </div>
               <div class="ms-md-auto mt-4 mt-md-0">
                 <button
                   @click="logout"
-                  class="btn btn-light btn-lg rounded-pill px-4 fw-bold shadow-sm d-flex align-items-center gap-2 hover-scale"
+                  class="btn btn-logout-pill btn-lg rounded-pill px-4 fw-bold d-flex align-items-center gap-2 hover-scale"
                 >
-                  <i class="bi bi-box-arrow-right text-danger"></i>
-                  <span class="text-danger">ออกจากระบบ</span>
+                  <i class="bi bi-box-arrow-right"></i>
+                  <span>ออกจากระบบ</span>
                 </button>
               </div>
             </div>
@@ -93,19 +122,19 @@
       <!-- Menu Grid -->
       <div class="row justify-content-center g-4 fade-in-up delay-100">
         <div class="col-12" ref="menuGrid">
-          <div class="d-flex flex-wrap align-items-center justify-content-between gap-3 mb-4 px-2">
+          <div class="d-flex flex-wrap align-items-center justify-content-between gap-3 mb-3 px-2">
             <div class="d-flex align-items-center">
-              <div class="bg-primary rounded-pill me-3" style="width: 5px; height: 25px"></div>
+              <div class="section-accent-bar rounded-pill me-3"></div>
               <h4 class="fw-bold text-dark m-0">เมนูหลัก</h4>
               <span
-                v-if="menuSearch.trim() !== '' && visibleMenuCount >= 0"
+                v-if="(menuSearch.trim() !== '' || activeCategory !== 'all') && visibleMenuCount >= 0"
                 class="badge bg-primary-subtle text-primary rounded-pill ms-2 px-2 py-1"
               >
                 พบ {{ visibleMenuCount }} เมนู
               </span>
             </div>
-            <div class="input-group shadow-sm rounded-pill overflow-hidden bg-white border" style="max-width: 340px;">
-              <span class="input-group-text bg-white border-0 ps-3 text-muted">
+            <div class="search-pill-box input-group rounded-pill overflow-hidden bg-white" style="max-width: 350px;">
+              <span class="input-group-text bg-white border-0 ps-3 text-purple-theme">
                 <i class="bi bi-search"></i>
               </span>
               <input
@@ -127,8 +156,79 @@
             </div>
           </div>
 
+          <!-- Category Quick Filter Pills -->
+          <div v-if="visibleCategories.length > 1" class="d-flex flex-wrap align-items-center gap-2 mb-4 px-2">
+            <button
+              v-for="cat in visibleCategories"
+              :key="cat.id"
+              type="button"
+              class="cat-filter-pill"
+              :class="{ active: activeCategory === cat.id }"
+              @click="activeCategory = cat.id"
+            >
+              <i :class="cat.icon" class="me-1"></i>{{ cat.label }}
+            </button>
+            <span class="ms-auto small text-muted d-none d-lg-inline-flex align-items-center gap-1">
+              <i class="bi bi-star-fill text-warning"></i> คลิกไอคอนดาวบนการ์ดเพื่อปักหมุดเมนูด่วน
+            </span>
+          </div>
+
+          <!-- Pinned Quick Access Strip (เมนูด่วนของฉัน) -->
+          <div
+            v-if="pinnedMenuCards.length > 0 && activeCategory === 'all' && menuSearch.trim() === ''"
+            class="pinned-menus-box mb-4 p-3 p-md-4 rounded-4"
+          >
+            <div class="d-flex align-items-center justify-content-between mb-3">
+              <h6 class="fw-bold mb-0 d-flex align-items-center gap-2 text-purple-dark">
+                <i class="bi bi-star-fill text-warning"></i>
+                <span>เมนูด่วนของฉัน</span>
+                <span class="badge bg-primary-subtle text-primary rounded-pill px-2 py-1">{{ pinnedMenuCards.length }}</span>
+              </h6>
+              <button
+                type="button"
+                class="btn btn-sm btn-link text-muted text-decoration-none p-0 small"
+                @click="clearAllPins"
+              >
+                ล้างรายการปักหมุด
+              </button>
+            </div>
+            <div class="row g-3">
+              <div
+                v-for="pm in pinnedMenuCards"
+                :key="'pin-' + pm.key"
+                class="col-6 col-md-4 col-lg-3"
+              >
+                <div
+                  class="nav-card pinned-card h-100 rounded-4 p-3 position-relative overflow-hidden cursor-pointer group"
+                  :class="pm.accentClass"
+                  @click="triggerPinnedMenu(pm.key)"
+                >
+                  <button
+                    type="button"
+                    class="pin-star-btn is-pinned"
+                    title="เลิกปักหมุดเมนูนี้"
+                    @click.stop="togglePinMenu(pm.key)"
+                  >
+                    <i class="bi bi-star-fill"></i>
+                  </button>
+                  <span v-if="pm.badgeCount > 0" class="menu-live-badge">
+                    {{ pm.badgeCount }} งานค้าง
+                  </span>
+                  <div class="position-relative z-1 d-flex flex-column h-100">
+                    <div class="icon-box-small d-inline-flex align-items-center justify-content-center">
+                      <i :class="pm.iconClass"></i>
+                    </div>
+                    <h6 class="fw-bold mb-1">{{ pm.title }}</h6>
+                    <p v-if="pm.subtitle" class="text-muted small">{{ pm.subtitle }}</p>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
           <!-- Category 1: บริการไอทีและทรัพย์สิน (IT Support & Assets) -->
           <template v-if="showStaffCategory">
+            <div class="menu-category-section" data-cat="staff">
             <h6 class="fw-bold text-secondary mb-3 mt-1 border-bottom pb-2">
               <i class="bi bi-pc-display me-2 text-primary"></i>สำหรับเจ้าหน้าที่
             </h6>
@@ -254,6 +354,9 @@
                   class="nav-card h-100 bg-gradient-teal text-white rounded-4 shadow-sm p-4 position-relative overflow-hidden cursor-pointer group"
                   @click="goToGeneralRepair"
                 >
+                  <span v-if="menuBadges.general_repair > 0" class="menu-live-badge">
+                    {{ menuBadges.general_repair }} งานค้าง
+                  </span>
                   <div
                     class="card-bg-decoration bg-white opacity-10 group-hover-opacity-20 transition-all"
                   ></div>
@@ -292,6 +395,9 @@
                   class="nav-card h-100 bg-gradient-blue text-white rounded-4 shadow-sm p-4 position-relative overflow-hidden cursor-pointer group"
                   @click="goToComputerRepair"
                 >
+                  <span v-if="menuBadges.computer_repair > 0" class="menu-live-badge">
+                    {{ menuBadges.computer_repair }} งานค้าง
+                  </span>
                   <div
                     class="card-bg-decoration bg-white opacity-10 group-hover-opacity-20 transition-all"
                   ></div>
@@ -377,6 +483,9 @@
                   class="nav-card h-100 bg-gradient-teal text-white rounded-4 shadow-sm p-4 position-relative overflow-hidden cursor-pointer group"
                   @click="openRequisitionWarehouseModal"
                 >
+                  <span v-if="menuBadges.inventory_my_req > 0" class="menu-live-badge">
+                    รออนุมัติ {{ menuBadges.inventory_my_req }}
+                  </span>
                   <div
                     class="card-bg-decoration bg-white opacity-10 group-hover-opacity-20 transition-all"
                   ></div>
@@ -388,6 +497,7 @@
                         <i class="bi bi-boxes fs-4"></i>
                       </div>
                       <span
+                        v-if="!menuBadges.inventory_my_req"
                         class="badge bg-white bg-opacity-25 text-white rounded-pill px-2 py-1 fw-bold"
                         style="font-size: 0.65rem"
                       >
@@ -599,10 +709,12 @@
                 </div>
               </div>
             </div>
+            </div>
           </template>
 
           <!-- Category: ห้องคลอด (LR) -->
           <template v-if="showLrCategory">
+            <div class="menu-category-section" data-cat="lr">
             <h6 class="fw-bold text-secondary mb-3 mt-4 border-bottom pb-2">
               <i class="bi bi-heart-pulse-fill me-2 text-danger"></i>ห้องคลอด (LR)
             </h6>
@@ -735,18 +847,12 @@
                 </div>
               </div>
             </div>
+            </div>
           </template>
 
           <!-- Category Inventory System (Phase 1-3) -->
-          <template
-            v-if="
-              isInventoryAdmin ||
-              hasPermission('menu_pharmacy_material_manage') ||
-              hasPermission('menu_med_material_manage') ||
-              hasPermission('menu_gm_material_manage') ||
-              hasWarehouseAccess
-            "
-          >
+          <template v-if="hasInventoryCategoryAccess">
+            <div class="menu-category-section" data-cat="inventory">
             <h6 class="fw-bold text-secondary mb-3 mt-4 border-bottom pb-2">
               <i class="bi bi-box-seam me-2 text-primary"></i>ระบบคลังวัสดุรวมศูนย์ (Inventory
               System)
@@ -758,6 +864,9 @@
                   class="nav-card h-100 bg-gradient-blue text-white rounded-4 shadow-sm p-3 position-relative overflow-hidden cursor-pointer group"
                   @click="openWarehouseSelectModal"
                 >
+                  <span v-if="menuBadges.inventory_manage > 0" class="menu-live-badge">
+                    ใบเบิกใหม่ {{ menuBadges.inventory_manage }}
+                  </span>
                   <div
                     class="card-bg-decoration bg-white opacity-10 group-hover-opacity-20 transition-all"
                   ></div>
@@ -786,9 +895,11 @@
                 </div>
               </div>
             </div>
+            </div>
           </template>
 
           <template v-if="hasGMAccess">
+            <div class="menu-category-section" data-cat="gm">
             <h6 class="fw-bold text-secondary mb-3 mt-4 border-bottom pb-2">
               <i class="bi bi-graph-up me-2 text-primary"></i>งานบริหาร
             </h6>
@@ -827,10 +938,12 @@
                 </div>
               </div>
             </div>
+            </div>
           </template>
 
           <!-- Category 2: รายงานและสถิติ (Reports & Analytics) -->
           <template v-if="isItAdmin">
+            <div class="menu-category-section" data-cat="it">
             <h6 class="fw-bold text-secondary mb-3 mt-4 border-bottom pb-2">
               <i class="bi bi-graph-up me-2 text-primary"></i>งานบริการ IT และทรัพย์สิน
             </h6>
@@ -1005,10 +1118,12 @@
                 </div>
               </div>
             </div>
+            </div>
           </template>
 
           <!-- Category 3: การจัดการองค์กร (Management & Admin) -->
           <template v-if="isAdmin">
+            <div class="menu-category-section" data-cat="admin">
             <h6 class="fw-bold text-secondary mb-3 mt-4 border-bottom pb-2">
               <i class="bi bi-gear-fill me-2 text-primary"></i>สำหรับ Admin
             </h6>
@@ -1372,19 +1487,22 @@
                 </div>
               </div>
             </div>
+            </div>
           </template>
 
           <div
-            v-if="menuSearch.trim() !== '' && visibleMenuCount === 0"
+            v-if="(menuSearch.trim() !== '' || activeCategory !== 'all') && visibleMenuCount === 0"
             class="text-center py-5 bg-white rounded-4 shadow-sm border my-3"
           >
             <i class="bi bi-search fs-1 text-muted opacity-50 d-block mb-2"></i>
-            <h6 class="fw-bold text-dark mb-1">ไม่พบเมนูที่ตรงกับ "{{ menuSearch }}"</h6>
-            <p class="text-muted small mb-3">ลองใช้คำค้นหาอื่น เช่น เบิก, คลัง, ตารางเวร, รายงาน</p>
+            <h6 class="fw-bold text-dark mb-1">
+              ไม่พบเมนูที่ตรงกับเงื่อนไข{{ menuSearch.trim() ? ` "${menuSearch}"` : '' }}
+            </h6>
+            <p class="text-muted small mb-3">ลองใช้คำค้นหาอื่น หรือเลือกแสดงทุกหมวดหมู่</p>
             <button
               type="button"
               class="btn btn-sm btn-outline-primary rounded-pill px-3"
-              @click="menuSearch = ''"
+              @click="resetMenuFilters"
             >
               แสดงเมนูทั้งหมด
             </button>
@@ -1730,6 +1848,7 @@ export default {
   name: 'HomeBackofiice',
   data() {
     return {
+      loadingProfile: true,
       userProfile: {
         fullname: '',
         department: '',
@@ -1746,7 +1865,16 @@ export default {
       deptScheduleGroups: [],
       deptScheduleSearch: '',
       menuSearch: '',
-      visibleMenuCount: -1
+      activeCategory: 'all',
+      visibleMenuCount: -1,
+      pinnedMenuKeys: [],
+      availableMenus: [],
+      menuBadges: {
+        general_repair: 0,
+        computer_repair: 0,
+        inventory_manage: 0,
+        inventory_my_req: 0
+      }
     };
   },
   computed: {
@@ -1760,19 +1888,26 @@ export default {
       );
     },
     showStaffCategory() {
-      return this.hasPermission([
-        'menu_time_in_out',
-        'menu_computer_repair',
-        'menu_general_repair',
-        'menu_it_material_req',
-        'menu_gm_material_req',
-        'menu_data_report',
-        'menu_report_center',
-        'menu_borrow_it',
-        'menu_revenue_report',
-        'menu_projects',
-        'backoffice_staff_all'
-      ]);
+      return (
+        Boolean(this.userProfile?.fullname) ||
+        this.hasWarehouseAccess ||
+        this.hasDeptScheduleAccess ||
+        this.isInventoryAdmin ||
+        this.hasPermission([
+          'menu_time_in_out',
+          'menu_computer_repair',
+          'menu_general_repair',
+          'menu_it_material_req',
+          'menu_gm_material_req',
+          'menu_inventory_req',
+          'menu_data_report',
+          'menu_report_center',
+          'menu_borrow_it',
+          'menu_revenue_report',
+          'menu_projects',
+          'backoffice_staff_all'
+        ])
+      );
     },
     showLrCategory() {
       return this.hasPermission([
@@ -1781,6 +1916,15 @@ export default {
         'menu_lr_risk',
         'menu_ok_emergency'
       ]);
+    },
+    hasInventoryCategoryAccess() {
+      return (
+        this.isInventoryAdmin ||
+        this.hasPermission('menu_pharmacy_material_manage') ||
+        this.hasPermission('menu_med_material_manage') ||
+        this.hasPermission('menu_gm_material_manage') ||
+        this.hasWarehouseAccess
+      );
     },
     hasGMAccess() {
       return this.hasPermission(['menu_procurement']);
@@ -1812,6 +1956,20 @@ export default {
         'menu_inventory_admin',
         'menu_inventory_manage'
       ]);
+    },
+    visibleCategories() {
+      const cats = [{ id: 'all', label: 'ทั้งหมด', icon: 'bi bi-grid-fill' }];
+      if (this.showStaffCategory) cats.push({ id: 'staff', label: 'เจ้าหน้าที่', icon: 'bi bi-pc-display' });
+      if (this.showLrCategory) cats.push({ id: 'lr', label: 'ห้องคลอด (LR)', icon: 'bi bi-heart-pulse-fill' });
+      if (this.hasInventoryCategoryAccess) cats.push({ id: 'inventory', label: 'คลังวัสดุ', icon: 'bi bi-box-seam' });
+      if (this.hasGMAccess) cats.push({ id: 'gm', label: 'งานบริหาร', icon: 'bi bi-graph-up' });
+      if (this.isItAdmin) cats.push({ id: 'it', label: 'บริการ IT', icon: 'bi bi-hdd-network' });
+      if (this.isAdmin) cats.push({ id: 'admin', label: 'สำหรับ Admin', icon: 'bi bi-gear-fill' });
+      return cats;
+    },
+    pinnedMenuCards() {
+      const map = new Map(this.availableMenus.map((m) => [m.key, m]));
+      return this.pinnedMenuKeys.map((k) => map.get(k)).filter(Boolean);
     }
   },
   methods: {
@@ -1824,37 +1982,205 @@ export default {
       }
       return userPerms.includes(keys);
     },
-    async fetchUserProfile() {
+    getPinStorageKey() {
+      const uid = this.userProfile?.id || this.userProfile?.user_id || localStorage.getItem('user_id') || 'default';
+      return `hosoffice_pinned_menus_${uid}`;
+    },
+    loadPinnedMenus() {
       try {
-        const response = await axios.get('/api-hosoffice/get_user_profile.php');
-        if (response.data.status === 'success') {
-          this.userProfile = response.data;
-          const userId = response.data.id || response.data.user_id || '';
-          if (userId) {
-            axios.get(`/api-digital/inventory/warehouses.php?user_id=${userId}&is_admin=${this.isInventoryAdmin ? 1 : 0}`)
-              .then(wRes => {
-                if (wRes.data && wRes.data.status === 'success' && wRes.data.data?.length > 0) {
-                  this.hasWarehouseAccess = true;
-                }
-              }).catch(() => {});
-            axios.get(`/api-digital/dept_schedule/api.php?action=groups&user_id=${userId}&is_admin=${this.hasPermission(['administrator']) ? 1 : 0}`)
-              .then(dRes => {
-                if (dRes.data && dRes.data.status === 'success' && dRes.data.data?.length > 0) {
-                  this.hasDeptScheduleAccess = true;
-                }
-              }).catch(() => {});
+        const raw = localStorage.getItem(this.getPinStorageKey());
+        const parsed = JSON.parse(raw || '[]');
+        this.pinnedMenuKeys = Array.isArray(parsed) ? parsed.filter(Boolean) : [];
+      } catch {
+        this.pinnedMenuKeys = [];
+      }
+    },
+    savePinnedMenus() {
+      try {
+        localStorage.setItem(this.getPinStorageKey(), JSON.stringify(this.pinnedMenuKeys));
+      } catch {
+        // ignore storage quota errors
+      }
+    },
+    togglePinMenu(key) {
+      if (!key) return;
+      const idx = this.pinnedMenuKeys.indexOf(key);
+      if (idx >= 0) {
+        this.pinnedMenuKeys.splice(idx, 1);
+      } else {
+        this.pinnedMenuKeys.push(key);
+      }
+      this.savePinnedMenus();
+      this.$nextTick(() => this.syncInteractiveMenuCards());
+    },
+    clearAllPins() {
+      this.pinnedMenuKeys = [];
+      this.savePinnedMenus();
+      this.$nextTick(() => this.syncInteractiveMenuCards());
+    },
+    triggerPinnedMenu(key) {
+      const root = this.$refs.menuGrid;
+      if (!root || !key) return;
+      const cards = root.querySelectorAll('.menu-category-section .nav-card');
+      for (const card of cards) {
+        if (card.dataset.menuKey === key) {
+          const parentLink = card.closest('a[href]');
+          if (parentLink) {
+            parentLink.click();
+          } else {
+            card.click();
           }
-        }
-      } catch (error) {
-        console.error('Failed to load profile', error);
-        if (error.response && error.response.data) {
-          console.log('Debug Auth Error:', error.response.data);
+          break;
         }
       }
     },
-    // isAdmin moved to computed
+    syncInteractiveMenuCards() {
+      const root = this.$refs.menuGrid;
+      if (!root) return;
+      const cards = root.querySelectorAll('.menu-category-section .nav-card');
+      const collected = [];
+      const seenKeys = new Set();
+
+      cards.forEach((card) => {
+        const h6 = card.querySelector('h6');
+        const p = card.querySelector('p');
+        const iconEl = card.querySelector('.icon-box-small i, .icon-box i');
+        const titleText = (h6?.textContent || '').trim();
+        const keyAttr = (h6?.getAttribute('title') || titleText).trim();
+        if (!keyAttr) return;
+
+        card.dataset.menuKey = keyAttr;
+        const isPinned = this.pinnedMenuKeys.includes(keyAttr);
+
+        // Inject or update star pin button on each card
+        let starBtn = card.querySelector('.pin-star-btn');
+        if (!starBtn) {
+          starBtn = document.createElement('button');
+          starBtn.type = 'button';
+          starBtn.className = 'pin-star-btn';
+          starBtn.addEventListener('click', (ev) => {
+            ev.preventDefault();
+            ev.stopPropagation();
+            this.togglePinMenu(keyAttr);
+          });
+          card.appendChild(starBtn);
+        }
+        starBtn.classList.toggle('is-pinned', isPinned);
+        starBtn.title = isPinned ? 'เลิกปักหมุดเมนูนี้' : 'ปักหมุดไว้ในเมนูด่วน';
+        starBtn.innerHTML = isPinned ? '<i class="bi bi-star-fill"></i>' : '<i class="bi bi-star"></i>';
+
+        if (!seenKeys.has(keyAttr)) {
+          seenKeys.add(keyAttr);
+          const accentClasses = Array.from(card.classList).filter(
+            (c) => c.startsWith('bg-gradient-') || c.startsWith('border-')
+          );
+          let badgeCount = 0;
+          if (keyAttr.includes('แจ้งซ่อมบำรุงทั่วไป')) badgeCount = this.menuBadges.general_repair || 0;
+          else if (keyAttr.includes('แจ้งซ่อมคอมพิวเตอร์')) badgeCount = this.menuBadges.computer_repair || 0;
+          else if (keyAttr.includes('เบิกวัสดุแบบรวมศูนย์')) badgeCount = this.menuBadges.inventory_my_req || 0;
+          else if (keyAttr.includes('ระบบคลังวัสดุ')) badgeCount = this.menuBadges.inventory_manage || 0;
+
+          collected.push({
+            key: keyAttr,
+            title: titleText || keyAttr,
+            subtitle: (p?.textContent || '').trim(),
+            iconClass: iconEl?.className || 'bi bi-app-indicator fs-4',
+            accentClass: accentClasses.join(' '),
+            badgeCount
+          });
+        }
+      });
+
+      this.availableMenus = collected;
+    },
+    async fetchHomeBadges() {
+      try {
+        const res = await axios.get('/api-digital/home_badges.php');
+        if (res.data?.status === 'success' && res.data.badges) {
+          this.menuBadges = {
+            ...this.menuBadges,
+            ...res.data.badges
+          };
+          this.$nextTick(() => this.syncInteractiveMenuCards());
+        }
+      } catch {
+        // non-blocking badge lookup
+      }
+    },
+    clearClientSession() {
+      [
+        'user_token',
+        'user_name',
+        'user_id',
+        'last_activity',
+        'selected_warehouse_id',
+        'selected_warehouse_code',
+        'selected_warehouse_name',
+        'selected_warehouse_access_level'
+      ].forEach((k) => localStorage.removeItem(k));
+    },
+    async fetchUserProfile() {
+      if (!localStorage.getItem('user_token')) {
+        this.loadingProfile = false;
+        this.$router.replace('/login');
+        return;
+      }
+      this.loadingProfile = true;
+      try {
+        const response = await axios.get('/api-hosoffice/get_user_profile.php');
+        if (response.data && response.data.status === 'success') {
+          this.userProfile = response.data;
+          const userId = response.data.id || response.data.user_id || '';
+          if (userId) {
+            localStorage.setItem('user_id', String(userId));
+          }
+          this.loadPinnedMenus();
+          this.fetchHomeBadges();
+
+          if (userId) {
+            axios
+              .get(`/api-digital/inventory/warehouses.php?user_id=${userId}&is_admin=${this.isInventoryAdmin ? 1 : 0}`)
+              .then((wRes) => {
+                if (wRes.data && wRes.data.status === 'success' && wRes.data.data?.length > 0) {
+                  this.hasWarehouseAccess = true;
+                  this.$nextTick(() => this.syncInteractiveMenuCards());
+                }
+              })
+              .catch(() => {});
+            axios
+              .get(
+                `/api-digital/dept_schedule/api.php?action=groups&user_id=${userId}&is_admin=${
+                  this.hasPermission(['administrator']) ? 1 : 0
+                }`
+              )
+              .then((dRes) => {
+                if (dRes.data && dRes.data.status === 'success' && dRes.data.data?.length > 0) {
+                  this.hasDeptScheduleAccess = true;
+                  this.$nextTick(() => this.syncInteractiveMenuCards());
+                }
+              })
+              .catch(() => {});
+          }
+
+          this.$nextTick(() => {
+            this.syncInteractiveMenuCards();
+            this.filterMenuCards();
+          });
+        } else {
+          this.clearClientSession();
+          this.$router.replace('/login');
+        }
+      } catch (error) {
+        console.error('Failed to load profile', error);
+        if (error?.response?.status === 401 || error?.response?.status === 403) {
+          this.clearClientSession();
+          this.$router.replace('/login');
+        }
+      } finally {
+        this.loadingProfile = false;
+      }
+    },
     async goToReportCenter() {
-      // Check if Admin
       if (this.isAdmin) {
         const result = await Swal.fire({
           icon: 'question',
@@ -1863,7 +2189,7 @@ export default {
           showCancelButton: true,
           confirmButtonText: 'หน้าจัดการ (Admin)',
           cancelButtonText: 'ดูรายงานทั่วไป',
-          confirmButtonColor: '#4f46e5',
+          confirmButtonColor: '#6a00f4',
           cancelButtonColor: '#64748b'
         });
         if (result.isConfirmed) {
@@ -1931,9 +2257,6 @@ export default {
     },
     goToReport() {
       this.$router.push({ path: '/report' });
-    },
-    goToReportCenter() {
-      this.$router.push({ path: '/report-center' });
     },
     goToFingerScan() {
       this.$router.push({ path: '/finger-scan' });
@@ -2060,33 +2383,48 @@ export default {
       this.showWarehouseModal = false;
       this.$router.push({ path: '/inventory-dashboard', query: { tab: 'settings' } });
     },
+    resetMenuFilters() {
+      this.menuSearch = '';
+      this.activeCategory = 'all';
+    },
     filterMenuCards() {
       const root = this.$refs.menuGrid;
       if (!root) return;
       const q = String(this.menuSearch || '').trim().toLowerCase();
+      const cat = this.activeCategory || 'all';
       let totalVisible = 0;
 
-      const rows = root.querySelectorAll('.row');
-      rows.forEach((row) => {
-        const cols = Array.from(row.children).filter((el) => el.querySelector('.nav-card'));
-        if (cols.length === 0) return;
+      const sections = root.querySelectorAll('.menu-category-section');
+      sections.forEach((sec) => {
+        const secCat = sec.dataset.cat || '';
+        const catMatched = cat === 'all' || secCat === cat;
+        if (!catMatched) {
+          sec.style.display = 'none';
+          return;
+        }
 
-        let rowVisible = 0;
-        cols.forEach((col) => {
-          const text = (col.textContent || '').toLowerCase();
-          const matched = q === '' || text.includes(q);
-          col.style.display = matched ? '' : 'none';
-          if (matched) {
-            rowVisible++;
-            totalVisible++;
-          }
+        let secVisible = 0;
+        const rows = sec.querySelectorAll('.row');
+        rows.forEach((row) => {
+          const cols = Array.from(row.children).filter((el) => el.querySelector('.nav-card'));
+          let rowVisible = 0;
+          cols.forEach((col) => {
+            const card = col.querySelector('.nav-card');
+            const titleText = (card?.querySelector('h6')?.textContent || '').toLowerCase();
+            const subText = (card?.querySelector('p')?.textContent || '').toLowerCase();
+            const attrText = (card?.querySelector('h6')?.getAttribute('title') || '').toLowerCase();
+            const matched = q === '' || titleText.includes(q) || subText.includes(q) || attrText.includes(q);
+            col.style.display = matched ? '' : 'none';
+            if (matched) {
+              rowVisible++;
+              secVisible++;
+              totalVisible++;
+            }
+          });
+          row.style.display = rowVisible === 0 && (q !== '' || cat !== 'all') ? 'none' : '';
         });
 
-        row.style.display = q !== '' && rowVisible === 0 ? 'none' : '';
-        const prev = row.previousElementSibling;
-        if (prev && prev.tagName === 'H6') {
-          prev.style.display = q !== '' && rowVisible === 0 ? 'none' : '';
-        }
+        sec.style.display = secVisible === 0 && (q !== '' || cat !== 'all') ? 'none' : '';
       });
 
       this.visibleMenuCount = totalVisible;
@@ -2099,24 +2437,33 @@ export default {
         showCancelButton: true,
         confirmButtonText: '<i class="bi bi-box-arrow-right me-1"></i> ออกจากระบบ',
         cancelButtonText: 'ยกเลิก',
-        confirmButtonColor: '#dc2626',
+        confirmButtonColor: '#e11d48',
         cancelButtonColor: '#64748b',
         reverseButtons: true
       });
       if (result.isConfirmed) {
-        localStorage.removeItem('user_token');
+        try {
+          await axios.post('/backend/logout.php');
+        } catch {
+          // Proceed with client logout even if network call fails
+        }
+        this.clearClientSession();
         await Swal.fire({
           icon: 'success',
           title: 'ออกจากระบบเรียบร้อยแล้ว',
           timer: 1000,
-          showConfirmButton: false
+          showConfirmButton: false,
+          iconColor: '#6a00f4'
         });
-        this.$router.push('/login');
+        this.$router.replace('/login');
       }
     }
   },
   watch: {
     menuSearch() {
+      this.$nextTick(() => this.filterMenuCards());
+    },
+    activeCategory() {
       this.$nextTick(() => this.filterMenuCards());
     }
   },
@@ -2127,22 +2474,126 @@ export default {
 </script>
 
 <style scoped>
-/* Page Background */
+/* Page Background - Crisp White with Soft Lavender Undertone */
 .page-container {
-  background-color: #f1f3f5;
+  background: linear-gradient(180deg, #faf8ff 0%, #ffffff 42%, #f9f7ff 100%);
 }
 
-/* Profile Section */
+/* Harmonize Primary Utilities inside HomeBackoffice to Vibrant Purple Theme */
+.text-purple-theme,
+.page-container :deep(.text-primary),
+.text-primary {
+  color: #6a00f4 !important;
+}
+
+.bg-primary {
+  background: linear-gradient(135deg, #7b2ff7 0%, #5e00eb 100%) !important;
+}
+
+.bg-primary-subtle {
+  background-color: #f3e8ff !important;
+  color: #5e00eb !important;
+}
+
+.border-primary-subtle {
+  border-color: #ddd6fe !important;
+}
+
+.btn-outline-primary {
+  color: #6a00f4;
+  border-color: #7b2ff7;
+}
+
+.btn-outline-primary:hover {
+  background: linear-gradient(135deg, #7b2ff7 0%, #5e00eb 100%);
+  border-color: #5e00eb;
+  color: #ffffff;
+}
+
+/* Profile Hero Card - Matching Login Cloud-Wave Purple Palette */
 .profile-card {
-  background: linear-gradient(135deg, #4e73df 0%, #224abe 100%);
+  background: linear-gradient(135deg, #7b2ff7 0%, #5e00eb 50%, #3c099c 100%);
   border: none;
-  transition: transform 0.3s ease;
-  width: 1300px;
-  height: 300px;
+  transition: transform 0.3s ease, box-shadow 0.3s ease;
+  width: 100%;
+  max-width: 1300px;
+  min-height: 295px;
+  box-shadow:
+    0 24px 55px rgba(74, 12, 182, 0.24),
+    0 8px 20px rgba(60, 9, 156, 0.12);
 }
 
 .profile-card:hover {
   transform: translateY(-2px);
+  box-shadow:
+    0 28px 62px rgba(74, 12, 182, 0.28),
+    0 10px 24px rgba(60, 9, 156, 0.15);
+}
+
+.profile-glow-spot {
+  position: absolute;
+  top: -70px;
+  right: 12%;
+  width: 280px;
+  height: 200px;
+  background: radial-gradient(circle, rgba(56, 189, 248, 0.38) 0%, rgba(123, 47, 247, 0) 70%);
+  pointer-events: none;
+  z-index: 0;
+}
+
+.profile-cloud-accent {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  width: 100%;
+  height: 95px;
+  pointer-events: none;
+  z-index: 0;
+}
+
+.dept-pill {
+  background: #ffffff;
+  border: 1.5px solid rgba(255, 255, 255, 0.85);
+}
+
+.text-dept-label {
+  color: #2e1065;
+}
+
+.btn-logout-pill {
+  background: #ffffff;
+  color: #e11d48;
+  border: none;
+  box-shadow: 0 10px 24px rgba(24, 0, 68, 0.22);
+  transition: transform 0.22s ease, box-shadow 0.22s ease, background-color 0.22s ease;
+}
+
+.btn-logout-pill:hover {
+  background: #fff1f2;
+  color: #be123c;
+  box-shadow: 0 14px 28px rgba(24, 0, 68, 0.28);
+}
+
+.section-accent-bar {
+  width: 6px;
+  height: 26px;
+  background: linear-gradient(180deg, #9d4edd 0%, #5e00eb 100%);
+  box-shadow: 0 4px 10px rgba(94, 0, 235, 0.3);
+}
+
+.search-pill-box {
+  border: 1.5px solid rgba(114, 46, 235, 0.14);
+  box-shadow:
+    0 8px 22px rgba(98, 0, 234, 0.08),
+    0 2px 6px rgba(98, 0, 234, 0.03);
+  transition: border-color 0.22s ease, box-shadow 0.22s ease;
+}
+
+.search-pill-box:focus-within {
+  border-color: rgba(106, 0, 244, 0.55);
+  box-shadow:
+    0 10px 26px rgba(98, 0, 234, 0.15),
+    0 0 0 4px rgba(114, 46, 235, 0.1);
 }
 
 .bg-decoration-circle-1,
@@ -2325,25 +2776,29 @@ export default {
   letter-spacing: 1px;
 }
 
-/* Nav Cards - Minimal Center Icon Tile Style */
+/* Nav Cards - Minimal Center Icon Tile Style (Purple-Violet Harmonized) */
 .nav-card {
-  --card-accent: #3b82f6;
-  --card-accent-bg: rgba(59, 130, 246, 0.1);
+  --card-accent: #6a00f4;
+  --card-accent-bg: rgba(106, 0, 244, 0.1);
   background: #ffffff !important;
-  color: #1f2937 !important;
-  border: 1px solid #e5e7eb !important;
-  border-radius: 10px !important;
-  box-shadow: 0 1px 4px rgba(15, 23, 42, 0.05) !important;
+  color: #1e1b4b !important;
+  border: 1.5px solid #ede9fe !important;
+  border-radius: 18px !important;
+  box-shadow:
+    0 6px 18px rgba(94, 0, 235, 0.05),
+    0 1px 4px rgba(15, 23, 42, 0.03) !important;
   padding: 1.75rem 1rem !important;
-  min-height: 145px;
+  min-height: 148px;
   text-align: center;
-  transition: all 0.22s cubic-bezier(0.16, 1, 0.3, 1);
+  transition: all 0.24s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 .nav-card:hover {
-  transform: translateY(-4px);
+  transform: translateY(-5px);
   border-color: var(--card-accent) !important;
-  box-shadow: 0 10px 24px -6px rgba(15, 23, 42, 0.12) !important;
+  box-shadow:
+    0 16px 32px -6px rgba(94, 0, 235, 0.15),
+    0 4px 12px rgba(94, 0, 235, 0.06) !important;
 }
 
 .nav-card .card-bg-decoration {
@@ -2496,10 +2951,180 @@ export default {
 }
 
 .nav-card p.text-white-50,
-.nav-card .text-white-50,
+.nav-card p.text-muted {
+  display: -webkit-box !important;
+  -webkit-line-clamp: 1;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  color: #7c7496 !important;
+  font-size: 0.76rem !important;
+  font-weight: 400 !important;
+  line-height: 1.35 !important;
+  margin: -2px 0 0 0 !important;
+  flex-grow: 0 !important;
+}
+
 .nav-card .mt-auto.text-white,
-.nav-card .mt-auto.fw-bold {
+.nav-card .mt-auto.fw-bold,
+.nav-card .d-flex.mt-auto {
   display: none !important;
+}
+
+/* Profile Skeleton Shimmer */
+.profile-skeleton-card {
+  pointer-events: none;
+}
+
+.skeleton-shimmer {
+  background: linear-gradient(
+    90deg,
+    rgba(255, 255, 255, 0.14) 25%,
+    rgba(255, 255, 255, 0.3) 50%,
+    rgba(255, 255, 255, 0.14) 75%
+  );
+  background-size: 200% 100%;
+  animation: skeletonWave 1.5s infinite linear;
+}
+
+@keyframes skeletonWave {
+  0% {
+    background-position: 200% 0;
+  }
+  100% {
+    background-position: -200% 0;
+  }
+}
+
+/* Category Filter Pills */
+.cat-filter-pill {
+  border: 1.5px solid #e6dff9;
+  background: #ffffff;
+  color: #5b5470;
+  border-radius: 999px;
+  padding: 6px 15px;
+  font-size: 0.82rem;
+  font-weight: 600;
+  transition: all 0.2s ease;
+  box-shadow: 0 2px 8px rgba(94, 0, 235, 0.04);
+}
+
+.cat-filter-pill:hover {
+  border-color: #8b2cf5;
+  color: #5e00eb;
+  background: #faf7ff;
+}
+
+.cat-filter-pill.active {
+  background: linear-gradient(135deg, #8b2cf5 0%, #5e00eb 100%);
+  border-color: transparent;
+  color: #ffffff;
+  box-shadow: 0 6px 16px rgba(94, 0, 235, 0.28);
+}
+
+/* Pinned Quick Access Box */
+.pinned-menus-box {
+  background: linear-gradient(135deg, rgba(139, 44, 245, 0.06) 0%, rgba(94, 0, 235, 0.03) 100%);
+  border: 1.5px dashed #d8b4fe;
+}
+
+.text-purple-dark {
+  color: #3b0764;
+}
+
+/* Pin Star Toggle Button on Cards */
+.nav-card :deep(.pin-star-btn),
+.pin-star-btn {
+  position: absolute;
+  top: 10px;
+  left: 10px;
+  z-index: 4;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  border: none;
+  background: transparent;
+  color: #cbd5e1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.92rem;
+  opacity: 0;
+  transition: opacity 0.2s ease, transform 0.2s ease, background-color 0.2s ease, color 0.2s ease;
+}
+
+.nav-card:hover :deep(.pin-star-btn),
+.nav-card:hover .pin-star-btn,
+.nav-card :deep(.pin-star-btn.is-pinned),
+.pin-star-btn.is-pinned {
+  opacity: 1;
+}
+
+.nav-card :deep(.pin-star-btn:hover),
+.pin-star-btn:hover {
+  background: #fef9c3;
+  color: #eab308;
+  transform: scale(1.14);
+}
+
+.nav-card :deep(.pin-star-btn.is-pinned),
+.pin-star-btn.is-pinned {
+  color: #f59e0b;
+  background: #fffbeb;
+  box-shadow: 0 2px 8px rgba(245, 158, 11, 0.2);
+}
+
+/* Live Pending Action Badge on Menu Cards */
+.menu-live-badge {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  z-index: 4;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: linear-gradient(135deg, #f43f5e 0%, #e11d48 100%);
+  color: #ffffff;
+  font-size: 0.68rem;
+  font-weight: 700;
+  box-shadow: 0 4px 12px rgba(225, 29, 72, 0.3);
+  animation: badgeSoftPulse 2.4s ease-in-out infinite;
+}
+
+@keyframes badgeSoftPulse {
+  0%, 100% {
+    transform: scale(1);
+  }
+  50% {
+    transform: scale(1.05);
+  }
+}
+
+/* Mobile Responsive Refinements */
+@media (max-width: 767.98px) {
+  .profile-card {
+    min-height: auto;
+  }
+  .avatar-ring,
+  .avatar-circle {
+    width: 118px;
+    height: 118px;
+  }
+  .status-badge {
+    bottom: 4px;
+    right: 8px;
+    width: 16px;
+    height: 16px;
+  }
+  .nav-card {
+    padding: 1.35rem 0.75rem !important;
+    min-height: 136px;
+  }
+  .nav-card .icon-box-small i {
+    font-size: 2.3rem !important;
+  }
+  .nav-card :deep(.pin-star-btn),
+  .pin-star-btn {
+    opacity: 0.85;
+  }
 }
 
 .nav-card .badge.bg-white {
@@ -2512,44 +3137,44 @@ export default {
 }
 
 .nav-card.bg-gradient-purple {
-  --card-accent: #7c3aed;
-  --card-accent-bg: rgba(124, 58, 237, 0.12);
+  --card-accent: #6a00f4;
+  --card-accent-bg: rgba(106, 0, 244, 0.12);
 }
 .nav-card.bg-gradient-blue {
-  --card-accent: #3b82f6;
-  --card-accent-bg: rgba(59, 130, 246, 0.12);
+  --card-accent: #6366f1;
+  --card-accent-bg: rgba(99, 102, 241, 0.12);
 }
 .nav-card.bg-gradient-teal {
   --card-accent: #0d9488;
   --card-accent-bg: rgba(13, 148, 136, 0.12);
 }
 .nav-card.bg-gradient-orange {
-  --card-accent: #ea580c;
-  --card-accent-bg: rgba(234, 88, 12, 0.12);
+  --card-accent: #f97316;
+  --card-accent-bg: rgba(249, 115, 22, 0.12);
 }
 .nav-card.bg-gradient-pink {
   --card-accent: #db2777;
   --card-accent-bg: rgba(219, 39, 119, 0.12);
 }
 .nav-card.bg-gradient-green {
-  --card-accent: #65a30d;
-  --card-accent-bg: rgba(101, 163, 13, 0.12);
+  --card-accent: #10b981;
+  --card-accent-bg: rgba(16, 185, 129, 0.12);
 }
 .nav-card.bg-gradient-indigo {
-  --card-accent: #f59e0b;
-  --card-accent-bg: rgba(245, 158, 11, 0.12);
+  --card-accent: #8b5cf6;
+  --card-accent-bg: rgba(139, 92, 246, 0.12);
 }
 .nav-card.bg-gradient-cyan {
-  --card-accent: #0891b2;
-  --card-accent-bg: rgba(8, 145, 178, 0.12);
+  --card-accent: #06b6d4;
+  --card-accent-bg: rgba(6, 182, 212, 0.12);
 }
 .nav-card.bg-gradient-red {
-  --card-accent: #dc2626;
-  --card-accent-bg: rgba(220, 38, 38, 0.12);
+  --card-accent: #e11d48;
+  --card-accent-bg: rgba(225, 29, 72, 0.12);
 }
 .nav-card.bg-gradient-dark {
-  --card-accent: #44403c;
-  --card-accent-bg: rgba(68, 64, 60, 0.12);
+  --card-accent: #4c1d95;
+  --card-accent-bg: rgba(76, 29, 149, 0.12);
 }
 
 .icon-box {
@@ -2563,10 +3188,10 @@ export default {
 }
 
 .bg-gradient-purple {
-  background: linear-gradient(135deg, #a076f9 0%, #6f42c1 100%);
+  background: linear-gradient(135deg, #8b2cf5 0%, #5e00eb 55%, #3c099c 100%);
 }
 .bg-gradient-blue {
-  background: linear-gradient(135deg, #4facfe 0%, #076d72 100%);
+  background: linear-gradient(135deg, #6366f1 0%, #4338ca 100%);
 }
 .bg-gradient-teal {
   background: linear-gradient(135deg, #20c997 0%, #05662c 100%);
@@ -2661,12 +3286,12 @@ export default {
 /* Warehouse Selection Modal Styles */
 .warehouse-card {
   transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
-  border: 1px solid #e2e8f0;
+  border: 1.5px solid #ede9fe;
 }
 .warehouse-card:hover {
   transform: translateY(-3px);
-  border-color: #0284c7 !important;
-  box-shadow: 0 10px 25px -5px rgba(2, 132, 199, 0.15), 0 8px 10px -6px rgba(2, 132, 199, 0.1) !important;
+  border-color: #7b2ff7 !important;
+  box-shadow: 0 12px 26px -5px rgba(94, 0, 235, 0.16), 0 6px 10px -6px rgba(94, 0, 235, 0.08) !important;
 }
 .wh-icon-box {
   width: 48px;
@@ -2676,10 +3301,11 @@ export default {
   transition: background-color 0.18s ease;
 }
 .dept-schedule-list-row:hover {
-  background-color: #f8fafc;
+  background-color: #faf7ff;
 }
 .dept-schedule-list-row:hover .dept-enter-btn {
-  background-color: #0d6efd;
+  background-color: #5e00eb;
+  border-color: #5e00eb;
   color: #fff;
 }
 .animate-fade-in-up {

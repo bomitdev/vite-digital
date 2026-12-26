@@ -785,7 +785,8 @@ onUnmounted(() => {
    NAVBAR
 ========================= */
 .navbar {
-  background: linear-gradient(135deg, #6f42c1 0%, #4a2d81 100%);
+  background: linear-gradient(135deg, #7b2ff7 0%, #5e00eb 52%, #3c099c 100%);
+  box-shadow: 0 6px 24px rgba(60, 9, 156, 0.22);
   backdrop-filter: blur(12px);
   -webkit-backdrop-filter: blur(12px);
   padding: 0.65rem 0;
@@ -850,25 +851,27 @@ onUnmounted(() => {
 /* =========================
    HIGHLIGHT LINK
 ========================= */
-.nav-link-highlight {
-  background: white !important;
-  color: #4a2d81 !important;
+.nav-link.nav-link-highlight,
+.nav-link.nav-link-highlight.router-link-active {
+  background: #ffffff !important;
+  color: #5e00eb !important;
   font-weight: 700 !important;
-  border: 2px solid white;
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.25);
+  border: 2px solid #ffffff;
+  box-shadow: 0 4px 14px rgba(24, 0, 68, 0.24);
 }
 
-.nav-link-highlight i {
-  color: #4a2d81 !important;
+.nav-link.nav-link-highlight i,
+.nav-link.nav-link-highlight.router-link-active i {
+  color: #5e00eb !important;
 }
 
-.nav-link-highlight:hover {
-  background: transparent !important;
-  color: white !important;
+.nav-link.nav-link-highlight:hover {
+  background: rgba(255, 255, 255, 0.16) !important;
+  color: #ffffff !important;
 }
 
-.nav-link-highlight:hover i {
-  color: white !important;
+.nav-link.nav-link-highlight:hover i {
+  color: #ffffff !important;
 }
 
 /* =========================
@@ -922,12 +925,12 @@ onUnmounted(() => {
 .dropdown-item i {
   width: 24px;
   margin-right: 10px;
-  color: #6f42c1;
+  color: #6a00f4;
 }
 
 .dropdown-item:hover {
-  background: #f3f0ff;
-  color: #6f42c1;
+  background: #f3ecff;
+  color: #5e00eb;
   transform: translateX(4px);
 }
 

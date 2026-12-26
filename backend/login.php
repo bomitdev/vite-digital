@@ -187,8 +187,13 @@ try {
     }
     $cid = preg_replace('/[^0-9]/', '', $cid);
 
-    // Generate 6 digit OTP
-    $otp = str_pad(mt_rand(1, 999999), 6, '0', STR_PAD_LEFT);
+    // Generate 6 digit OTP + 4-char Reference Code (unambiguous uppercase alphanumeric)
+    $otp = str_pad((string)random_int(1, 999999), 6, '0', STR_PAD_LEFT);
+    $refAlphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+    $otpRef = '';
+    for ($ri = 0; $ri < 4; $ri++) {
+        $otpRef .= $refAlphabet[random_int(0, strlen($refAlphabet) - 1)];
+    }
 
     // Send OTP via Mohpromt API
     $mohpromtUrl = rtrim($_ENV['MOHPROMT_API_URL'] ?? 'https://morpromt2c.moph.go.th/alert/v3.1/messages', '/');
@@ -205,13 +210,13 @@ try {
 
     $payload = [
         "cids" => [$cid],
-        "message_title" => "E-Office OTP",
-        "message_text" => "แจ้ง E-Office OTP [$otp]",
-        "message_html" => "<b>รหัส OTP ของคุณคือ: $otp</b>",
+        "message_title" => "E-Office OTP (Ref: {$otpRef})",
+        "message_text" => "แจ้ง E-Office OTP [{$otp}] (Ref: {$otpRef})",
+        "message_html" => "<b>รหัส OTP ของคุณคือ: {$otp}</b><br/>รหัสอ้างอิง (Ref): <b>{$otpRef}</b>",
         "message_type" => "1",
         "flex_message" => [
             "type" => "flex",
-            "altText" => "รหัส OTP เข้าสู่ระบบคือ {$otp}",
+            "altText" => "รหัส OTP เข้าสู่ระบบคือ {$otp} (Ref: {$otpRef})",
             "contents" => [
                 "type" => "bubble",
                 "body" => [
@@ -282,10 +287,20 @@ try {
                                 ],
                                 [
                                     "type" => "text",
+                                    "text" => "รหัสอ้างอิง (Ref): {$otpRef}",
+                                    "size" => "sm",
+                                    "weight" => "bold",
+                                    "color" => "#6a00f4",
+                                    "align" => "center",
+                                    "margin" => "sm"
+                                ],
+                                [
+                                    "type" => "text",
                                     "text" => "<รหัสมีอายุ 1 นาที>",
                                     "size" => "xs",
                                     "color" => "#aaaaaa",
-                                    "align" => "center"
+                                    "align" => "center",
+                                    "margin" => "xs"
                                 ]
                             ]
                         ],
@@ -364,7 +379,7 @@ try {
             "messages" => [
                 [
                     "type" => "text",
-                    "text" => "รหัส OTP สำหรับเข้าสู่ระบบ E-Office\n\nรหัส OTP ของคุณคือ: " . $otp . "\nรหัสมีอายุ 1 นาที"
+                    "text" => "รหัส OTP สำหรับเข้าสู่ระบบ E-Office\n\nรหัส OTP ของคุณคือ: {$otp}\nรหัสอ้างอิง (Ref): {$otpRef}\nรหัสมีอายุ 1 นาที"
                 ]
             ]
         ];
@@ -393,6 +408,7 @@ try {
             "position" => $user['HR_POSITION_NAME'],
             "dept" => $user['HR_DEPARTMENT_SUB_NAME'],
             "otp_hash" => password_hash($otp, PASSWORD_BCRYPT),
+            "otp_ref" => $otpRef,
             "iat" => time(),
             "exp" => time() + 60 // Expire in 1 min
         ];
@@ -402,6 +418,7 @@ try {
         echo json_encode([
             "success" => true,
             "require_otp" => true,
+            "otp_ref" => $otpRef,
             "message" => "กรุณายืนยันรหัส OTP ที่ส่งไปยังหมอพร้อม",
             "temp_token" => $tempToken
         ], JSON_UNESCAPED_UNICODE);
