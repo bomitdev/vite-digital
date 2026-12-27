@@ -1836,12 +1836,111 @@
         </div>
       </div>
     </div>
+
+    <!-- Custom Cloud-Wave Dialog Modal (Logout Confirm / Report Choice / Access Warning) -->
+    <transition name="cw-modal-pop">
+      <div
+        v-if="dialogModal.open"
+        class="cw-dialog-backdrop d-flex align-items-center justify-content-center p-3"
+        @click.self="onDialogBackdropClick"
+      >
+        <div
+          class="cw-dialog-card position-relative overflow-hidden"
+          role="dialog"
+          aria-modal="true"
+        >
+          <!-- Purple Sky Header with Cloud Wave Bottom -->
+          <div class="cw-dialog-header position-relative">
+            <div class="cw-dialog-glow" aria-hidden="true"></div>
+            <button
+              v-if="!dialogModal.autoClose && !dialogModal.loading"
+              type="button"
+              class="btn-cw-close"
+              @click="dismissDialog"
+              aria-label="ปิดหน้าต่าง"
+            >
+              <i class="bi bi-x-lg"></i>
+            </button>
+
+            <svg
+              class="cw-cloud-wave"
+              viewBox="0 0 500 95"
+              preserveAspectRatio="none"
+              aria-hidden="true"
+            >
+              <path
+                fill="#ffffff"
+                d="M0,62 C38,36 88,38 122,64 C158,30 222,26 262,58 C302,28 368,30 404,62 C436,42 472,42 500,58 L500,95 L0,95 Z"
+              />
+            </svg>
+
+            <!-- Floating Crest Icon Badge -->
+            <div
+              class="cw-floating-icon"
+              :class="{
+                'is-danger': dialogModal.variant === 'danger',
+                'is-success': dialogModal.variant === 'success',
+                'is-warning': dialogModal.variant === 'warning',
+                'is-purple': dialogModal.variant === 'purple'
+              }"
+            >
+              <i class="bi" :class="dialogModal.icon"></i>
+            </div>
+          </div>
+
+          <!-- Modal Body -->
+          <div class="px-4 pb-4 pt-2 text-center">
+            <h4
+              class="cw-dialog-title mb-2"
+              :class="{
+                'text-cw-danger': dialogModal.variant === 'danger',
+                'text-cw-success': dialogModal.variant === 'success',
+                'text-cw-warning': dialogModal.variant === 'warning'
+              }"
+            >
+              {{ dialogModal.title }}
+            </h4>
+            <p v-if="dialogModal.message" class="cw-dialog-subtitle mb-4">
+              {{ dialogModal.message }}
+            </p>
+
+            <!-- Auto-close Progress Bar (e.g. Logged out successfully) -->
+            <div v-if="dialogModal.autoClose" class="cw-progress-track mx-auto mb-1">
+              <div class="cw-progress-bar"></div>
+            </div>
+
+            <!-- Action Pill Buttons -->
+            <div v-else class="d-flex justify-content-center flex-wrap gap-2 mt-2">
+              <button
+                v-if="dialogModal.cancelText"
+                type="button"
+                class="btn-cw-cancel"
+                :disabled="dialogModal.loading"
+                @click="cancelDialog"
+              >
+                {{ dialogModal.cancelText }}
+              </button>
+              <button
+                type="button"
+                class="btn-cw-confirm"
+                :class="{ 'is-danger': dialogModal.variant === 'danger' }"
+                :disabled="dialogModal.loading"
+                @click="confirmDialog"
+              >
+                <span v-if="dialogModal.loading" class="spinner-border spinner-border-sm me-2"></span>
+                <i v-else-if="dialogModal.confirmIcon" :class="dialogModal.confirmIcon" class="me-1"></i>
+                {{ dialogModal.loading ? 'กำลังดำเนินการ...' : dialogModal.confirmText }}
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </transition>
   </div>
 </template>
 
 <script>
 import axios from 'axios';
-import Swal from 'sweetalert2';
 
 export default {
   // ... (rest of script remains the same)
@@ -1874,6 +1973,20 @@ export default {
         computer_repair: 0,
         inventory_manage: 0,
         inventory_my_req: 0
+      },
+      dialogModal: {
+        open: false,
+        variant: 'purple',
+        icon: 'bi-question-lg',
+        title: '',
+        message: '',
+        confirmText: 'ตกลง',
+        confirmIcon: '',
+        cancelText: '',
+        loading: false,
+        autoClose: false,
+        onConfirm: null,
+        onCancel: null
       }
     };
   },
@@ -2180,23 +2293,64 @@ export default {
         this.loadingProfile = false;
       }
     },
-    async goToReportCenter() {
+    openCloudDialog(opts = {}) {
+      this.dialogModal = {
+        open: true,
+        variant: opts.variant || 'purple',
+        icon: opts.icon || 'bi-question-lg',
+        title: opts.title || '',
+        message: opts.message || '',
+        confirmText: opts.confirmText || 'ตกลง',
+        confirmIcon: opts.confirmIcon || '',
+        cancelText: opts.cancelText || '',
+        loading: false,
+        autoClose: Boolean(opts.autoClose),
+        onConfirm: typeof opts.onConfirm === 'function' ? opts.onConfirm : null,
+        onCancel: typeof opts.onCancel === 'function' ? opts.onCancel : null
+      };
+    },
+    onDialogBackdropClick() {
+      if (!this.dialogModal.autoClose && !this.dialogModal.loading) {
+        this.dismissDialog();
+      }
+    },
+    dismissDialog() {
+      if (this.dialogModal.loading) return;
+      this.dialogModal.open = false;
+    },
+    cancelDialog() {
+      if (this.dialogModal.loading) return;
+      const cb = this.dialogModal.onCancel;
+      this.dialogModal.open = false;
+      if (cb) cb();
+    },
+    async confirmDialog() {
+      if (this.dialogModal.loading) return;
+      const cb = this.dialogModal.onConfirm;
+      if (cb) {
+        await cb();
+      } else {
+        this.dialogModal.open = false;
+      }
+    },
+    goToReportCenter() {
       if (this.isAdmin) {
-        const result = await Swal.fire({
-          icon: 'question',
+        this.openCloudDialog({
+          variant: 'purple',
+          icon: 'bi-table',
           title: 'เลือกหน้าจัดการรายงาน',
-          text: 'คุณต้องการไปหน้าจัดการรายงาน (Admin) หรือดูรายงานทั่วไป?',
-          showCancelButton: true,
-          confirmButtonText: 'หน้าจัดการ (Admin)',
-          cancelButtonText: 'ดูรายงานทั่วไป',
-          confirmButtonColor: '#6a00f4',
-          cancelButtonColor: '#64748b'
+          message: 'คุณต้องการไปหน้าจัดการรายงาน (Admin) หรือดูรายงานทั่วไป?',
+          confirmText: 'หน้าจัดการ (Admin)',
+          confirmIcon: 'bi-gear-fill',
+          cancelText: 'ดูรายงานทั่วไป',
+          onConfirm: () => {
+            this.dialogModal.open = false;
+            this.$router.push({ path: '/report-center/admin' });
+          },
+          onCancel: () => {
+            this.$router.push({ path: '/report-center' });
+          }
         });
-        if (result.isConfirmed) {
-          this.$router.push({ path: '/report-center/admin' });
-        } else if (result.dismiss === Swal.DismissReason.cancel) {
-          this.$router.push({ path: '/report-center' });
-        }
       } else {
         this.$router.push({ path: '/report-center' });
       }
@@ -2205,14 +2359,26 @@ export default {
       if (this.isAdmin) {
         this.$router.push({ path: path });
       } else {
-        Swal.fire('ไม่มีสิทธิ์เข้าถึง', 'คุณไม่มีสิทธิ์เข้าถึงเมนูนี้ (เฉพาะสิทธิ์ผู้ดูแลระบบ)', 'warning');
+        this.openCloudDialog({
+          variant: 'warning',
+          icon: 'bi-exclamation-triangle-fill',
+          title: 'ไม่มีสิทธิ์เข้าถึง',
+          message: 'คุณไม่มีสิทธิ์เข้าถึงเมนูนี้ (เฉพาะสิทธิ์ผู้ดูแลระบบ)',
+          confirmText: 'ตกลง'
+        });
       }
     },
     async checkITAccessAndGo(path) {
       if (this.isItAdmin || this.isAdmin) {
         this.$router.push({ path: path });
       } else {
-        Swal.fire('ไม่มีสิทธิ์เข้าถึง', 'คุณไม่มีสิทธิ์เข้าถึงเมนูนี้ (เฉพาะสิทธิ์งานบริการ IT)', 'warning');
+        this.openCloudDialog({
+          variant: 'warning',
+          icon: 'bi-exclamation-triangle-fill',
+          title: 'ไม่มีสิทธิ์เข้าถึง',
+          message: 'คุณไม่มีสิทธิ์เข้าถึงเมนูนี้ (เฉพาะสิทธิ์งานบริการ IT)',
+          confirmText: 'ตกลง'
+        });
       }
     },
     async goToManagerSchedule() {
@@ -2429,34 +2595,36 @@ export default {
 
       this.visibleMenuCount = totalVisible;
     },
-    async logout() {
-      const result = await Swal.fire({
-        icon: 'question',
+    logout() {
+      this.openCloudDialog({
+        variant: 'danger',
+        icon: 'bi-box-arrow-right',
         title: 'ยืนยันการออกจากระบบ',
-        text: 'คุณต้องการออกจากระบบใช่หรือไม่?',
-        showCancelButton: true,
-        confirmButtonText: '<i class="bi bi-box-arrow-right me-1"></i> ออกจากระบบ',
-        cancelButtonText: 'ยกเลิก',
-        confirmButtonColor: '#e11d48',
-        cancelButtonColor: '#64748b',
-        reverseButtons: true
-      });
-      if (result.isConfirmed) {
-        try {
-          await axios.post('/backend/logout.php');
-        } catch {
-          // Proceed with client logout even if network call fails
+        message: 'คุณต้องการออกจากระบบใช่หรือไม่?',
+        cancelText: 'ยกเลิก',
+        confirmText: 'ออกจากระบบ',
+        confirmIcon: 'bi bi-box-arrow-right',
+        onConfirm: async () => {
+          this.dialogModal.loading = true;
+          try {
+            await axios.post('/backend/logout.php');
+          } catch {
+            // Proceed with client logout even if network call fails
+          }
+          this.clearClientSession();
+          this.openCloudDialog({
+            variant: 'success',
+            icon: 'bi-check-lg',
+            title: 'ออกจากระบบเรียบร้อยแล้ว',
+            message: 'กำลังพากลับไปยังหน้าเข้าสู่ระบบ...',
+            autoClose: true
+          });
+          setTimeout(() => {
+            this.dialogModal.open = false;
+            this.$router.replace('/login');
+          }, 1000);
         }
-        this.clearClientSession();
-        await Swal.fire({
-          icon: 'success',
-          title: 'ออกจากระบบเรียบร้อยแล้ว',
-          timer: 1000,
-          showConfirmButton: false,
-          iconColor: '#6a00f4'
-        });
-        this.$router.replace('/login');
-      }
+      });
     }
   },
   watch: {
@@ -3319,6 +3487,233 @@ export default {
   to {
     opacity: 1;
     transform: translateY(0);
+  }
+}
+
+/* Custom Cloud-Wave Dialog Modal (Logout / Choices / Alerts) */
+.cw-dialog-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 2050;
+  background: rgba(23, 11, 56, 0.48);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+}
+
+.cw-dialog-card {
+  width: 100%;
+  max-width: 430px;
+  background: #ffffff;
+  border-radius: 26px;
+  box-shadow:
+    0 28px 65px rgba(58, 8, 150, 0.3),
+    0 8px 20px rgba(15, 23, 42, 0.12);
+}
+
+.cw-dialog-header {
+  height: 128px;
+  background: linear-gradient(135deg, #8b2cf5 0%, #5e00eb 52%, #3c099c 100%);
+}
+
+.cw-dialog-glow {
+  position: absolute;
+  top: -35px;
+  right: 12%;
+  width: 150px;
+  height: 120px;
+  background: radial-gradient(circle, rgba(56, 189, 248, 0.42) 0%, rgba(123, 47, 247, 0) 70%);
+  pointer-events: none;
+}
+
+.cw-cloud-wave {
+  position: absolute;
+  bottom: -1px;
+  left: 0;
+  width: 100%;
+  height: 62px;
+  pointer-events: none;
+  filter: drop-shadow(0 -5px 8px rgba(24, 0, 68, 0.18));
+}
+
+.btn-cw-close {
+  position: absolute;
+  top: 14px;
+  right: 14px;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  border: none;
+  background: rgba(255, 255, 255, 0.18);
+  color: #ffffff;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.9rem;
+  cursor: pointer;
+  transition: background 0.2s ease, transform 0.2s ease;
+  z-index: 3;
+}
+
+.btn-cw-close:hover {
+  background: rgba(255, 255, 255, 0.32);
+  transform: rotate(90deg);
+}
+
+.cw-floating-icon {
+  position: absolute;
+  left: 50%;
+  bottom: 4px;
+  transform: translateX(-50%);
+  width: 64px;
+  height: 64px;
+  border-radius: 20px;
+  background: linear-gradient(135deg, #9d4edd 0%, #5a00e6 100%);
+  border: 4px solid #ffffff;
+  color: #ffffff;
+  font-size: 1.65rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 10px 24px rgba(90, 0, 230, 0.32);
+  z-index: 2;
+}
+
+.cw-floating-icon.is-danger {
+  background: linear-gradient(135deg, #ff4d6d 0%, #e11d48 100%);
+  box-shadow: 0 10px 24px rgba(225, 29, 72, 0.36);
+}
+
+.cw-floating-icon.is-success {
+  background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+  box-shadow: 0 10px 24px rgba(16, 185, 129, 0.34);
+}
+
+.cw-floating-icon.is-warning {
+  background: linear-gradient(135deg, #fbbf24 0%, #f97316 100%);
+  box-shadow: 0 10px 24px rgba(249, 115, 22, 0.34);
+}
+
+.cw-dialog-title {
+  font-size: 1.5rem;
+  font-weight: 800;
+  color: #6a00f4;
+  letter-spacing: -0.01em;
+}
+
+.text-cw-danger {
+  color: #e11d48 !important;
+}
+
+.text-cw-success {
+  color: #059669 !important;
+}
+
+.text-cw-warning {
+  color: #d97706 !important;
+}
+
+.cw-dialog-subtitle {
+  font-size: 0.92rem;
+  line-height: 1.6;
+  color: #5b5470;
+}
+
+.btn-cw-cancel {
+  min-width: 115px;
+  padding: 10px 24px;
+  border-radius: 999px;
+  border: 1.5px solid #e4dcf7;
+  background: #f8f6fe;
+  color: #645c7c;
+  font-size: 0.92rem;
+  font-weight: 600;
+  transition: all 0.2s ease;
+}
+
+.btn-cw-cancel:hover:not(:disabled) {
+  background: #ede8fb;
+  color: #480ca8;
+}
+
+.btn-cw-confirm {
+  min-width: 155px;
+  padding: 10px 28px;
+  border: none;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #9d4edd 0%, #6507f2 52%, #480ca8 100%);
+  color: #ffffff;
+  font-size: 0.94rem;
+  font-weight: 700;
+  box-shadow: 0 10px 24px rgba(98, 0, 234, 0.34);
+  transition: transform 0.22s ease, box-shadow 0.22s ease, filter 0.22s ease;
+}
+
+.btn-cw-confirm.is-danger {
+  background: linear-gradient(90deg, #ff4d6d 0%, #e11d48 55%, #be123c 100%);
+  box-shadow: 0 10px 24px rgba(225, 29, 72, 0.34);
+}
+
+.btn-cw-confirm:hover:not(:disabled) {
+  transform: translateY(-2px);
+  filter: brightness(1.04);
+}
+
+.btn-cw-confirm:disabled,
+.btn-cw-cancel:disabled {
+  opacity: 0.7;
+  cursor: not-allowed;
+}
+
+.cw-progress-track {
+  width: 165px;
+  height: 5px;
+  border-radius: 999px;
+  background: #ede9fe;
+  overflow: hidden;
+}
+
+.cw-progress-bar {
+  height: 100%;
+  width: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #9d4edd 0%, #5e00eb 100%);
+  animation: cwShrink 1s linear forwards;
+  transform-origin: left center;
+}
+
+@keyframes cwShrink {
+  from {
+    transform: scaleX(1);
+  }
+  to {
+    transform: scaleX(0);
+  }
+}
+
+.cw-modal-pop-enter-active,
+.cw-modal-pop-leave-active {
+  transition: opacity 0.24s ease;
+}
+.cw-modal-pop-enter-active .cw-dialog-card {
+  animation: cwPopIn 0.28s cubic-bezier(0.16, 1, 0.3, 1);
+}
+.cw-modal-pop-leave-active .cw-dialog-card {
+  transition: transform 0.18s ease;
+  transform: scale(0.95) translateY(8px);
+}
+.cw-modal-pop-enter-from,
+.cw-modal-pop-leave-to {
+  opacity: 0;
+}
+
+@keyframes cwPopIn {
+  0% {
+    opacity: 0;
+    transform: scale(0.9) translateY(14px);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1) translateY(0);
   }
 }
 </style>

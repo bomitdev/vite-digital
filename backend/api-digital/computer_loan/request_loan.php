@@ -26,16 +26,24 @@ if (
 }
 
 try {
+    // Ensure optional `phone` column exists (MariaDB-safe SHOW COLUMNS check)
+    $cols = $pdo2->query("SHOW COLUMNS FROM `it_loans`")->fetchAll(PDO::FETCH_COLUMN);
+    if (!in_array('phone', $cols, true)) {
+        $pdo2->exec("ALTER TABLE `it_loans` ADD COLUMN `phone` VARCHAR(50) NULL DEFAULT NULL AFTER `department`");
+    }
+
     $borrowDate = date('Y-m-d H:i:s');
+    $phone = isset($data->phone) ? trim((string)$data->phone) : '';
 
     $stmt = $pdo2->prepare("INSERT INTO it_loans 
-        (asset_id, borrower_name, department, objective, borrow_date, expected_return_date, status) 
-        VALUES (:asset_id, :borrower_name, :department, :objective, :borrow_date, :expected_return_date, 'pending')");
+        (asset_id, borrower_name, department, phone, objective, borrow_date, expected_return_date, status) 
+        VALUES (:asset_id, :borrower_name, :department, :phone, :objective, :borrow_date, :expected_return_date, 'pending')");
 
     $stmt->execute([
         ':asset_id' => $data->asset_id,
         ':borrower_name' => trim($data->borrower_name),
         ':department' => trim($data->department),
+        ':phone' => $phone !== '' ? $phone : null,
         ':objective' => trim($data->objective),
         ':borrow_date' => $borrowDate,
         ':expected_return_date' => trim($data->expected_return_date)
@@ -59,7 +67,7 @@ try {
                     "header" => [
                         "type" => "box",
                         "layout" => "vertical",
-                        "backgroundColor" => "#0d6efd", // Primary blue for loan
+                        "backgroundColor" => "#6a00f4", // Theme purple for loan
                         "contents" => [
                             [
                                 "type" => "text",
@@ -80,7 +88,7 @@ try {
                                 "text" => trim($data->borrower_name),
                                 "weight" => "bold",
                                 "size" => "xl",
-                                "color" => "#0d6efd",
+                                "color" => "#5e00eb",
                                 "align" => "center",
                                 "margin" => "md"
                             ],
@@ -93,7 +101,7 @@ try {
                                 "layout" => "vertical",
                                 "margin" => "md",
                                 "spacing" => "sm",
-                                "contents" => [
+                                "contents" => array_values(array_filter([
                                     [
                                         "type" => "box",
                                         "layout" => "baseline",
@@ -103,6 +111,15 @@ try {
                                             ["type" => "text", "text" => trim($data->department), "wrap" => true, "color" => "#666666", "size" => "sm", "flex" => 5]
                                         ]
                                     ],
+                                    $phone !== '' ? [
+                                        "type" => "box",
+                                        "layout" => "baseline",
+                                        "spacing" => "sm",
+                                        "contents" => [
+                                            ["type" => "text", "text" => "เบอร์โทร", "color" => "#aaaaaa", "size" => "sm", "flex" => 2],
+                                            ["type" => "text", "text" => $phone, "wrap" => true, "color" => "#666666", "size" => "sm", "flex" => 5]
+                                        ]
+                                    ] : null,
                                     [
                                         "type" => "box",
                                         "layout" => "baseline",
@@ -130,7 +147,7 @@ try {
                                             ["type" => "text", "text" => trim($data->expected_return_date), "wrap" => true, "color" => "#666666", "size" => "sm", "flex" => 5]
                                         ]
                                     ]
-                                ]
+                                ]))
                             ]
                         ]
                     ]

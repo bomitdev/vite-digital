@@ -7,6 +7,7 @@ header("Content-Type: application/json");
 try {
     $status = isset($_GET['status']) ? trim($_GET['status']) : '';
     $department = isset($_GET['department']) ? trim($_GET['department']) : '';
+    $borrowerName = isset($_GET['borrower_name']) ? trim($_GET['borrower_name']) : '';
 
     // NOTE: it_loans is in $pdo2 (digital_hosoffice database). assets is also in $pdo2.
     $sql = "SELECT l.*, a.asset_code, a.name as asset_name, a.type as asset_type, a.image_path as asset_image_path
@@ -24,6 +25,11 @@ WHERE 1=1";
     if ($department !== '') {
         $sql .= " AND l.department = :department";
         $params[':department'] = $department;
+    }
+
+    if ($borrowerName !== '') {
+        $sql .= " AND l.borrower_name = :borrower_name";
+        $params[':borrower_name'] = $borrowerName;
     }
 
     $sql .= " ORDER BY l.created_at DESC";

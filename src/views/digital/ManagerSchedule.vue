@@ -208,6 +208,16 @@
 
               <div class="d-flex flex-wrap align-items-center gap-2">
                 <button
+                  v-if="currentTab === 'card'"
+                  type="button"
+                  class="btn btn-sm btn-purple text-white rounded-pill px-3 fw-semibold shadow-sm"
+                  @click="openAutoScheduleModal"
+                  title="วิเคราะห์ประวัติเวรห้องบัตรย้อนหลัง 3 เดือน และจัดตารางเวรล่วงหน้าอัตโนมัติ (จัดชุด ศ.-ส.-อา. ให้คนเดียวกัน)"
+                >
+                  <i class="bi bi-magic me-1"></i> จัดเวรอัตโนมัติ
+                </button>
+
+                <button
                   v-if="currentTab === 'card' || currentTab === 'it'"
                   type="button"
                   class="btn btn-sm btn-outline-primary rounded-pill px-3 fw-semibold"
@@ -1617,7 +1627,299 @@
         </div>
       </div>
     </div>
-  </div>
+    </div>
+
+    <!-- Modal: Smart Auto-Schedule (OPD Card Only) -->
+    <div v-if="showAutoScheduleModal" class="modal-backdrop fade show" style="z-index: 1055;"></div>
+    <div
+      v-if="showAutoScheduleModal"
+      class="modal fade show d-block"
+      tabindex="-1"
+      style="z-index: 1056;"
+      @click.self="showAutoScheduleModal = false"
+    >
+      <div class="modal-dialog modal-xl modal-dialog-centered modal-dialog-scrollable">
+        <div class="modal-content border-0 shadow-lg rounded-4 overflow-hidden">
+          <div class="modal-header border-0 text-white px-4 py-3" style="background: linear-gradient(135deg, #7b2ff7 0%, #5e00eb 55%, #3c099c 100%);">
+            <div>
+              <h5 class="modal-title fw-bold mb-0">
+                <i class="bi bi-magic me-2"></i>จัดตารางเวรห้องบัตรล่วงหน้าอัตโนมัติ (OPD Card)
+              </h5>
+              <small class="text-white-50">
+                วิเคราะห์ยอดเวรย้อนหลัง 3 เดือน + วันหยุดราชการ + จัดชุด ศุกร์-เสาร์-อาทิตย์ ให้คนเดียวกัน (บันทึกแล้วค่อยกด "คัดลอกไป IT" ได้ทันที)
+              </small>
+            </div>
+            <button type="button" class="btn-close btn-close-white" @click="showAutoScheduleModal = false"></button>
+          </div>
+
+          <div class="modal-body p-4 bg-light">
+            <!-- Controls Card -->
+            <div class="card border-0 shadow-sm rounded-4 mb-3">
+              <div class="card-body p-3">
+                <div class="row g-3 align-items-end">
+                  <div class="col-6 col-md-3">
+                    <label class="form-label small fw-bold text-secondary mb-1">เดือน</label>
+                    <select class="form-select form-select-sm" v-model.number="autoForm.month" @change="runAutoPreview(0)">
+                      <option v-for="(m, i) in months" :key="'am-' + i" :value="i + 1">{{ m }}</option>
+                    </select>
+                  </div>
+                  <div class="col-6 col-md-2">
+                    <label class="form-label small fw-bold text-secondary mb-1">ปี พ.ศ.</label>
+                    <select class="form-select form-select-sm" v-model.number="autoForm.year" @change="runAutoPreview(0)">
+                      <option v-for="y in autoYearOptions" :key="'ay-' + y" :value="y">{{ y + 543 }}</option>
+                    </select>
+                  </div>
+                  <div class="col-md-7 d-flex flex-wrap gap-2 justify-content-md-end">
+                    <button
+                      type="button"
+                      class="btn btn-sm btn-outline-secondary rounded-pill px-3 fw-semibold"
+                      @click="showAutoUnavail = !showAutoUnavail"
+                    >
+                      <i class="bi bi-calendar-x me-1"></i>ระบุวันไม่สะดวก
+                    </button>
+                    <button
+                      type="button"
+                      class="btn btn-sm btn-purple text-white rounded-pill px-3 fw-semibold"
+                      @click="runAutoPreview(autoForm.seed + 1)"
+                      :disabled="autoLoading"
+                    >
+                      <span v-if="autoLoading" class="spinner-border spinner-border-sm me-1"></span>
+                      <i v-else class="bi bi-shuffle me-1"></i>จัดใหม่ / สุ่มใหม่
+                    </button>
+                  </div>
+                </div>
+
+                <!-- Rule Checkboxes -->
+                <div class="d-flex flex-wrap gap-3 mt-3 pt-2 border-top small">
+                  <label class="form-check-label d-inline-flex align-items-center gap-1 cursor-pointer fw-semibold text-purple">
+                    <input class="form-check-input mt-0" type="checkbox" v-model="autoForm.bundle_fri_weekend" @change="runAutoPreview(0)" />
+                    <span>จัดชุด ศุกร์-เสาร์-อาทิตย์ ให้คนเดียวกัน</span>
+                  </label>
+                  <label class="form-check-label d-inline-flex align-items-center gap-1 cursor-pointer fw-semibold text-purple">
+                    <input class="form-check-input mt-0" type="checkbox" v-model="autoForm.no_weekday_before_weekend" @change="runAutoPreview(0)" />
+                    <span>ขึ้นชุด ศ.-ส.-อา. แล้ว จ.-พฤ. สัปดาห์นั้นไม่มีเวร</span>
+                  </label>
+                  <label class="form-check-label d-inline-flex align-items-center gap-1 cursor-pointer">
+                    <input class="form-check-input mt-0" type="checkbox" v-model="autoForm.balance_history" @change="runAutoPreview(0)" />
+                    <span>เกลี่ยยอดจากประวัติ 3 เดือนล่าสุด</span>
+                  </label>
+                  <label class="form-check-label d-inline-flex align-items-center gap-1 cursor-pointer">
+                    <input class="form-check-input mt-0" type="checkbox" v-model="autoForm.balance_holidays" @change="runAutoPreview(0)" />
+                    <span>เกลี่ยวันหยุดให้เท่ากัน</span>
+                  </label>
+                  <label class="form-check-label d-inline-flex align-items-center gap-1 cursor-pointer">
+                    <input class="form-check-input mt-0" type="checkbox" v-model="autoForm.no_consecutive" @change="runAutoPreview(0)" />
+                    <span>ห้ามขึ้นเวรติดกัน (ยกเว้นชุด ศ.-ส.-อา.)</span>
+                  </label>
+                </div>
+
+                <!-- Weekend Primary Staff Selector -->
+                <div v-if="autoStaffList.length > 0" class="mt-2 pt-2 border-top small d-flex flex-wrap align-items-center gap-2">
+                  <span class="fw-bold text-secondary">
+                    <i class="bi bi-people-fill text-purple me-1"></i>กลุ่มหลักขึ้นเวร ส.-อา. (ชุด ศ.-ส.-อา.):
+                  </span>
+                  <label
+                    v-for="st in autoStaffList"
+                    :key="'wp-' + st.name"
+                    class="badge rounded-pill px-2 py-1 border cursor-pointer d-inline-flex align-items-center gap-1"
+                    :class="autoForm.weekend_primary_staff.includes(st.name) ? 'bg-purple text-white border-purple' : 'bg-white text-secondary'"
+                  >
+                    <input
+                      type="checkbox"
+                      class="form-check-input m-0"
+                      style="width: 12px; height: 12px;"
+                      :value="st.name"
+                      v-model="autoForm.weekend_primary_staff"
+                      @change="runAutoPreview(0)"
+                    />
+                    <span>{{ st.name }}</span>
+                  </label>
+                </div>
+
+                <!-- Fixed Weekday per Staff Selector -->
+                <div v-if="autoStaffList.length > 0" class="mt-2 pt-2 border-top small">
+                  <div class="fw-bold text-secondary mb-2">
+                    <i class="bi bi-calendar-week text-purple me-1"></i>กำหนดวันประจำสัปดาห์ (จ.-พฤ.) — คนที่เลือก "สุ่มอัตโนมัติ" จะช่วยลงวันว่างให้อัตโนมัติ:
+                  </div>
+                  <div class="row g-2">
+                    <div v-for="st in autoStaffList" :key="'fd-' + st.name" class="col-md-4">
+                      <div class="input-group input-group-sm">
+                        <span class="input-group-text bg-white text-truncate fw-semibold" style="max-width: 150px;" :title="st.name">
+                          {{ st.name }}
+                        </span>
+                        <select
+                          class="form-select"
+                          :value="autoForm.fixed_weekdays[st.name] || 0"
+                          @change="onFixedWeekdayChange(st.name, $event.target.value)"
+                        >
+                          <option :value="0">สุ่มอัตโนมัติ</option>
+                          <option :value="1">วันจันทร์</option>
+                          <option :value="2">วันอังคาร</option>
+                          <option :value="3">วันพุธ</option>
+                          <option :value="4">วันพฤหัสบดี</option>
+                        </select>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- Optional Unavailable Days per Staff -->
+                <div v-if="showAutoUnavail && autoStaffList.length > 0" class="mt-3 pt-3 border-top">
+                  <div class="small fw-bold text-secondary mb-2">
+                    ระบุวันที่ไม่สะดวกขึ้นเวร (คั่นด้วยเครื่องหมายจุลภาค เช่น <code>1, 14, 15</code>) แล้วกด "จัดใหม่ / สุ่มใหม่"
+                  </div>
+                  <div class="row g-2">
+                    <div v-for="st in autoStaffList" :key="'unav-' + st.name" class="col-md-4">
+                      <div class="input-group input-group-sm">
+                        <span class="input-group-text bg-white text-truncate" style="max-width: 150px;" :title="st.name">
+                          {{ st.name }}
+                        </span>
+                        <input
+                          type="text"
+                          class="form-control"
+                          v-model="autoForm.unavailable[st.name]"
+                          placeholder="เช่น 5, 12, 13"
+                          @change="runAutoPreview(0)"
+                        />
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Warning if existing duties exist -->
+            <div
+              v-if="autoExistingWarning"
+              class="alert alert-warning py-2 px-3 small rounded-3 d-flex align-items-center gap-2 mb-3"
+            >
+              <i class="bi bi-exclamation-triangle-fill"></i>
+              <span>{{ autoExistingWarning }}</span>
+            </div>
+
+            <div v-if="autoLoading" class="text-center py-5 text-muted">
+              <div class="spinner-border text-purple mb-2"></div>
+              <div class="small">กำลังวิเคราะห์ประวัติตารางเวรและคำนวณการจัดเวร...</div>
+            </div>
+
+            <div v-else-if="autoPreviewDays.length > 0" class="row g-3">
+              <!-- Fairness Summary Table -->
+              <div class="col-lg-5">
+                <div class="card border-0 shadow-sm rounded-4 h-100">
+                  <div class="card-header bg-white border-bottom py-2 px-3 fw-bold small text-purple">
+                    <i class="bi bi-bar-chart-fill me-1"></i>สรุปความยุติธรรมรายบุคคล (ปรับแก้รายวันได้)
+                  </div>
+                  <div class="table-responsive">
+                    <table class="table table-sm align-middle mb-0 small">
+                      <thead class="table-light text-secondary">
+                        <tr>
+                          <th class="ps-3">ชื่อ - สกุล</th>
+                          <th class="text-center">3 เดือนก่อน</th>
+                          <th class="text-center">ธรรมดา</th>
+                          <th class="text-center">วันหยุด</th>
+                          <th class="text-center">รวม</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        <tr v-for="row in liveAutoSummary" :key="'sum-' + row.name">
+                          <td class="ps-3 fw-semibold text-dark">{{ row.name }}</td>
+                          <td class="text-center text-muted">{{ row.hist_total }}</td>
+                          <td class="text-center">{{ row.month_weekday }}</td>
+                          <td class="text-center text-danger fw-semibold">{{ row.month_holiday }}</td>
+                          <td class="text-center">
+                            <span class="badge bg-purple text-white rounded-pill px-2">{{ row.month_total }}</span>
+                          </td>
+                        </tr>
+                      </tbody>
+                    </table>
+                  </div>
+                  <div v-if="autoPrevLastPerson" class="card-footer bg-white small text-muted py-2 px-3">
+                    <i class="bi bi-info-circle me-1 text-purple"></i>
+                    วันสุดท้ายของเดือนก่อนหน้า: <strong>{{ autoPrevLastPerson }}</strong> (หลบวันที่ 1 ให้อัตโนมัติ)
+                  </div>
+                </div>
+              </div>
+
+              <!-- Day-by-Day Editable Preview -->
+              <div class="col-lg-7">
+                <div class="card border-0 shadow-sm rounded-4">
+                  <div class="card-header bg-white border-bottom py-2 px-3 d-flex justify-content-between align-items-center">
+                    <span class="fw-bold small text-purple">
+                      <i class="bi bi-calendar3 me-1"></i>
+                      ตัวอย่างตารางเวร {{ months[autoForm.month - 1] }} {{ autoForm.year + 543 }} ({{ autoPreviewDays.length }} วัน)
+                    </span>
+                    <small class="text-muted">เปลี่ยนชื่อรายวันได้ทันที</small>
+                  </div>
+                  <div class="table-responsive" style="max-height: 410px; overflow-y: auto;">
+                    <table class="table table-sm table-hover align-middle mb-0 small">
+                      <thead class="table-light text-secondary sticky-top">
+                        <tr>
+                          <th class="ps-3 text-center" style="width: 52px;">วันที่</th>
+                          <th class="text-center" style="width: 55px;">วัน</th>
+                          <th>ผู้ขึ้นเวร</th>
+                          <th>หมายเหตุ</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        <tr
+                          v-for="item in autoPreviewDays"
+                          :key="'ad-' + item.day"
+                          :class="{ 'table-danger bg-opacity-25': item.is_holiday, 'table-warning bg-opacity-25': !item.is_holiday && item.is_weekend }"
+                        >
+                          <td class="ps-3 text-center fw-bold">{{ item.day }}</td>
+                          <td class="text-center" :class="{ 'text-danger fw-bold': item.is_off_day }">
+                            {{ item.dow_short }}
+                          </td>
+                          <td>
+                            <select
+                              class="form-select form-select-sm"
+                              :value="item.employee_name"
+                              @change="onAutoDayStaffChange(item, $event.target.value)"
+                            >
+                              <option v-for="st in autoStaffList" :key="'opt-' + st.name" :value="st.name">
+                                {{ st.name }}
+                              </option>
+                            </select>
+                          </td>
+                          <td class="small text-muted">
+                            <span v-if="item.holiday_name" class="badge bg-danger-subtle text-danger me-1">{{ item.holiday_name }}</span>
+                            <span v-if="item.block_label" class="badge bg-purple-subtle text-purple border border-purple-subtle me-1">{{ item.block_label }}</span>
+                            <span v-else-if="!item.holiday_name && item.is_weekend" class="badge bg-warning-subtle text-warning-emphasis">วันหยุด ส.-อา.</span>
+                            <span v-else-if="!item.holiday_name">วันทำการ</span>
+                          </td>
+                        </tr>
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="modal-footer bg-white border-top px-4 py-3 d-flex justify-content-between">
+            <small class="text-muted">
+              <i class="bi bi-shield-check text-purple me-1"></i>
+              ยังไม่ได้บันทึกจนกว่าคุณจะกดปุ่ม "บันทึกตารางเวรลงระบบ"
+            </small>
+            <div class="d-flex gap-2">
+              <button type="button" class="btn btn-light rounded-pill px-4 border" @click="showAutoScheduleModal = false" :disabled="autoSaving">
+                ยกเลิก
+              </button>
+              <button
+                type="button"
+                class="btn btn-purple text-white rounded-pill px-4 fw-bold shadow-sm"
+                @click="applyAutoSchedule"
+                :disabled="autoSaving || autoPreviewDays.length === 0"
+              >
+                <span v-if="autoSaving" class="spinner-border spinner-border-sm me-2"></span>
+                <i v-else class="bi bi-check2-circle me-1"></i>
+                {{ autoSaving ? 'กำลังบันทึก...' : 'บันทึกตารางเวรลงระบบ' }}
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
 </template>
 
 <script>
@@ -1652,6 +1954,39 @@ export default {
         rate_weekday_special: 325
       },
       copyingToIt: false,
+      showAutoScheduleModal: false,
+      showAutoUnavail: false,
+      autoLoading: false,
+      autoSaving: false,
+      autoForm: {
+        year: new Date().getFullYear(),
+        month: new Date().getMonth() + 1,
+        target: 'card',
+        bundle_fri_weekend: true,
+        no_weekday_before_weekend: true,
+        weekend_primary_staff: [
+          'นายศราวุฒิ แสนโท',
+          'น.ส.ลัดดา จันนวล',
+          'นายสุริยา จันทรา',
+          'นายยุทธชัย ภูมิลา'
+        ],
+        fixed_weekdays: {
+          'นายยุทธชัย ภูมิลา': 1,
+          'น.ส.ลัดดา จันนวล': 2,
+          'นายศราวุฒิ แสนโท': 3,
+          'นายสุริยา จันทรา': 4
+        },
+        balance_history: true,
+        balance_holidays: true,
+        no_consecutive: true,
+        seed: 0,
+        unavailable: {}
+      },
+      autoStaffList: [],
+      autoBaseSummary: [],
+      autoPreviewDays: [],
+      autoPrevLastPerson: '',
+      autoExistingCounts: { opd: 0, it: 0 },
       lockStateTick: 0,
       selectedMonth: new Date().getMonth() + 1,
       currentYear: new Date().getFullYear(),
@@ -1782,6 +2117,35 @@ export default {
     matrixDays() {
       const count = new Date(this.currentYear, this.selectedMonth, 0).getDate();
       return Array.from({ length: count }, (_, i) => i + 1);
+    },
+    autoYearOptions() {
+      const y = new Date().getFullYear();
+      return [y - 1, y, y + 1, y + 2];
+    },
+    autoExistingWarning() {
+      const { opd } = this.autoExistingCounts || { opd: 0 };
+      if (opd > 0) {
+        return `ตารางเวรห้องบัตรเดือนนี้มีข้อมูลอยู่แล้ว ${opd} วัน — หากกดบันทึก ระบบจะแทนที่ข้อมูลเดิม (ไม่กระทบตาราง IT จนกว่าคุณจะกดปุ่ม "คัดลอกไป IT")`;
+      }
+      return '';
+    },
+    liveAutoSummary() {
+      const counts = {};
+      for (const s of this.autoBaseSummary) {
+        counts[s.name] = {
+          ...s,
+          month_weekday: 0,
+          month_holiday: 0,
+          month_total: 0
+        };
+      }
+      for (const d of this.autoPreviewDays) {
+        if (!counts[d.employee_name]) continue;
+        counts[d.employee_name].month_total++;
+        if (d.is_off_day) counts[d.employee_name].month_holiday++;
+        else counts[d.employee_name].month_weekday++;
+      }
+      return Object.values(counts);
     },
     isMatrixLocked() {
       void this.lockStateTick;
@@ -2051,6 +2415,113 @@ export default {
         .map((e) => ({ name: e.name, phone: e.phone }));
       if (list.length > 0) {
         this.contacts = list;
+      }
+    },
+
+    openAutoScheduleModal() {
+      this.autoForm.year = this.currentYear;
+      this.autoForm.month = this.selectedMonth;
+      this.autoForm.target = 'card';
+      this.autoForm.seed = 0;
+      this.showAutoUnavail = false;
+      this.showAutoScheduleModal = true;
+      this.runAutoPreview(0);
+    },
+
+    async runAutoPreview(newSeed = 0) {
+      this.autoForm.seed = newSeed;
+      this.autoLoading = true;
+      try {
+        const res = await axios.post('/api-digital/duties/auto_schedule.php', {
+          action: 'preview',
+          year: this.autoForm.year,
+          month: this.autoForm.month,
+          target: 'card',
+          bundle_fri_weekend: this.autoForm.bundle_fri_weekend,
+          no_weekday_before_weekend: this.autoForm.no_weekday_before_weekend,
+          weekend_primary_staff: this.autoForm.weekend_primary_staff,
+          fixed_weekdays: this.autoForm.fixed_weekdays,
+          balance_history: this.autoForm.balance_history,
+          balance_holidays: this.autoForm.balance_holidays,
+          no_consecutive: this.autoForm.no_consecutive,
+          seed: this.autoForm.seed,
+          unavailable: this.autoForm.unavailable
+        });
+        if (res.data?.status === 'success') {
+          this.autoStaffList = res.data.staff_list || [];
+          this.autoBaseSummary = res.data.summary || [];
+          this.autoPreviewDays = res.data.days || [];
+          this.autoPrevLastPerson = res.data.prev_month_last_person || '';
+          this.autoExistingCounts = res.data.existing_counts || { opd: 0 };
+        } else {
+          Swal.fire('ไม่สามารถคำนวณได้', res.data?.message || 'เกิดข้อผิดพลาด', 'warning');
+        }
+      } catch (err) {
+        Swal.fire('ข้อผิดพลาด', err?.response?.data?.message || 'ไม่สามารถเชื่อมต่อระบบจัดเวรอัตโนมัติได้', 'error');
+      } finally {
+        this.autoLoading = false;
+      }
+    },
+
+    onFixedWeekdayChange(staffName, val) {
+      const dow = Number(val);
+      if (dow >= 1 && dow <= 4) {
+        this.autoForm.fixed_weekdays = { ...this.autoForm.fixed_weekdays, [staffName]: dow };
+      } else {
+        const next = { ...this.autoForm.fixed_weekdays };
+        delete next[staffName];
+        this.autoForm.fixed_weekdays = next;
+      }
+      this.runAutoPreview(0);
+    },
+
+    onAutoDayStaffChange(dayItem, newName) {
+      const staff = this.autoStaffList.find((s) => s.name === newName);
+      if (!staff) return;
+      dayItem.employee_name = staff.name;
+      dayItem.opd_id = staff.opd_id;
+    },
+
+    async applyAutoSchedule() {
+      const conf = await Swal.fire({
+        title: 'ยืนยันบันทึกตารางเวรห้องบัตร?',
+        text: `ต้องการบันทึกตารางเวรห้องบัตรประจำเดือน ${this.months[this.autoForm.month - 1]} ${this.autoForm.year + 543} ใช่หรือไม่? (หลังบันทึกสามารถกด "คัดลอกไป IT" ได้ทันที)`,
+        icon: 'question',
+        showCancelButton: true,
+        confirmButtonColor: '#6a00f4',
+        confirmButtonText: 'ยืนยันบันทึก',
+        cancelButtonText: 'ยกเลิก'
+      });
+      if (!conf.isConfirmed) return;
+
+      this.autoSaving = true;
+      try {
+        const res = await axios.post('/api-digital/duties/auto_schedule.php', {
+          action: 'apply',
+          year: this.autoForm.year,
+          month: this.autoForm.month,
+          target: 'card',
+          assignments: this.autoPreviewDays
+        });
+        if (res.data?.status === 'success') {
+          this.showAutoScheduleModal = false;
+          this.currentYear = this.autoForm.year;
+          this.selectedMonth = this.autoForm.month;
+          await this.fetchSchedule();
+          Swal.fire({
+            icon: 'success',
+            title: 'บันทึกตารางเวรห้องบัตรเรียบร้อยแล้ว',
+            text: `บันทึกข้อมูลเดือน ${this.months[this.autoForm.month - 1]} ${this.autoForm.year + 543} สำเร็จ`,
+            timer: 1800,
+            showConfirmButton: false
+          });
+        } else {
+          Swal.fire('บันทึกไม่สำเร็จ', res.data?.message || 'เกิดข้อผิดพลาด', 'error');
+        }
+      } catch (err) {
+        Swal.fire('ข้อผิดพลาด', err?.response?.data?.message || 'ไม่สามารถบันทึกตารางเวรได้', 'error');
+      } finally {
+        this.autoSaving = false;
       }
     },
 
@@ -3248,6 +3719,14 @@ header {
   font-size: 0.75rem;
   font-weight: 700;
   box-shadow: 0 1px 2px rgba(0, 0, 0, 0.12);
+}
+
+.bg-purple-subtle {
+  background-color: #f3e8ff !important;
+}
+
+.border-purple-subtle {
+  border-color: #d8b4fe !important;
 }
 </style>
 ```

@@ -1,7 +1,7 @@
 <template>
   <nav v-if="!route.meta.hideNavbar" class="navbar navbar-expand-lg navbar-dark fixed-top">
     <div class="container">
-      <RouterLink class="navbar-brand d-flex align-items-center" to="/">
+      <RouterLink class="navbar-brand d-flex align-items-center" to="/" @click="closeNavbar">
         <div class="logo-wrapper">
           <img src="./assets/logo-digital.jpg" alt="Logo" class="logo-img" />
         </div>
@@ -10,31 +10,31 @@
       <button
         class="navbar-toggler custom-toggler"
         type="button"
-        data-bs-toggle="collapse"
-        data-bs-target="#navbarNav"
         aria-controls="navbarNav"
-        aria-expanded="false"
+        :aria-expanded="isNavbarOpen ? 'true' : 'false'"
         aria-label="Toggle navigation"
+        @click.stop="toggleNavbar"
       >
-        <span class="navbar-toggler-icon"></span>
+        <i v-if="isNavbarOpen" class="bi bi-x-lg text-white fs-4"></i>
+        <span v-else class="navbar-toggler-icon"></span>
       </button>
 
-      <div class="collapse navbar-collapse" id="navbarNav">
+      <div class="collapse navbar-collapse" :class="{ show: isNavbarOpen }" id="navbarNav">
         <ul class="navbar-nav ms-auto align-items-center">
           <li class="nav-item">
-            <RouterLink class="nav-link" to="/dashboard">
+            <RouterLink class="nav-link" to="/dashboard" @click="closeNavbar">
               <i class="bi bi-speedometer2"></i> <span>DASHBOARD</span>
             </RouterLink>
           </li>
 
           <li class="nav-item">
-            <RouterLink class="nav-link" to="/schedule">
+            <RouterLink class="nav-link" to="/schedule" @click="closeNavbar">
               <i class="bi bi-calendar-week"></i> <span>ตารางเวรIT</span>
             </RouterLink>
           </li>
 
           <li class="nav-item">
-            <RouterLink class="nav-link" to="/kpi">
+            <RouterLink class="nav-link" to="/kpi" @click="closeNavbar">
               <i class="bi bi-speedometer2"></i> <span>KPI</span>
             </RouterLink>
           </li>
@@ -167,7 +167,7 @@
               </li>
               <li><hr class="dropdown-divider" /></li>
               <li>
-                <RouterLink class="dropdown-item" to="/handbook"
+                <RouterLink class="dropdown-item" to="/handbook" @click="closeNavbar"
                   ><i class="bi bi-book"></i> คู่มือการใช้งาน</RouterLink
                 >
               </li>
@@ -202,7 +202,7 @@
               </li>
               <li><hr class="dropdown-divider"></li>
               <li>
-                <RouterLink class="dropdown-item d-flex align-items-center" to="/had-dashboard" @click="activeDropdown = null">
+                <RouterLink class="dropdown-item d-flex align-items-center" to="/had-dashboard" @click="closeNavbar">
                   <i class="bi bi-shield-exclamation me-2 text-danger"></i>
                   <span>ติดตามยาความเสี่ยงสูง (HAD)</span>
                 </RouterLink>
@@ -222,7 +222,7 @@
           </li>
 
           <li class="nav-item">
-            <RouterLink class="nav-link nav-link-highlight" to="/home-backoffice">
+            <RouterLink class="nav-link nav-link-highlight" to="/home-backoffice" @click="closeNavbar">
               <i class="bi bi-person-gear"></i><span>Eoffice</span>
             </RouterLink>
           </li>
@@ -561,6 +561,7 @@ const docCategoryTree = computed(() => {
 });
 const activeDropdown = ref(null);
 const activeSubmenu = ref(null);
+const isNavbarOpen = ref(false);
 const isAdminUser = ref(false);
 let lastCheckedToken = '';
 
@@ -608,10 +609,21 @@ const toggleSubmenu = (id) => {
   activeSubmenu.value = activeSubmenu.value === id ? null : id;
 };
 
+const toggleNavbar = () => {
+  isNavbarOpen.value = !isNavbarOpen.value;
+  if (!isNavbarOpen.value) {
+    activeDropdown.value = null;
+    activeSubmenu.value = null;
+  }
+};
+
 const closeDropdown = (e) => {
   if (!e.target.closest('.dropdown')) {
     activeDropdown.value = null;
     activeSubmenu.value = null;
+  }
+  if (isNavbarOpen.value && !e.target.closest('.navbar')) {
+    closeNavbar();
   }
 };
 
@@ -683,15 +695,9 @@ const syncLogout = (e) => {
 // ROUTE CHANGE
 // =========================
 const closeNavbar = () => {
-  const navbarCollapse = document.getElementById('navbarNav');
-  const toggler = document.querySelector('.navbar-toggler');
-  if (navbarCollapse && navbarCollapse.classList.contains('show')) {
-    if (toggler && window.getComputedStyle(toggler).display !== 'none') {
-      toggler.click();
-    } else {
-      navbarCollapse.classList.remove('show');
-    }
-  }
+  isNavbarOpen.value = false;
+  activeDropdown.value = null;
+  activeSubmenu.value = null;
 };
 
 router.afterEach(() => {
@@ -1034,6 +1040,8 @@ onUnmounted(() => {
     border-radius: 18px;
     box-shadow: 0 12px 30px rgba(0, 0, 0, 0.18);
     transition: all 0.3s ease;
+    max-height: calc(100vh - 96px);
+    overflow-y: auto;
   }
 
   .nav-link {
