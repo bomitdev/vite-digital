@@ -277,9 +277,11 @@ export default {
     async fetchMasters() {
       try {
         const userId = localStorage.getItem('user_id') || '';
-        const whRes = await axios.get(`/api-digital/inventory/warehouses.php?user_id=${userId}`);
+        const token = localStorage.getItem('user_token') || '';
+        const config = token ? { headers: { Authorization: `Bearer ${token}` } } : {};
+        const whRes = await axios.get(`/api-digital/inventory/warehouses.php?user_id=${userId}&is_admin=1`, config);
         if (whRes.data.status === 'success') {
-          this.warehouses = whRes.data.data.filter(w => w.active === 1);
+          this.warehouses = whRes.data.data.filter(w => Number(w.active) === 1);
           const targetWh = this.warehouseId || localStorage.getItem('selected_warehouse_id');
           if (targetWh) {
             this.form.warehouse_id = parseInt(targetWh);

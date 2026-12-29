@@ -39,9 +39,7 @@ try {
                 $verifiedAdmin = !empty(array_intersect($perms, [
                     'administrator',
                     'menu_inventory_admin',
-                    'menu_inventory_manage',
-                    'menu_it_material_manage',
-                    'menu_gm_material_manage'
+                    'menu_inventory_manage'
                 ]));
             }
             if (!$verifiedAdmin) {

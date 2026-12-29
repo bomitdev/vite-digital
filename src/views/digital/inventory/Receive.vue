@@ -1661,15 +1661,17 @@ export default {
     async fetchMasters() {
       try {
         const userId = localStorage.getItem('user_id') || '';
+        const token = localStorage.getItem('user_token') || '';
+        const config = token ? { headers: { Authorization: `Bearer ${token}` } } : {};
         const wh = this.warehouseId || localStorage.getItem('selected_warehouse_id');
         const poUrl = wh ? `/api-digital/inventory/po_active_list.php?warehouse_id=${wh}` : '/api-digital/inventory/po_active_list.php';
         const [whRes, poRes] = await Promise.all([
-          axios.get(`/api-digital/inventory/warehouses.php?user_id=${userId}`),
+          axios.get(`/api-digital/inventory/warehouses.php?user_id=${userId}&is_admin=1`, config),
           axios.get(poUrl)
         ]);
         if (whRes.data.status === 'success') {
           // Filter only active warehouses
-          this.warehouses = whRes.data.data.filter(w => parseInt(w.active) === 1);
+          this.warehouses = whRes.data.data.filter(w => Number(w.active) === 1);
           if (wh) {
             this.form.warehouse_id = parseInt(wh);
             this.onWarehouseChange();

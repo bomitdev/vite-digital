@@ -6,14 +6,18 @@
       :class="{ 'sidebar-collapsed': isCollapsed, 'sidebar-mobile-open': mobileOpen }"
     >
       <!-- Sidebar Header -->
-      <div class="sidebar-header p-3 border-bottom d-flex align-items-center justify-content-between">
+      <div
+        class="sidebar-header p-3 border-bottom d-flex align-items-center justify-content-between"
+      >
         <div class="d-flex align-items-center gap-2 overflow-hidden" v-show="!isCollapsed">
           <div class="sidebar-brand-icon">
             <i class="bi bi-box-seam-fill"></i>
           </div>
           <div class="sidebar-brand-text text-truncate">
-            <div class="fw-bold text-white lh-1">คลังพัสดุและเวชภัณฑ์</div>
-            <small class="sidebar-brand-sub" style="font-size: 0.72rem;">Inventory Management System</small>
+            <div class="fw-bold text-white sidebar-brand-title lh-1">คลังพัสดุและเวชภัณฑ์</div>
+            <small class="sidebar-brand-sub" style="font-size: 0.72rem"
+              >Inventory Management System</small
+            >
           </div>
         </div>
         <div v-show="isCollapsed" class="sidebar-brand-icon mx-auto" title="ระบบบริหารคลังพัสดุ">
@@ -30,10 +34,7 @@
         </button>
 
         <!-- Close button (mobile) -->
-        <button
-          class="btn btn-sm rounded-circle d-lg-none toggle-btn"
-          @click="mobileOpen = false"
-        >
+        <button class="btn btn-sm rounded-circle d-lg-none toggle-btn" @click="mobileOpen = false">
           <i class="bi bi-x-lg"></i>
         </button>
       </div>
@@ -156,7 +157,10 @@
             <div class="d-flex align-items-center justify-content-between">
               <span class="fw-bold">3. เบิกจ่ายคลัง</span>
               <div class="d-flex align-items-center gap-1">
-                <span v-if="pendingRequisitionsCount > 0" class="badge bg-danger rounded-pill px-2 py-0 small animate__animated animate__pulse animate__infinite">
+                <span
+                  v-if="pendingRequisitionsCount > 0"
+                  class="badge bg-danger rounded-pill px-2 py-0 small animate__animated animate__pulse animate__infinite"
+                >
                   {{ pendingRequisitionsCount }}
                 </span>
                 <span class="badge sidebar-step-pill rounded-pill px-2 py-0 small">OUT</span>
@@ -181,7 +185,10 @@
             <i class="bi bi-clipboard2-check me-2 text-warning-emphasis"></i>
             <span class="d-flex align-items-center justify-content-between flex-grow-1">
               คำขอเบิก & อนุมัติ
-              <span v-if="pendingRequisitionsCount > 0" class="badge bg-danger rounded-pill px-2 py-0 small ms-1">
+              <span
+                v-if="pendingRequisitionsCount > 0"
+                class="badge bg-danger rounded-pill px-2 py-0 small ms-1"
+              >
                 {{ pendingRequisitionsCount }}
               </span>
             </span>
@@ -365,46 +372,66 @@
     </aside>
 
     <!-- Mobile Backdrop -->
-    <div
-      v-if="mobileOpen"
-      class="sidebar-backdrop d-lg-none"
-      @click="mobileOpen = false"
-    ></div>
+    <div v-if="mobileOpen" class="sidebar-backdrop d-lg-none" @click="mobileOpen = false"></div>
 
     <!-- Main Content Area -->
     <main class="inventory-main-content flex-grow-1 overflow-x-hidden d-flex flex-column">
       <!-- Mobile Top Navbar -->
-      <div class="d-lg-none bg-white p-3 border-bottom d-flex align-items-center justify-content-between shadow-sm sticky-top z-3">
-        <button class="btn btn-theme-purple-outline rounded-circle d-flex align-items-center justify-content-center" style="width: 40px; height: 40px;" @click="mobileOpen = true">
+      <div
+        class="d-lg-none bg-white p-3 border-bottom d-flex align-items-center justify-content-between shadow-sm sticky-top z-3"
+      >
+        <button
+          class="btn btn-theme-purple-outline rounded-circle d-flex align-items-center justify-content-center"
+          style="width: 40px; height: 40px"
+          @click="mobileOpen = true"
+        >
           <i class="bi bi-list fs-4"></i>
         </button>
         <div class="fw-bold text-theme-purple d-flex align-items-center gap-2 overflow-hidden px-2">
           <i class="bi bi-box-seam-fill flex-shrink-0"></i>
-          <span class="text-truncate" style="max-width: 180px;">{{ activeWarehouseDisplay }}</span>
+          <span class="text-truncate" style="max-width: 180px">{{ activeWarehouseDisplay }}</span>
         </div>
-        <button class="btn btn-sm btn-theme-purple-outline rounded-pill px-2 py-1 d-flex align-items-center gap-1" @click="openWarehouseModal" title="สลับคลัง">
+        <button
+          class="btn btn-sm btn-theme-purple-outline rounded-pill px-2 py-1 d-flex align-items-center gap-1"
+          @click="openWarehouseModal"
+          title="สลับคลัง"
+        >
           <i class="bi bi-arrow-left-right"></i>
-          <span style="font-size: 0.75rem;">สลับ</span>
+          <span style="font-size: 0.75rem">สลับ</span>
         </button>
       </div>
 
       <!-- Desktop Sticky Warehouse Context Banner / Header -->
-      <div class="bg-white border-bottom px-4 py-2 d-none d-lg-flex align-items-center justify-content-between sticky-top z-2 shadow-xs">
+      <div
+        class="bg-white border-bottom px-4 py-2 d-none d-lg-flex align-items-center justify-content-between sticky-top z-2 shadow-xs"
+      >
         <div class="d-flex align-items-center gap-3">
-          <div class="rounded-3 p-2 text-white fw-bold d-flex align-items-center justify-content-center shadow-xs" style="width: 42px; height: 42px; background: linear-gradient(135deg, #6f42c1, #5b21b6);">
+          <div
+            class="rounded-3 p-2 text-white fw-bold d-flex align-items-center justify-content-center shadow-xs"
+            style="width: 42px; height: 42px; background: linear-gradient(135deg, #6f42c1, #5b21b6)"
+          >
             <span v-if="activeWarehouseObj" class="fs-5">{{ activeWarehouseObj.code }}</span>
             <i v-else class="bi bi-grid-fill fs-5"></i>
           </div>
           <div>
             <div class="d-flex align-items-center gap-2">
               <span class="fw-bold text-dark fs-6">{{ activeWarehouseDisplay }}</span>
-              <span v-if="activeWarehouseObj" class="badge bg-theme-purple-subtle border rounded-pill small">
+              <span
+                v-if="activeWarehouseObj"
+                class="badge bg-theme-purple-subtle border rounded-pill small"
+              >
                 <i class="bi bi-check2-circle me-1"></i>คลังที่กำลังทำงาน
               </span>
-              <span v-else class="badge text-white rounded-pill small" style="background: #6f42c1;">Admin View (ทุกคลัง)</span>
+              <span v-else class="badge text-white rounded-pill small" style="background: #6f42c1"
+                >Admin View (ทุกคลัง)</span
+              >
             </div>
-            <small class="text-muted" style="font-size: 0.75rem;">
-              {{ activeWarehouseObj ? 'ระบบแยกข้อมูลเฉพาะคลังที่เลือกเพื่อความถูกต้องในการทำงาน' : 'โหมดภาพรวมสต็อกและเอกสารของทุกคลังในระบบ' }}
+            <small class="text-muted" style="font-size: 0.75rem">
+              {{
+                activeWarehouseObj
+                  ? 'ระบบแยกข้อมูลเฉพาะคลังที่เลือกเพื่อความถูกต้องในการทำงาน'
+                  : 'โหมดภาพรวมสต็อกและเอกสารของทุกคลังในระบบ'
+              }}
             </small>
           </div>
         </div>
@@ -422,14 +449,17 @@
             v-if="canManageSettings"
             class="btn btn-sm text-white rounded-pill px-3 fw-bold d-flex align-items-center gap-1 shadow-xs"
             :class="{ 'opacity-75': currentTab === 'settings' }"
-            style="background: linear-gradient(135deg, #8b5cf6, #6d28d9); border: none;"
+            style="background: linear-gradient(135deg, #8b5cf6, #6d28d9); border: none"
             @click="selectTab('settings')"
             title="ตั้งค่าคลัง, หมวดหมู่, พัสดุ, บริษัท"
           >
             <i class="bi bi-gear-fill"></i>
             <span>ตั้งค่าระบบ</span>
           </button>
-          <router-link to="/home-backoffice" class="btn btn-sm btn-outline-secondary rounded-pill px-3 fw-medium">
+          <router-link
+            to="/home-backoffice"
+            class="btn btn-sm btn-outline-secondary rounded-pill px-3 fw-medium"
+          >
             <i class="bi bi-house-door me-1"></i>Backoffice
           </router-link>
         </div>
@@ -443,15 +473,20 @@
           <div class="mb-4">
             <nav aria-label="breadcrumb">
               <ol class="breadcrumb mb-1">
-                <li class="breadcrumb-item"><router-link to="/home-backoffice">หน้าหลัก</router-link></li>
-                <li class="breadcrumb-item active" aria-current="page">ระบบบริหารคลังวัสดุ (Inventory System)</li>
+                <li class="breadcrumb-item">
+                  <router-link to="/home-backoffice">หน้าหลัก</router-link>
+                </li>
+                <li class="breadcrumb-item active" aria-current="page">
+                  ระบบบริหารคลังวัสดุ (Inventory System)
+                </li>
               </ol>
             </nav>
             <h2 class="fw-bold text-theme-purple mb-0">
               <i class="bi bi-box-seam me-2"></i>ระบบบริหารคลังพัสดุและเวชภัณฑ์รวมศูนย์
             </h2>
             <p class="text-muted small mb-0 mt-1">
-              ภาพรวมสถานะคงคลัง ยอดรับเข้า-จ่ายออก กราฟสถิติ และสินค้าถึงจุดสั่งซื้อ (Unified Inventory Dashboard)
+              ภาพรวมสถานะคงคลัง ยอดรับเข้า-จ่ายออก กราฟสถิติ และสินค้าถึงจุดสั่งซื้อ (Unified
+              Inventory Dashboard)
             </p>
           </div>
 
@@ -459,7 +494,9 @@
           <div class="row g-3 mb-4">
             <!-- 1.1 ยอดรวมมูลค่า (Total Inventory Value) -->
             <div class="col-12 col-sm-6 col-xl-3">
-              <div class="card border-0 shadow-sm rounded-4 h-100 overflow-hidden stat-card stat-card-green">
+              <div
+                class="card border-0 shadow-sm rounded-4 h-100 overflow-hidden stat-card stat-card-green"
+              >
                 <div class="card-body p-4 position-relative">
                   <div class="d-flex justify-content-between align-items-center mb-3">
                     <span class="stat-badge text-success bg-success-subtle">
@@ -480,7 +517,9 @@
 
             <!-- 1.2 ยอดคงเหลือ (Total Balance Stock) -->
             <div class="col-12 col-sm-6 col-xl-3">
-              <div class="card border-0 shadow-sm rounded-4 h-100 overflow-hidden stat-card stat-card-blue">
+              <div
+                class="card border-0 shadow-sm rounded-4 h-100 overflow-hidden stat-card stat-card-blue"
+              >
                 <div class="card-body p-4 position-relative">
                   <div class="d-flex justify-content-between align-items-center mb-3">
                     <span class="stat-badge text-primary bg-primary-subtle">
@@ -490,10 +529,17 @@
                       <i class="bi bi-boxes fs-5"></i>
                     </div>
                   </div>
-                  <h3 class="fw-bold mb-1 text-dark">{{ formatNumber(metrics.total_balance_qty) }} <span class="fs-6 fw-normal text-muted">หน่วย</span></h3>
-                  <div class="text-muted small" title="รวมรายการยาและเวชภัณฑ์ที่เปิดใช้งานทั้งหมดในคลังนี้">
+                  <h3 class="fw-bold mb-1 text-dark">
+                    {{ formatNumber(metrics.total_balance_qty) }}
+                    <span class="fs-6 fw-normal text-muted">หน่วย</span>
+                  </h3>
+                  <div
+                    class="text-muted small"
+                    title="รวมรายการยาและเวชภัณฑ์ที่เปิดใช้งานทั้งหมดในคลังนี้"
+                  >
                     <i class="bi bi-tag-fill text-primary me-1"></i>
-                    พร้อมเบิก {{ metrics.active_items_count || 0 }} / {{ metrics.total_items_count || 0 }} รายการ
+                    พร้อมเบิก {{ metrics.active_items_count || 0 }} /
+                    {{ metrics.total_items_count || 0 }} รายการ
                   </div>
                 </div>
               </div>
@@ -501,7 +547,10 @@
 
             <!-- 1.3 รับเข้า (Total Inbound) -->
             <div class="col-12 col-sm-6 col-xl-3">
-              <div class="card border-0 shadow-sm rounded-4 h-100 overflow-hidden stat-card stat-card-teal cursor-pointer" @click="selectTab('receive')">
+              <div
+                class="card border-0 shadow-sm rounded-4 h-100 overflow-hidden stat-card stat-card-teal cursor-pointer"
+                @click="selectTab('receive')"
+              >
                 <div class="card-body p-4 position-relative">
                   <div class="d-flex justify-content-between align-items-center mb-3">
                     <span class="stat-badge text-teal bg-teal-subtle">
@@ -511,9 +560,15 @@
                       <i class="bi bi-box-arrow-in-down fs-5"></i>
                     </div>
                   </div>
-                  <h3 class="fw-bold mb-1 text-dark">{{ formatNumber(metrics.total_in_qty) }} <span class="fs-6 fw-normal text-muted">หน่วย</span></h3>
+                  <h3 class="fw-bold mb-1 text-dark">
+                    {{ formatNumber(metrics.total_in_qty) }}
+                    <span class="fs-6 fw-normal text-muted">หน่วย</span>
+                  </h3>
                   <div class="text-muted small d-flex justify-content-between align-items-center">
-                    <span><i class="bi bi-receipt text-teal me-1"></i> รับเข้า {{ metrics.in_tx_count || 0 }} ครั้ง · 12 เดือน</span>
+                    <span
+                      ><i class="bi bi-receipt text-teal me-1"></i> รับเข้า
+                      {{ metrics.in_tx_count || 0 }} ครั้ง · 12 เดือน</span
+                    >
                     <i class="bi bi-chevron-right text-muted small"></i>
                   </div>
                 </div>
@@ -522,7 +577,10 @@
 
             <!-- 1.4 จ่ายออก (Total Outbound) -->
             <div class="col-12 col-sm-6 col-xl-3">
-              <div class="card border-0 shadow-sm rounded-4 h-100 overflow-hidden stat-card stat-card-amber cursor-pointer" @click="selectTab('requisitions')">
+              <div
+                class="card border-0 shadow-sm rounded-4 h-100 overflow-hidden stat-card stat-card-amber cursor-pointer"
+                @click="selectTab('requisitions')"
+              >
                 <div class="card-body p-4 position-relative">
                   <div class="d-flex justify-content-between align-items-center mb-3">
                     <span class="stat-badge text-warning-emphasis bg-warning-subtle">
@@ -532,13 +590,18 @@
                       <i class="bi bi-box-arrow-up fs-5"></i>
                     </div>
                   </div>
-                  <h3 class="fw-bold mb-1 text-dark">{{ formatNumber(metrics.total_out_qty) }} <span class="fs-6 fw-normal text-muted">หน่วย</span></h3>
+                  <h3 class="fw-bold mb-1 text-dark">
+                    {{ formatNumber(metrics.total_out_qty) }}
+                    <span class="fs-6 fw-normal text-muted">หน่วย</span>
+                  </h3>
                   <div class="text-muted small d-flex justify-content-between align-items-center">
                     <span v-if="pendingRequisitionsCount > 0" class="text-danger fw-bold">
-                      <i class="bi bi-hourglass-split me-1"></i> รออนุมัติ {{ pendingRequisitionsCount }} รายการ
+                      <i class="bi bi-hourglass-split me-1"></i> รออนุมัติ
+                      {{ pendingRequisitionsCount }} รายการ
                     </span>
                     <span v-else>
-                      <i class="bi bi-send-check text-warning me-1"></i> ตัดจ่าย {{ metrics.out_tx_count || 0 }} ครั้ง · 12 เดือน
+                      <i class="bi bi-send-check text-warning me-1"></i> ตัดจ่าย
+                      {{ metrics.out_tx_count || 0 }} ครั้ง · 12 เดือน
                     </span>
                     <i class="bi bi-chevron-right text-muted small"></i>
                   </div>
@@ -548,17 +611,31 @@
           </div>
 
           <!-- Alert: Pending Requisitions Notification Banner -->
-          <div v-if="pendingRequisitionsCount > 0" class="alert alert-warning border-0 shadow-sm rounded-4 d-flex flex-wrap align-items-center justify-content-between p-3 mb-4 gap-3">
+          <div
+            v-if="pendingRequisitionsCount > 0"
+            class="alert alert-warning border-0 shadow-sm rounded-4 d-flex flex-wrap align-items-center justify-content-between p-3 mb-4 gap-3"
+          >
             <div class="d-flex align-items-center gap-3">
-              <div class="bg-warning text-dark p-2 rounded-circle d-flex align-items-center justify-content-center" style="width: 44px; height: 44px;">
+              <div
+                class="bg-warning text-dark p-2 rounded-circle d-flex align-items-center justify-content-center"
+                style="width: 44px; height: 44px"
+              >
                 <i class="bi bi-bell-fill fs-5"></i>
               </div>
               <div>
-                <strong class="fs-6 text-dark d-block">มีคำขอเบิกพัสดุรอการพิจารณาอนุมัติ {{ pendingRequisitionsCount }} รายการ</strong>
-                <span class="small text-muted">หน่วยงานได้ส่งคำขอเบิกพัสดุเข้ามาในคลังนี้ กรุณาตรวจสอบสต๊อกและพิจารณาอนุมัติจ่าย</span>
+                <strong class="fs-6 text-dark d-block"
+                  >มีคำขอเบิกพัสดุรอการพิจารณาอนุมัติ {{ pendingRequisitionsCount }} รายการ</strong
+                >
+                <span class="small text-muted"
+                  >หน่วยงานได้ส่งคำขอเบิกพัสดุเข้ามาในคลังนี้
+                  กรุณาตรวจสอบสต๊อกและพิจารณาอนุมัติจ่าย</span
+                >
               </div>
             </div>
-            <button class="btn btn-warning text-dark fw-bold rounded-pill px-4 shadow-sm" @click="selectTab('requisitions')">
+            <button
+              class="btn btn-warning text-dark fw-bold rounded-pill px-4 shadow-sm"
+              @click="selectTab('requisitions')"
+            >
               <i class="bi bi-clipboard2-check me-1"></i> ตรวจสอบและอนุมัติจ่าย
             </button>
           </div>
@@ -578,11 +655,7 @@
             </div>
 
             <div class="row g-3">
-              <div
-                v-for="wh in warehouseBreakdown"
-                :key="wh.id"
-                class="col-12 col-md-6 col-xl-4"
-              >
+              <div v-for="wh in warehouseBreakdown" :key="wh.id" class="col-12 col-md-6 col-xl-4">
                 <div
                   class="card border-0 shadow-sm rounded-4 h-100 warehouse-breakdown-card cursor-pointer"
                   @click="selectWarehouseAndEnter(wh)"
@@ -605,13 +678,15 @@
                     <div class="row g-2 mb-3">
                       <div class="col-6">
                         <div class="p-2 rounded-3 bg-light">
-                          <div class="text-muted" style="font-size: 0.72rem;">มูลค่าคงเหลือ</div>
-                          <div class="fw-bold text-success">{{ formatCurrency(wh.total_value) }}</div>
+                          <div class="text-muted" style="font-size: 0.72rem">มูลค่าคงเหลือ</div>
+                          <div class="fw-bold text-success">
+                            {{ formatCurrency(wh.total_value) }}
+                          </div>
                         </div>
                       </div>
                       <div class="col-6">
                         <div class="p-2 rounded-3 bg-light">
-                          <div class="text-muted" style="font-size: 0.72rem;">ยอดคงเหลือ</div>
+                          <div class="text-muted" style="font-size: 0.72rem">ยอดคงเหลือ</div>
                           <div class="fw-bold text-primary">
                             {{ formatNumber(wh.total_balance_qty) }}
                             <small class="fw-normal text-muted">ชิ้น</small>
@@ -620,22 +695,35 @@
                       </div>
                     </div>
 
-                    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 small border-top pt-2">
+                    <div
+                      class="d-flex flex-wrap justify-content-between align-items-center gap-2 small border-top pt-2"
+                    >
                       <div class="d-flex align-items-center gap-3 text-muted">
                         <span title="รายการพร้อมเบิก / ทั้งหมด">
-                          <i class="bi bi-box-seam text-primary me-1"></i>{{ wh.active_items_count }}/{{ wh.total_items_count }} รายการ
+                          <i class="bi bi-box-seam text-primary me-1"></i
+                          >{{ wh.active_items_count }}/{{ wh.total_items_count }} รายการ
                         </span>
                         <span title="รับเข้า / จ่ายออก">
-                          <span class="text-success fw-semibold">+{{ formatNumber(wh.total_in_qty) }}</span>
+                          <span class="text-success fw-semibold"
+                            >+{{ formatNumber(wh.total_in_qty) }}</span
+                          >
                           /
-                          <span class="text-warning-emphasis fw-semibold">-{{ formatNumber(wh.total_out_qty) }}</span>
+                          <span class="text-warning-emphasis fw-semibold"
+                            >-{{ formatNumber(wh.total_out_qty) }}</span
+                          >
                         </span>
                       </div>
                       <div class="d-flex align-items-center gap-1">
-                        <span v-if="wh.pending_requisitions_count > 0" class="badge bg-warning-subtle text-warning-emphasis rounded-pill">
+                        <span
+                          v-if="wh.pending_requisitions_count > 0"
+                          class="badge bg-warning-subtle text-warning-emphasis rounded-pill"
+                        >
                           รออนุมัติ {{ wh.pending_requisitions_count }}
                         </span>
-                        <span v-if="wh.low_stock_count > 0" class="badge bg-danger-subtle text-danger rounded-pill">
+                        <span
+                          v-if="wh.low_stock_count > 0"
+                          class="badge bg-danger-subtle text-danger rounded-pill"
+                        >
                           ใกล้หมด {{ wh.low_stock_count }}
                         </span>
                       </div>
@@ -651,35 +739,60 @@
             <!-- 2.1 Monthly Movement Bar Chart -->
             <div class="col-12 col-xl-8">
               <div class="card border-0 shadow-sm rounded-4 h-100">
-                <div class="card-header bg-white border-0 pt-4 px-4 pb-2 d-flex justify-content-between align-items-center flex-wrap gap-2">
+                <div
+                  class="card-header bg-white border-0 pt-4 px-4 pb-2 d-flex justify-content-between align-items-center flex-wrap gap-2"
+                >
                   <div>
                     <h5 class="fw-bold mb-0 text-dark">
-                      <i class="bi bi-bar-chart-line-fill text-primary me-2"></i>กราฟสรุปการเคลื่อนไหว รับเข้า - จ่ายออก
+                      <i class="bi bi-bar-chart-line-fill text-primary me-2"></i
+                      >กราฟสรุปการเคลื่อนไหว รับเข้า - จ่ายออก
                     </h5>
-                    <small class="text-muted">เปรียบเทียบยอด รับเข้าคลัง (IN) และ ตัดจ่ายออก (OUT) รายเดือน</small>
+                    <small class="text-muted"
+                      >เปรียบเทียบยอด รับเข้าคลัง (IN) และ ตัดจ่ายออก (OUT) รายเดือน</small
+                    >
                   </div>
                   <span class="badge bg-light text-secondary border rounded-pill px-3 py-1">
                     <i class="bi bi-calendar3 me-1"></i> ย้อนหลัง 12 เดือน
                   </span>
                 </div>
                 <div class="card-body p-3 d-flex flex-column justify-content-center">
-                  <div v-if="hasMovementData" style="height: 300px; position: relative;">
+                  <div v-if="hasMovementData" style="height: 300px; position: relative">
                     <canvas ref="movementChartRef"></canvas>
                   </div>
                   <div v-else class="text-center py-3 text-muted">
-                    <div class="rounded-circle bg-theme-purple-subtle d-inline-flex align-items-center justify-content-center mb-2" style="width: 44px; height: 44px;">
+                    <div
+                      class="rounded-circle bg-theme-purple-subtle d-inline-flex align-items-center justify-content-center mb-2"
+                      style="width: 44px; height: 44px"
+                    >
                       <i class="bi bi-bar-chart fs-4"></i>
                     </div>
-                    <div class="fw-bold text-dark small mb-1">ยังไม่มีรายการรับเข้า–จ่ายออกใน 12 เดือนล่าสุด</div>
-                    <div class="small text-muted mb-2">เมื่อมีรายการรับเข้าหรือตัดจ่ายคลัง กราฟเปรียบเทียบรายเดือนจะแสดงที่นี่</div>
+                    <div class="fw-bold text-dark small mb-1">
+                      ยังไม่มีรายการรับเข้า–จ่ายออกใน 12 เดือนล่าสุด
+                    </div>
+                    <div class="small text-muted mb-2">
+                      เมื่อมีรายการรับเข้าหรือตัดจ่ายคลัง กราฟเปรียบเทียบรายเดือนจะแสดงที่นี่
+                    </div>
                     <div class="d-flex flex-wrap justify-content-center gap-2">
-                      <button type="button" class="btn btn-sm btn-theme-purple-outline rounded-pill px-3 fw-bold" @click="selectTab('receive')">
+                      <button
+                        type="button"
+                        class="btn btn-sm btn-theme-purple-outline rounded-pill px-3 fw-bold"
+                        @click="selectTab('receive')"
+                      >
                         <i class="bi bi-box-arrow-in-down me-1"></i> ไปหน้า 2. ตรวจรับเข้าคลัง (IN)
                       </button>
-                      <button type="button" class="btn btn-sm btn-outline-danger rounded-pill px-3 fw-bold" @click="selectTab('pr_form')">
+                      <button
+                        type="button"
+                        class="btn btn-sm btn-outline-danger rounded-pill px-3 fw-bold"
+                        @click="selectTab('pr_form')"
+                      >
                         <i class="bi bi-plus-circle me-1"></i> สร้างใบขอซื้อ (PR)
                       </button>
-                      <button v-if="String(selectedWarehouse) === '2'" type="button" class="btn btn-sm btn-outline-success rounded-pill px-3 fw-bold" @click="selectTab('reports')">
+                      <button
+                        v-if="String(selectedWarehouse) === '2'"
+                        type="button"
+                        class="btn btn-sm btn-outline-success rounded-pill px-3 fw-bold"
+                        @click="selectTab('reports')"
+                      >
                         <i class="bi bi-file-earmark-excel me-1"></i> ส่งออก 5 แฟ้ม กสธ.
                       </button>
                     </div>
@@ -691,7 +804,9 @@
             <!-- 2.2 Category Distribution Doughnut Chart -->
             <div class="col-12 col-xl-4">
               <div class="card border-0 shadow-sm rounded-4 h-100">
-                <div class="card-header bg-white border-0 pt-3 px-4 pb-1 d-flex justify-content-between align-items-center">
+                <div
+                  class="card-header bg-white border-0 pt-3 px-4 pb-1 d-flex justify-content-between align-items-center"
+                >
                   <div>
                     <h5 class="fw-bold mb-0 text-dark">
                       <i class="bi bi-pie-chart-fill text-success me-2"></i>สัดส่วนสินค้าตามหมวดหมู่
@@ -700,15 +815,23 @@
                   </div>
                 </div>
                 <div class="card-body p-3 d-flex flex-column justify-content-center">
-                  <div v-if="nonZeroCategoryDistribution.length > 0" style="height: 270px; position: relative;">
+                  <div
+                    v-if="nonZeroCategoryDistribution.length > 0"
+                    style="height: 270px; position: relative"
+                  >
                     <canvas ref="categoryChartRef"></canvas>
                   </div>
                   <div v-else class="text-center py-3 text-muted">
-                    <div class="rounded-circle bg-success-subtle text-success d-inline-flex align-items-center justify-content-center mb-2" style="width: 44px; height: 44px;">
+                    <div
+                      class="rounded-circle bg-success-subtle text-success d-inline-flex align-items-center justify-content-center mb-2"
+                      style="width: 44px; height: 44px"
+                    >
                       <i class="bi bi-pie-chart fs-4"></i>
                     </div>
                     <div class="fw-bold text-dark small mb-1">ยังไม่มีสินค้าคงเหลือในสต็อก</div>
-                    <div class="small text-muted">กราฟสัดส่วนจะแสดงอัตโนมัติเมื่อมียอดคงเหลือในคลังนี้</div>
+                    <div class="small text-muted">
+                      กราฟสัดส่วนจะแสดงอัตโนมัติเมื่อมียอดคงเหลือในคลังนี้
+                    </div>
                   </div>
                 </div>
               </div>
@@ -725,18 +848,25 @@
                   </div>
                   <div>
                     <div class="d-flex align-items-center gap-2 flex-wrap">
-                      <h5 class="fw-bold mb-0 text-dark">ยอดสินค้าต่ำสุด / ถึงจุดสั่งซื้อ (Low Stock Alert)</h5>
+                      <h5 class="fw-bold mb-0 text-dark">
+                        ยอดสินค้าต่ำสุด / ถึงจุดสั่งซื้อ (Low Stock Alert)
+                      </h5>
                       <span class="badge bg-danger rounded-pill px-2 py-1 small">
                         {{ lowStockItems.length }} รายการ
                       </span>
                     </div>
-                    <small class="text-muted">รายการพัสดุที่คงเหลือต่ำกว่าเกณฑ์ขั้นต่ำหรือหมดสต็อก ควรรีบเปิดใบขอซื้อ (PR)</small>
+                    <small class="text-muted"
+                      >รายการพัสดุที่คงเหลือต่ำกว่าเกณฑ์ขั้นต่ำหรือหมดสต็อก ควรรีบเปิดใบขอซื้อ
+                      (PR)</small
+                    >
                   </div>
                 </div>
 
                 <div class="d-flex flex-wrap align-items-center gap-2">
-                  <div class="input-group input-group-sm" style="width: 210px;">
-                    <span class="input-group-text bg-white border-end-0 text-muted"><i class="bi bi-search"></i></span>
+                  <div class="input-group input-group-sm" style="width: 210px">
+                    <span class="input-group-text bg-white border-end-0 text-muted"
+                      ><i class="bi bi-search"></i
+                    ></span>
                     <input
                       type="text"
                       class="form-control border-start-0"
@@ -747,7 +877,7 @@
                   </div>
                   <select
                     class="form-select form-select-sm"
-                    style="width: auto;"
+                    style="width: auto"
                     v-model.number="lowStockPerPage"
                     @change="lowStockPage = 1"
                     title="จำนวนรายการต่อหน้า"
@@ -757,10 +887,16 @@
                     <option :value="100">100 / หน้า</option>
                     <option :value="0">ทั้งหมด ({{ filteredLowStockItems.length }})</option>
                   </select>
-                  <button class="btn btn-sm btn-outline-danger rounded-pill px-3 fw-bold" @click="selectTab('pr_form')">
+                  <button
+                    class="btn btn-sm btn-outline-danger rounded-pill px-3 fw-bold"
+                    @click="selectTab('pr_form')"
+                  >
                     <i class="bi bi-plus-lg me-1"></i>สร้างใบขอซื้อ (PR)
                   </button>
-                  <button class="btn btn-sm btn-outline-primary rounded-pill px-3 fw-bold" @click="selectTab('po_form')">
+                  <button
+                    class="btn btn-sm btn-outline-primary rounded-pill px-3 fw-bold"
+                    @click="selectTab('po_form')"
+                  >
                     <i class="bi bi-cart-check me-1"></i>สั่งซื้อเวชภัณฑ์ (PO)
                   </button>
                 </div>
@@ -771,26 +907,47 @@
                 <button
                   type="button"
                   class="btn btn-sm rounded-pill px-3"
-                  :class="lowStockFilter === 'all' ? 'btn-dark fw-bold' : 'btn-light border text-muted'"
-                  @click="lowStockFilter = 'all'; lowStockPage = 1"
+                  :class="
+                    lowStockFilter === 'all' ? 'btn-dark fw-bold' : 'btn-light border text-muted'
+                  "
+                  @click="
+                    lowStockFilter = 'all';
+                    lowStockPage = 1;
+                  "
                 >
                   ทั้งหมด ({{ lowStockItems.length }})
                 </button>
                 <button
                   type="button"
                   class="btn btn-sm rounded-pill px-3"
-                  :class="lowStockFilter === 'reorder' ? 'btn-warning text-dark fw-bold' : 'btn-light border text-muted'"
-                  @click="lowStockFilter = 'reorder'; lowStockPage = 1"
+                  :class="
+                    lowStockFilter === 'reorder'
+                      ? 'btn-warning text-dark fw-bold'
+                      : 'btn-light border text-muted'
+                  "
+                  @click="
+                    lowStockFilter = 'reorder';
+                    lowStockPage = 1;
+                  "
                 >
-                  <i class="bi bi-exclamation-circle me-1"></i>ถึงจุดสั่งซื้อ (กำหนดเกณฑ์ &gt; 0): {{ lowStockReorderCount }}
+                  <i class="bi bi-exclamation-circle me-1"></i>ถึงจุดสั่งซื้อ (กำหนดเกณฑ์ &gt; 0):
+                  {{ lowStockReorderCount }}
                 </button>
                 <button
                   type="button"
                   class="btn btn-sm rounded-pill px-3"
-                  :class="lowStockFilter === 'zero_no_min' ? 'btn-secondary fw-bold' : 'btn-light border text-muted'"
-                  @click="lowStockFilter = 'zero_no_min'; lowStockPage = 1"
+                  :class="
+                    lowStockFilter === 'zero_no_min'
+                      ? 'btn-secondary fw-bold'
+                      : 'btn-light border text-muted'
+                  "
+                  @click="
+                    lowStockFilter = 'zero_no_min';
+                    lowStockPage = 1;
+                  "
                 >
-                  <i class="bi bi-inbox me-1"></i>ยังไม่มียอดรับเข้า (เกณฑ์ = 0): {{ lowStockNoMinCount }}
+                  <i class="bi bi-inbox me-1"></i>ยังไม่มียอดรับเข้า (เกณฑ์ = 0):
+                  {{ lowStockNoMinCount }}
                 </button>
               </div>
             </div>
@@ -818,7 +975,11 @@
                       </td>
                     </tr>
                     <tr v-for="(item, idx) in paginatedLowStockItems" :key="item.id">
-                      <td class="ps-4 text-muted fw-bold">{{ (lowStockPerPage > 0 ? (lowStockPage - 1) * lowStockPerPage : 0) + idx + 1 }}</td>
+                      <td class="ps-4 text-muted fw-bold">
+                        {{
+                          (lowStockPerPage > 0 ? (lowStockPage - 1) * lowStockPerPage : 0) + idx + 1
+                        }}
+                      </td>
                       <td class="fw-bold text-dark">{{ item.item_code }}</td>
                       <td>
                         <div class="fw-bold text-dark">{{ item.item_name }}</div>
@@ -826,11 +987,14 @@
                           <span
                             v-if="!selectedWarehouse && item.warehouse_name"
                             class="badge bg-theme-purple-subtle rounded-pill px-2 py-0"
-                            style="font-size: 0.7rem;"
+                            style="font-size: 0.7rem"
                           >
                             [{{ item.warehouse_code }}] {{ item.warehouse_name }}
                           </span>
-                          <small class="text-muted" v-if="item.price > 0">ราคาประมาณ: {{ formatCurrency(item.price) }} / {{ item.unit_name }}</small>
+                          <small class="text-muted" v-if="item.price > 0"
+                            >ราคาประมาณ: {{ formatCurrency(item.price) }} /
+                            {{ item.unit_name }}</small
+                          >
                         </div>
                       </td>
                       <td>
@@ -839,27 +1003,42 @@
                         </span>
                       </td>
                       <td class="text-center">
-                        <span class="fw-bold fs-6" :class="item.on_hand === 0 ? 'text-danger' : 'text-warning-emphasis'">
+                        <span
+                          class="fw-bold fs-6"
+                          :class="item.on_hand === 0 ? 'text-danger' : 'text-warning-emphasis'"
+                        >
                           {{ formatNumber(item.on_hand) }}
                         </span>
                         <small class="text-muted ms-1">{{ item.unit_name }}</small>
                       </td>
                       <td class="text-center">
-                        <span class="text-secondary fw-semibold">{{ formatNumber(Math.max(item.minimum_stock || 0, item.reorder_point || 0)) }}</span>
+                        <span class="text-secondary fw-semibold">{{
+                          formatNumber(Math.max(item.minimum_stock || 0, item.reorder_point || 0))
+                        }}</span>
                         <small class="text-muted ms-1">{{ item.unit_name }}</small>
-                        <div v-if="item.reorder_point > item.minimum_stock" class="text-primary" style="font-size: 0.7rem;">
+                        <div
+                          v-if="item.reorder_point > item.minimum_stock"
+                          class="text-primary"
+                          style="font-size: 0.7rem"
+                        >
                           (จุดสั่งซื้อ)
                         </div>
                       </td>
                       <td class="text-center">
-                        <span class="badge bg-danger-subtle text-danger rounded-pill px-3 py-1 fw-bold">
+                        <span
+                          class="badge bg-danger-subtle text-danger rounded-pill px-3 py-1 fw-bold"
+                        >
                           + {{ formatNumber(item.suggested_qty) }} {{ item.unit_name }}
                         </span>
                       </td>
                       <td class="text-center">
                         <span
                           class="badge rounded-pill px-3 py-1 fw-bold"
-                          :class="item.status_type === 'DANGER' ? 'bg-danger text-white' : 'bg-warning text-dark'"
+                          :class="
+                            item.status_type === 'DANGER'
+                              ? 'bg-danger text-white'
+                              : 'bg-warning text-dark'
+                          "
                         >
                           {{ item.status_text }}
                         </span>
@@ -873,7 +1052,9 @@
                 class="d-flex flex-wrap justify-content-between align-items-center gap-2 px-4 py-3 bg-light border-top small"
               >
                 <span class="text-muted">
-                  แสดง {{ ((lowStockPage - 1) * lowStockPerPage) + 1 }} - {{ Math.min(lowStockPage * lowStockPerPage, filteredLowStockItems.length) }} จากทั้งหมด {{ filteredLowStockItems.length }} รายการ
+                  แสดง {{ (lowStockPage - 1) * lowStockPerPage + 1 }} -
+                  {{ Math.min(lowStockPage * lowStockPerPage, filteredLowStockItems.length) }}
+                  จากทั้งหมด {{ filteredLowStockItems.length }} รายการ
                 </span>
                 <div class="btn-group btn-group-sm">
                   <button
@@ -903,19 +1084,31 @@
 
         <!-- 2. Dynamic Views for Workflow Steps -->
         <div v-else-if="currentTab === 'pr'" class="tab-pane-content">
-          <PRDashboard :warehouse-id="selectedWarehouse" :key="'pr-' + (selectedWarehouse || 'all')" />
+          <PRDashboard
+            :warehouse-id="selectedWarehouse"
+            :key="'pr-' + (selectedWarehouse || 'all')"
+          />
         </div>
 
         <div v-else-if="currentTab === 'pr_form'" class="tab-pane-content">
-          <PRForm :warehouse-id="selectedWarehouse" :key="'prform-' + (selectedWarehouse || 'all')" />
+          <PRForm
+            :warehouse-id="selectedWarehouse"
+            :key="'prform-' + (selectedWarehouse || 'all')"
+          />
         </div>
 
         <div v-else-if="currentTab === 'po'" class="tab-pane-content">
-          <PODashboard :warehouse-id="selectedWarehouse" :key="'po-' + (selectedWarehouse || 'all')" />
+          <PODashboard
+            :warehouse-id="selectedWarehouse"
+            :key="'po-' + (selectedWarehouse || 'all')"
+          />
         </div>
 
         <div v-else-if="currentTab === 'po_form'" class="tab-pane-content">
-          <POForm :warehouse-id="selectedWarehouse" :key="'poform-' + (selectedWarehouse || 'all')" />
+          <POForm
+            :warehouse-id="selectedWarehouse"
+            :key="'poform-' + (selectedWarehouse || 'all')"
+          />
         </div>
 
         <div v-else-if="currentTab === 'receive'" class="tab-pane-content">
@@ -923,9 +1116,9 @@
         </div>
 
         <div v-else-if="currentTab === 'requisitions'" class="tab-pane-content">
-          <RequisitionManage 
-            :warehouse-id="selectedWarehouse" 
-            :key="'reqm-' + (selectedWarehouse || 'all')" 
+          <RequisitionManage
+            :warehouse-id="selectedWarehouse"
+            :key="'reqm-' + (selectedWarehouse || 'all')"
             @back-to-dashboard="selectTab('overview')"
             @go-to-form="selectTab('requisition_form')"
             @update-pending-count="handlePendingCount"
@@ -933,9 +1126,9 @@
         </div>
 
         <div v-else-if="currentTab === 'requisition_form'" class="tab-pane-content">
-          <RequisitionForm 
-            :warehouse-id="selectedWarehouse" 
-            :key="'reqf-' + (selectedWarehouse || 'all')" 
+          <RequisitionForm
+            :warehouse-id="selectedWarehouse"
+            :key="'reqf-' + (selectedWarehouse || 'all')"
             @back-to-dashboard="selectTab('overview')"
             @go-to-manage="selectTab('requisitions')"
           />
@@ -946,119 +1139,199 @@
         </div>
 
         <div v-else-if="currentTab === 'transfer'" class="tab-pane-content">
-          <TransferDashboard :warehouse-id="selectedWarehouse" :key="'trf-' + (selectedWarehouse || 'all')" />
+          <TransferDashboard
+            :warehouse-id="selectedWarehouse"
+            :key="'trf-' + (selectedWarehouse || 'all')"
+          />
         </div>
 
         <div v-else-if="currentTab === 'transfer_form'" class="tab-pane-content">
-          <TransferForm :warehouse-id="selectedWarehouse" :key="'trfform-' + (selectedWarehouse || 'all')" />
+          <TransferForm
+            :warehouse-id="selectedWarehouse"
+            :key="'trfform-' + (selectedWarehouse || 'all')"
+          />
         </div>
 
         <div v-else-if="currentTab === 'return'" class="tab-pane-content">
-          <ReturnDashboard :warehouse-id="selectedWarehouse" :key="'ret-' + (selectedWarehouse || 'all')" />
+          <ReturnDashboard
+            :warehouse-id="selectedWarehouse"
+            :key="'ret-' + (selectedWarehouse || 'all')"
+          />
         </div>
 
         <div v-else-if="currentTab === 'stock_card'" class="tab-pane-content">
-          <StockCard :warehouse-id="selectedWarehouse" :key="'sc-' + (selectedWarehouse || 'all')" />
+          <StockCard
+            :warehouse-id="selectedWarehouse"
+            :key="'sc-' + (selectedWarehouse || 'all')"
+          />
         </div>
 
         <div v-else-if="currentTab === 'reports'" class="tab-pane-content">
-          <InventoryReports :warehouse-id="selectedWarehouse" :key="'rep-' + (selectedWarehouse || 'all')" @back-to-dashboard="selectTab('overview')" />
+          <InventoryReports
+            :warehouse-id="selectedWarehouse"
+            :key="'rep-' + (selectedWarehouse || 'all')"
+            @back-to-dashboard="selectTab('overview')"
+          />
         </div>
 
         <div v-else-if="currentTab === 'settings'" class="tab-pane-content">
-          <InventorySettings :warehouse-id="selectedWarehouse" :key="'set-' + (selectedWarehouse || 'all')" @switch-warehouse="openWarehouseModal" />
+          <InventorySettings
+            :warehouse-id="selectedWarehouse"
+            :key="'set-' + (selectedWarehouse || 'all')"
+            @switch-warehouse="openWarehouseModal"
+          />
         </div>
 
         <div v-else-if="currentTab === 'logs'" class="tab-pane-content">
-          <InventoryLogs :warehouse-id="selectedWarehouse" :key="'logs-' + (selectedWarehouse || 'all')" />
+          <InventoryLogs
+            :warehouse-id="selectedWarehouse"
+            :key="'logs-' + (selectedWarehouse || 'all')"
+          />
         </div>
       </div>
     </main>
 
     <!-- Warehouse Selection Modal (Identical to HomeBackoffice) -->
-    <div v-if="showWarehouseModal" class="modal-backdrop fade show" style="backdrop-filter: blur(8px); background-color: rgba(15, 23, 42, 0.65); z-index: 1055;"></div>
-    <div v-if="showWarehouseModal" class="modal fade show d-block" tabindex="-1" style="z-index: 1056;" @click.self="showWarehouseModal = false">
+    <div
+      v-if="showWarehouseModal"
+      class="modal-backdrop fade show"
+      style="backdrop-filter: blur(8px); background-color: rgba(15, 23, 42, 0.65); z-index: 1055"
+    ></div>
+    <div
+      v-if="showWarehouseModal"
+      class="modal fade show d-block"
+      tabindex="-1"
+      style="z-index: 1056"
+      @click.self="showWarehouseModal = false"
+    >
       <div class="modal-dialog modal-dialog-centered modal-lg">
         <div class="modal-content border-0 rounded-4 shadow-lg overflow-hidden animate-fade-in-up">
-          
           <!-- Modal Header -->
-          <div class="modal-header border-0 p-4 text-white position-relative" style="background: linear-gradient(135deg, #1e3a8a 0%, #0284c7 100%);">
+          <div
+            class="modal-header border-0 p-4 text-white position-relative"
+            style="background: linear-gradient(135deg, #1e3a8a 0%, #0284c7 100%)"
+          >
             <div class="d-flex align-items-center gap-3">
-              <div class="rounded-3 p-3 bg-white bg-opacity-20 d-flex align-items-center justify-content-center shadow-sm backdrop-blur" style="width: 52px; height: 52px;">
+              <div
+                class="rounded-3 p-3 bg-white bg-opacity-20 d-flex align-items-center justify-content-center shadow-sm backdrop-blur"
+                style="width: 52px; height: 52px"
+              >
                 <i class="bi bi-box-seam-fill fs-3 text-white"></i>
               </div>
               <div>
-                <h5 class="modal-title fw-bold text-white mb-1">เลือกคลังวัสดุที่ต้องการเข้าใช้งาน</h5>
-                <p class="text-white-50 small mb-0">ระบบคลังวัสดุรวมศูนย์ • เลือกระบบคลังตามสิทธิ์ที่คุณได้รับ</p>
+                <h5 class="modal-title fw-bold text-white mb-1">
+                  เลือกคลังวัสดุที่ต้องการเข้าใช้งาน
+                </h5>
+                <p class="text-white-50 small mb-0">
+                  ระบบคลังวัสดุรวมศูนย์ • เลือกระบบคลังตามสิทธิ์ที่คุณได้รับ
+                </p>
               </div>
             </div>
-            <button type="button" class="btn-close btn-close-white" @click="showWarehouseModal = false"></button>
+            <button
+              type="button"
+              class="btn-close btn-close-white"
+              @click="showWarehouseModal = false"
+            ></button>
           </div>
 
           <!-- Modal Body -->
           <div class="modal-body p-4 bg-light">
-            
             <!-- User Info Badge & Admin Indicator -->
-            <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3 px-1">
+            <div
+              class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3 px-1"
+            >
               <div class="small text-secondary d-flex align-items-center gap-2">
                 <i class="bi bi-person-circle fs-5 text-primary"></i>
-                <span>ผู้ใช้งาน: <strong class="text-dark">{{ userProfile?.fullname || 'ผู้ใช้งาน' }}</strong></span>
-                <span class="text-muted" v-if="userProfile?.department">({{ userProfile.department }})</span>
+                <span
+                  >ผู้ใช้งาน:
+                  <strong class="text-dark">{{
+                    userProfile?.fullname || 'ผู้ใช้งาน'
+                  }}</strong></span
+                >
+                <span class="text-muted" v-if="userProfile?.department"
+                  >({{ userProfile.department }})</span
+                >
               </div>
               <div class="d-flex gap-2">
-                <span v-if="isAdminUser" class="badge bg-primary-subtle text-primary border border-primary-subtle px-3 py-1 rounded-pill">
+                <span
+                  v-if="isAdminUser"
+                  class="badge bg-primary-subtle text-primary border border-primary-subtle px-3 py-1 rounded-pill"
+                >
                   <i class="bi bi-shield-check me-1"></i> สิทธิ์ผู้ดูแลระบบ (เข้าถึงได้ทุกคลัง)
                 </span>
-                <span v-else-if="userWarehouses.some(w => w.access_level === 'MANAGER')" class="badge bg-success-subtle text-success border border-success-subtle px-3 py-1 rounded-pill">
-                  <i class="bi bi-person-badge-fill me-1"></i> สิทธิ์ผู้ดูแลคลัง (สร้าง/ตั้งค่าคลังได้)
+                <span
+                  v-else-if="userWarehouses.some((w) => w.access_level === 'MANAGER')"
+                  class="badge bg-success-subtle text-success border border-success-subtle px-3 py-1 rounded-pill"
+                >
+                  <i class="bi bi-person-badge-fill me-1"></i> สิทธิ์ผู้ดูแลคลัง
+                  (สร้าง/ตั้งค่าคลังได้)
                 </span>
               </div>
             </div>
 
             <!-- Loading State -->
             <div v-if="loadingWarehouses" class="text-center py-5">
-              <div class="spinner-border text-primary mb-3" style="width: 3rem; height: 3rem;" role="status">
+              <div
+                class="spinner-border text-primary mb-3"
+                style="width: 3rem; height: 3rem"
+                role="status"
+              >
                 <span class="visually-hidden">Loading...</span>
               </div>
               <div class="fw-semibold text-secondary">กำลังตรวจสอบสิทธิ์การเข้าถึงคลังวัสดุ...</div>
             </div>
 
             <!-- Empty / No Access State -->
-            <div v-else-if="userWarehouses.length === 0" class="text-center py-5 bg-white rounded-4 border p-4 shadow-xs">
+            <div
+              v-else-if="userWarehouses.length === 0"
+              class="text-center py-5 bg-white rounded-4 border p-4 shadow-xs"
+            >
               <div class="text-warning mb-3">
-                <i class="bi bi-exclamation-triangle-fill" style="font-size: 3.5rem;"></i>
+                <i class="bi bi-exclamation-triangle-fill" style="font-size: 3.5rem"></i>
               </div>
               <h5 class="fw-bold text-dark mb-2">ไม่พบคลังที่คุณมีสิทธิ์เข้าใช้งาน</h5>
-              <p class="text-muted small mx-auto mb-4" style="max-width: 460px;">
-                บัญชีผู้ใช้งานของคุณยังไม่ได้รับการกำหนดสิทธิ์ในการเข้าถึงคลังวัสดุใดๆ 
+              <p class="text-muted small mx-auto mb-4" style="max-width: 460px">
+                บัญชีผู้ใช้งานของคุณยังไม่ได้รับการกำหนดสิทธิ์ในการเข้าถึงคลังวัสดุใดๆ
                 กรุณาติดต่อผู้ดูแลระบบ (Admin) หรือหัวหน้างานเพื่อมอบหมายสิทธิ์การใช้งานคลังพัสดุ
               </p>
-              <button class="btn btn-outline-secondary rounded-pill px-4" @click="showWarehouseModal = false">
+              <button
+                class="btn btn-outline-secondary rounded-pill px-4"
+                @click="showWarehouseModal = false"
+              >
                 <i class="bi bi-x-lg me-1"></i> ปิดหน้าต่าง
               </button>
             </div>
 
             <!-- Warehouses List -->
             <div v-else class="row g-3">
-              
               <!-- Option for Admin: All Warehouses -->
               <div class="col-12" v-if="isAdminUser">
-                <div 
+                <div
                   class="warehouse-card p-3 rounded-4 bg-white border border-2 shadow-sm cursor-pointer position-relative d-flex align-items-center justify-content-between transition-all"
                   :class="!selectedWarehouse ? 'border-primary' : 'border-primary-subtle'"
                   @click="selectWarehouseAndEnter(null)"
                 >
                   <div class="d-flex align-items-center gap-3">
-                    <div class="wh-icon-box bg-primary text-white rounded-3 d-flex align-items-center justify-content-center shadow-xs">
+                    <div
+                      class="wh-icon-box bg-primary text-white rounded-3 d-flex align-items-center justify-content-center shadow-xs"
+                    >
                       <i class="bi bi-grid-fill fs-4"></i>
                     </div>
                     <div>
                       <div class="d-flex align-items-center gap-2">
                         <h6 class="fw-bold text-dark mb-0">ภาพรวมทุกคลัง (All Warehouses)</h6>
-                        <span class="badge bg-primary text-white rounded-pill px-2">Admin View</span>
-                        <span v-if="!selectedWarehouse" class="badge bg-success text-white rounded-pill px-2">กำลังเลือกอยู่</span>
+                        <span class="badge bg-primary text-white rounded-pill px-2"
+                          >Admin View</span
+                        >
+                        <span
+                          v-if="!selectedWarehouse"
+                          class="badge bg-success text-white rounded-pill px-2"
+                          >กำลังเลือกอยู่</span
+                        >
                       </div>
-                      <small class="text-muted">ดูยอดสต็อก การรับ-จ่าย และรายงานรวมของทุกคลังในระบบ</small>
+                      <small class="text-muted"
+                        >ดูยอดสต็อก การรับ-จ่าย และรายงานรวมของทุกคลังในระบบ</small
+                      >
                     </div>
                   </div>
                   <div class="d-flex align-items-center gap-2 text-primary fw-semibold small pe-2">
@@ -1069,49 +1342,62 @@
               </div>
 
               <!-- Available Warehouses -->
-              <div 
-                v-for="wh in userWarehouses" 
-                :key="wh.id" 
-                class="col-12 col-md-6"
-              >
-                <div 
+              <div v-for="wh in userWarehouses" :key="wh.id" class="col-12 col-md-6">
+                <div
                   class="warehouse-card p-3 rounded-4 bg-white border shadow-sm cursor-pointer position-relative h-100 d-flex flex-column justify-content-between transition-all"
-                  :class="String(selectedWarehouse) === String(wh.id) ? 'border-primary border-2 shadow' : ''"
+                  :class="
+                    String(selectedWarehouse) === String(wh.id)
+                      ? 'border-primary border-2 shadow'
+                      : ''
+                  "
                   @click="selectWarehouseAndEnter(wh)"
                 >
                   <div class="d-flex align-items-start gap-3 mb-3">
-                    <div class="wh-icon-box bg-primary text-white rounded-3 d-flex align-items-center justify-content-center flex-shrink-0 shadow-xs">
+                    <div
+                      class="wh-icon-box bg-primary text-white rounded-3 d-flex align-items-center justify-content-center flex-shrink-0 shadow-xs"
+                    >
                       <span class="fw-bold fs-5">{{ wh.code }}</span>
                     </div>
                     <div class="flex-grow-1 overflow-hidden">
                       <div class="d-flex align-items-center justify-content-between gap-1 mb-1">
-                        <span class="badge bg-light text-secondary border small">รหัส: {{ wh.code }}</span>
-                        <span 
-                          v-if="wh.access_level === 'MANAGER'" 
+                        <span class="badge bg-light text-secondary border small"
+                          >รหัส: {{ wh.code }}</span
+                        >
+                        <span
+                          v-if="wh.access_level === 'MANAGER'"
                           class="badge bg-success-subtle text-success border border-success-subtle rounded-pill"
                         >
                           <i class="bi bi-person-badge-fill me-1"></i> ผู้ดูแลคลัง
                         </span>
-                        <span 
-                          v-else-if="wh.access_level === 'STAFF'" 
+                        <span
+                          v-else-if="wh.access_level === 'STAFF'"
                           class="badge bg-info-subtle text-info-emphasis border border-info-subtle rounded-pill"
                         >
                           <i class="bi bi-person-fill me-1"></i> เจ้าหน้าที่
                         </span>
-                        <span 
-                          v-else-if="wh.access_level === 'ADMIN'" 
+                        <span
+                          v-else-if="wh.access_level === 'ADMIN'"
                           class="badge bg-primary-subtle text-primary border border-primary-subtle rounded-pill"
                         >
                           <i class="bi bi-shield-check me-1"></i> ผู้ดูแลระบบ
                         </span>
                       </div>
-                      <h6 class="fw-bold text-dark mb-1 text-truncate" :title="wh.name">{{ wh.name }}</h6>
-                      <small class="text-muted d-block">คลิกเพื่อเข้าจัดการสต็อก รับ-จ่าย เฉพาะคลังนี้</small>
+                      <h6 class="fw-bold text-dark mb-1 text-truncate" :title="wh.name">
+                        {{ wh.name }}
+                      </h6>
+                      <small class="text-muted d-block"
+                        >คลิกเพื่อเข้าจัดการสต็อก รับ-จ่าย เฉพาะคลังนี้</small
+                      >
                     </div>
                   </div>
 
-                  <div class="pt-2 border-top d-flex align-items-center justify-content-between text-primary fw-semibold small">
-                    <span v-if="String(selectedWarehouse) === String(wh.id)" class="text-success fw-bold">
+                  <div
+                    class="pt-2 border-top d-flex align-items-center justify-content-between text-primary fw-semibold small"
+                  >
+                    <span
+                      v-if="String(selectedWarehouse) === String(wh.id)"
+                      class="text-success fw-bold"
+                    >
                       <i class="bi bi-check-circle-fill me-1"></i> กำลังใช้งานคลังนี้
                     </span>
                     <span v-else>เข้าสู่คลังนี้</span>
@@ -1119,31 +1405,38 @@
                   </div>
                 </div>
               </div>
-
             </div>
-
           </div>
 
           <!-- Modal Footer -->
-          <div class="modal-footer border-0 bg-white px-4 py-3 d-flex justify-content-between flex-wrap gap-2">
+          <div
+            class="modal-footer border-0 bg-white px-4 py-3 d-flex justify-content-between flex-wrap gap-2"
+          >
             <small class="text-muted">
-              <i class="bi bi-info-circle me-1"></i> ระบบจะกรองข้อมูลเฉพาะคลังที่เลือกเพื่อความถูกต้องในการทำงาน
+              <i class="bi bi-info-circle me-1"></i>
+              ระบบจะกรองข้อมูลเฉพาะคลังที่เลือกเพื่อความถูกต้องในการทำงาน
             </small>
             <div class="d-flex gap-2">
-              <button 
+              <button
                 v-if="canManageSettings"
-                type="button" 
+                type="button"
                 class="btn btn-outline-primary rounded-pill px-3 fw-bold small"
-                @click="showWarehouseModal = false; selectTab('settings');"
+                @click="
+                  showWarehouseModal = false;
+                  selectTab('settings');
+                "
               >
                 <i class="bi bi-gear-fill me-1"></i> ตั้งค่าระบบคลัง / สร้างคลังใหม่
               </button>
-              <button type="button" class="btn btn-secondary rounded-pill px-4" @click="showWarehouseModal = false">
+              <button
+                type="button"
+                class="btn btn-secondary rounded-pill px-4"
+                @click="showWarehouseModal = false"
+              >
                 ปิด
               </button>
             </div>
           </div>
-
         </div>
       </div>
     </div>
@@ -1239,30 +1532,45 @@ export default {
       return this.isAdminUser;
     },
     isManager() {
-      return this.isAdminUser || this.warehouses.some(w => w.access_level === 'MANAGER');
+      return this.isAdminUser || this.warehouses.some((w) => w.access_level === 'MANAGER');
     },
     canManageSettings() {
       return this.isAdminUser || this.isManager;
     },
     lowStockReorderCount() {
-      return this.lowStockItems.filter((item) => Math.max(Number(item.minimum_stock || 0), Number(item.reorder_point || 0)) > 0).length;
+      return this.lowStockItems.filter(
+        (item) => Math.max(Number(item.minimum_stock || 0), Number(item.reorder_point || 0)) > 0
+      ).length;
     },
     lowStockNoMinCount() {
-      return this.lowStockItems.filter((item) => Math.max(Number(item.minimum_stock || 0), Number(item.reorder_point || 0)) <= 0).length;
+      return this.lowStockItems.filter(
+        (item) => Math.max(Number(item.minimum_stock || 0), Number(item.reorder_point || 0)) <= 0
+      ).length;
     },
     filteredLowStockItems() {
       let list = this.lowStockItems;
       if (this.lowStockFilter === 'reorder') {
-        list = list.filter((item) => Math.max(Number(item.minimum_stock || 0), Number(item.reorder_point || 0)) > 0);
+        list = list.filter(
+          (item) => Math.max(Number(item.minimum_stock || 0), Number(item.reorder_point || 0)) > 0
+        );
       } else if (this.lowStockFilter === 'zero_no_min') {
-        list = list.filter((item) => Math.max(Number(item.minimum_stock || 0), Number(item.reorder_point || 0)) <= 0);
+        list = list.filter(
+          (item) => Math.max(Number(item.minimum_stock || 0), Number(item.reorder_point || 0)) <= 0
+        );
       }
       const q = (this.lowStockSearch || '').trim().toLowerCase();
       if (!q) return list;
-      return list.filter((item) =>
-        String(item.item_code || '').toLowerCase().includes(q) ||
-        String(item.item_name || '').toLowerCase().includes(q) ||
-        String(item.category_name || '').toLowerCase().includes(q)
+      return list.filter(
+        (item) =>
+          String(item.item_code || '')
+            .toLowerCase()
+            .includes(q) ||
+          String(item.item_name || '')
+            .toLowerCase()
+            .includes(q) ||
+          String(item.category_name || '')
+            .toLowerCase()
+            .includes(q)
       );
     },
     lowStockTotalPages() {
@@ -1278,7 +1586,7 @@ export default {
     },
     activeWarehouseObj() {
       if (!this.selectedWarehouse) return null;
-      return this.warehouses.find(w => String(w.id) === String(this.selectedWarehouse)) || null;
+      return this.warehouses.find((w) => String(w.id) === String(this.selectedWarehouse)) || null;
     },
     activeWarehouseDisplay() {
       if (!this.selectedWarehouse) return 'ภาพรวมทุกคลัง (All Warehouses)';
@@ -1291,12 +1599,12 @@ export default {
       return savedName || 'คลังวัสดุ';
     },
     hasMovementData() {
-      return (this.monthlyTrends || []).some(m => Number(m.qty_in) > 0 || Number(m.qty_out) > 0);
+      return (this.monthlyTrends || []).some((m) => Number(m.qty_in) > 0 || Number(m.qty_out) > 0);
     },
     nonZeroCategoryDistribution() {
       const nonZero = (this.categoryDistribution || [])
-        .map(c => ({ name: c.name, total_qty: Number(c.total_qty) || 0 }))
-        .filter(c => c.total_qty > 0)
+        .map((c) => ({ name: c.name, total_qty: Number(c.total_qty) || 0 }))
+        .filter((c) => c.total_qty > 0)
         .sort((a, b) => b.total_qty - a.total_qty);
 
       if (nonZero.length <= 7) {
@@ -1355,7 +1663,7 @@ export default {
       warehouse_name: this.activeWarehouseDisplay,
       details: `เปิดหน้า ${INVENTORY_PAGE_NAMES[this.currentTab || 'overview'] || this.currentTab}`,
       meta: { via: 'dashboard_mount' },
-      dedupeMs: 2000,
+      dedupeMs: 2000
     });
   },
   beforeUnmount() {
@@ -1372,7 +1680,9 @@ export default {
         if (userId) params.append('user_id', userId);
         params.append('is_admin', isAdmin);
 
-        const res = await axios.get(`/api-digital/inventory/dashboard_summary.php?${params.toString()}`);
+        const res = await axios.get(
+          `/api-digital/inventory/dashboard_summary.php?${params.toString()}`
+        );
         if (res.data && res.data.status === 'success') {
           const d = res.data.data;
           this.metrics = d.metrics || this.metrics;
@@ -1386,7 +1696,7 @@ export default {
 
           // Sync warehouse name & code to localStorage
           if (this.warehouses.length > 0 && this.selectedWarehouse) {
-            const currentObj = this.warehouses.find(w => w.id == this.selectedWarehouse);
+            const currentObj = this.warehouses.find((w) => w.id == this.selectedWarehouse);
             if (currentObj) {
               localStorage.setItem('selected_warehouse_code', currentObj.code);
               localStorage.setItem('selected_warehouse_name', currentObj.name);
@@ -1416,12 +1726,14 @@ export default {
     onWarehouseChange() {
       if (this.selectedWarehouse) {
         localStorage.setItem('selected_warehouse_id', this.selectedWarehouse);
-        const whObj = this.warehouses.find(w => w.id == this.selectedWarehouse);
+        const whObj = this.warehouses.find((w) => w.id == this.selectedWarehouse);
         if (whObj) {
           localStorage.setItem('selected_warehouse_code', whObj.code);
           localStorage.setItem('selected_warehouse_name', whObj.name);
         }
-        this.$router.replace({ query: { ...this.$route.query, warehouse_id: this.selectedWarehouse } });
+        this.$router.replace({
+          query: { ...this.$route.query, warehouse_id: this.selectedWarehouse }
+        });
       } else {
         localStorage.removeItem('selected_warehouse_id');
         localStorage.removeItem('selected_warehouse_code');
@@ -1439,7 +1751,9 @@ export default {
       try {
         const userId = this.currentUserId || localStorage.getItem('user_id') || '';
         const isAdmin = this.isAdminUser ? 1 : 0;
-        const res = await axios.get(`/api-digital/inventory/warehouses.php?user_id=${userId}&is_admin=${isAdmin}`);
+        const res = await axios.get(
+          `/api-digital/inventory/warehouses.php?user_id=${userId}&is_admin=${isAdmin}`
+        );
         if (res.data && res.data.status === 'success') {
           this.userWarehouses = res.data.data || [];
         }
@@ -1478,7 +1792,7 @@ export default {
         warehouse_name: wh ? wh.name : 'ภาพรวมทุกคลัง (All Warehouses)',
         target_type: 'warehouse',
         target_id: wh ? String(wh.id) : 'all',
-        details: wh ? `เปลี่ยนคลังใช้งานเป็น [${wh.code}] ${wh.name}` : 'เปลี่ยนเป็นดูภาพรวมทุกคลัง',
+        details: wh ? `เปลี่ยนคลังใช้งานเป็น [${wh.code}] ${wh.name}` : 'เปลี่ยนเป็นดูภาพรวมทุกคลัง'
       });
     },
     renderCharts() {
@@ -1494,9 +1808,9 @@ export default {
       const ctx = this.$refs.movementChartRef;
       if (!ctx) return;
 
-      const labels = this.monthlyTrends.map(m => m.label);
-      const dataIn = this.monthlyTrends.map(m => m.qty_in);
-      const dataOut = this.monthlyTrends.map(m => m.qty_out);
+      const labels = this.monthlyTrends.map((m) => m.label);
+      const dataIn = this.monthlyTrends.map((m) => m.qty_in);
+      const dataOut = this.monthlyTrends.map((m) => m.qty_out);
 
       this.movementChart = new Chart(ctx, {
         type: 'bar',
@@ -1534,7 +1848,7 @@ export default {
             },
             tooltip: {
               callbacks: {
-                label: function(context) {
+                label: function (context) {
                   return ` ${context.dataset.label}: ${Number(context.raw).toLocaleString()} ชิ้น`;
                 }
               }
@@ -1563,12 +1877,18 @@ export default {
       const ctx = this.$refs.categoryChartRef;
       if (!ctx) return;
 
-      const labels = this.nonZeroCategoryDistribution.map(c => c.name);
-      const dataQty = this.nonZeroCategoryDistribution.map(c => c.total_qty);
+      const labels = this.nonZeroCategoryDistribution.map((c) => c.name);
+      const dataQty = this.nonZeroCategoryDistribution.map((c) => c.total_qty);
 
       const colors = [
-        '#6f42c1', '#10b981', '#3b82f6', '#f59e0b',
-        '#ef4444', '#06b6d4', '#ec4899', '#64748b'
+        '#6f42c1',
+        '#10b981',
+        '#3b82f6',
+        '#f59e0b',
+        '#ef4444',
+        '#06b6d4',
+        '#ec4899',
+        '#64748b'
       ];
 
       this.categoryChart = new Chart(ctx, {
@@ -1597,7 +1917,7 @@ export default {
             },
             tooltip: {
               callbacks: {
-                label: function(context) {
+                label: function (context) {
                   return ` ${context.label}: ${Number(context.raw).toLocaleString()} ชิ้น`;
                 }
               }
@@ -1618,7 +1938,7 @@ export default {
         warehouse_name: this.activeWarehouseDisplay,
         details: `เปิดเมนู ${INVENTORY_PAGE_NAMES[tab] || tab}`,
         meta: { via: 'sidebar_tab' },
-        dedupeMs: 2000,
+        dedupeMs: 2000
       });
       if (tab === 'overview') {
         const q = { ...this.$route.query };
@@ -1659,7 +1979,10 @@ export default {
     },
     formatCurrency(num) {
       if (!num || isNaN(num)) return '฿0.00';
-      return '฿' + Number(num).toLocaleString('th-TH', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+      return (
+        '฿' +
+        Number(num).toLocaleString('th-TH', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
+      );
     },
     formatNumber(num) {
       if (!num || isNaN(num)) return '0';
@@ -1678,8 +2001,6 @@ export default {
             accessUser.includes('administrator') ||
             accessUser.includes('menu_inventory_manage') ||
             accessUser.includes('menu_inventory_admin') ||
-            accessUser.includes('menu_it_material_manage') ||
-            accessUser.includes('menu_gm_material_manage') ||
             localStorage.getItem('user_role') === 'admin' ||
             localStorage.getItem('is_admin') === 'true';
         } else {
@@ -1705,17 +2026,19 @@ export default {
   width: 100%;
 }
 
-/* Sidebar Styling (Purple Theme) */
+/* Sidebar Styling (Purple Theme - Active White Card Only) */
 .inventory-sidebar {
   width: 270px;
   position: sticky;
   top: 0;
   height: 100vh;
   z-index: 1020;
-  background: linear-gradient(180deg, #6f42c1 0%, #553199 55%, #4a2d81 100%);
-  border-right: 1px solid rgba(255, 255, 255, 0.14) !important;
+  background: linear-gradient(180deg, #4f2679 0%, #6b4498 58%);
+  border-right: 1px solid rgba(255, 255, 255, 0.12) !important;
   color: #ffffff;
-  transition: width 0.25s cubic-bezier(0.16, 1, 0.3, 1), transform 0.25s ease;
+  transition:
+    width 0.25s cubic-bezier(0.16, 1, 0.3, 1),
+    transform 0.25s ease;
   user-select: none;
 }
 
@@ -1725,23 +2048,29 @@ export default {
 
 .sidebar-header {
   height: 68px;
+  background: transparent;
   border-bottom: 1px solid rgba(255, 255, 255, 0.14) !important;
 }
 
 .sidebar-brand-icon {
   width: 38px;
   height: 38px;
-  background: rgba(255, 255, 255, 0.18);
-  border: 1px solid rgba(255, 255, 255, 0.28);
+  background: rgba(255, 255, 255, 0.16);
+  border: 1px solid rgba(255, 255, 255, 0.26);
   backdrop-filter: blur(6px);
   color: #ffffff;
   border-radius: 10px;
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 1.25rem;
+  font-size: 1.2rem;
   flex-shrink: 0;
-  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.18);
+  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.16);
+}
+
+.sidebar-brand-title {
+  color: #ffffff;
+  font-size: 0.94rem;
 }
 
 .sidebar-brand-sub {
@@ -1752,8 +2081,8 @@ export default {
   width: 28px;
   height: 28px;
   padding: 0;
-  background: rgba(255, 255, 255, 0.16);
-  border: 1px solid rgba(255, 255, 255, 0.25);
+  background: rgba(255, 255, 255, 0.14);
+  border: 1px solid rgba(255, 255, 255, 0.24);
   color: #ffffff;
 }
 
@@ -1763,12 +2092,12 @@ export default {
 }
 
 .menu-section-label {
-  font-size: 0.72rem;
+  font-size: 0.7rem;
   font-weight: 700;
   color: rgba(255, 255, 255, 0.65);
   text-transform: uppercase;
   letter-spacing: 0.5px;
-  padding: 0.4rem 0.75rem 0.2rem;
+  padding: 0.55rem 0.75rem 0.2rem;
 }
 
 .menu-item {
@@ -1777,48 +2106,63 @@ export default {
   padding: 0.45rem 0.7rem;
   border-radius: 12px;
   cursor: pointer;
-  transition: all 0.18s ease;
-  margin-bottom: 0.32rem;
-  background-color: #ffffff;
-  color: #111827;
-  border: 1px solid rgba(255, 255, 255, 0.9);
-  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.1);
+  transition: all 0.16s ease;
+  margin-bottom: 0.24rem;
+  background-color: transparent;
+  color: rgba(255, 255, 255, 0.92);
+  border: 1px solid transparent;
+  box-shadow: none;
   position: relative;
 }
 
 .menu-item:hover {
-  background-color: #faf5ff;
-  color: #111827;
+  background-color: rgba(255, 255, 255, 0.12);
+  color: #ffffff;
   transform: translateX(2px);
 }
 
 .menu-item.active {
   background: #ffffff;
-  border-color: #ddd6fe;
-  box-shadow: inset 4px 0 0 #6f42c1, 0 4px 14px rgba(0, 0, 0, 0.16);
-  color: #111827;
+  border-color: #ffffff;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.22);
+  color: #4c1d95;
 }
 
 .menu-item.active .menu-text .fw-bold {
-  color: #111827 !important;
+  color: #4c1d95 !important;
+}
+
+.menu-item.active .sidebar-step-pill {
+  background-color: #ede9fe;
+  color: #5b21b6;
+  border-color: #ddd6fe;
+}
+
+.inventory-sidebar .menu-text .fw-bold {
+  color: #ffffff;
 }
 
 .inventory-sidebar .menu-text small,
 .inventory-sidebar .menu-item > i.text-muted {
-  color: #4b5563 !important;
+  color: rgba(255, 255, 255, 0.68) !important;
+}
+
+.inventory-sidebar .menu-item.active .menu-text small,
+.inventory-sidebar .menu-item.active > i.text-muted {
+  color: #6b7280 !important;
 }
 
 .menu-icon {
   width: 34px;
   height: 34px;
-  border-radius: 10px;
+  border-radius: 9px;
   display: flex;
   align-items: center;
   justify-content: center;
   font-size: 1.05rem;
   flex-shrink: 0;
   margin-right: 0.65rem;
-  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.08);
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.12);
 }
 
 .inventory-sidebar.sidebar-collapsed .menu-icon {
@@ -1858,10 +2202,11 @@ export default {
 }
 
 .sidebar-step-pill {
-  background-color: #f3e8ff;
-  color: #5b21b6;
-  border: 1px solid #ddd6fe;
+  background-color: rgba(255, 255, 255, 0.16);
+  color: #ffffff;
+  border: 1px solid rgba(255, 255, 255, 0.22);
   font-weight: 600;
+  font-size: 0.65rem;
 }
 
 .text-theme-purple {
@@ -1891,53 +2236,55 @@ export default {
   display: flex;
   flex-direction: column;
   gap: 2px;
-  background-color: #ffffff;
+  background-color: rgba(0, 0, 0, 0.18);
+  border: 1px solid rgba(255, 255, 255, 0.12);
   border-radius: 10px;
-  padding: 0.35rem !important;
-  margin-top: -0.2rem;
-  margin-bottom: 0.45rem;
-  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.1);
+  padding: 0.3rem !important;
+  margin-top: 0.1rem;
+  margin-bottom: 0.35rem;
+  box-shadow: none;
 }
 
 .submenu-item {
   display: flex;
   align-items: center;
-  padding: 0.45rem 0.75rem;
+  padding: 0.4rem 0.7rem;
   border-radius: 8px;
   font-size: 0.82rem;
-  color: #111827;
+  color: rgba(255, 255, 255, 0.86);
   cursor: pointer;
   transition: all 0.15s ease;
 }
 
 .submenu-item:hover {
-  background-color: #f3f4f6;
-  color: #000000;
+  background-color: rgba(255, 255, 255, 0.14);
+  color: #ffffff;
 }
 
 .submenu-item.active {
-  background-color: #ede9fe;
-  color: #111827;
+  background-color: #ffffff;
+  color: #4c1d95;
   font-weight: 700;
-  box-shadow: inset 3px 0 0 #6f42c1;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.18);
 }
 
 .sidebar-footer {
-  background: rgba(0, 0, 0, 0.14);
-  border-top: 1px solid rgba(255, 255, 255, 0.14);
+  background: rgba(0, 0, 0, 0.18);
+  border-top: 1px solid rgba(255, 255, 255, 0.12);
 }
 
 .sidebar-back-btn {
-  color: #111827;
-  border: none;
-  background: #ffffff;
+  color: #ffffff;
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  background: rgba(255, 255, 255, 0.12);
   font-weight: 600;
-  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.12);
+  box-shadow: none;
 }
 
 .sidebar-back-btn:hover {
-  background: #faf5ff;
-  color: #111827;
+  background: #ffffff;
+  border-color: #ffffff;
+  color: #4c1d95;
 }
 
 .sidebar-menu::-webkit-scrollbar {
@@ -1950,7 +2297,9 @@ export default {
 
 /* Metric / Stat Cards */
 .stat-card {
-  transition: transform 0.25s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.25s ease;
+  transition:
+    transform 0.25s cubic-bezier(0.16, 1, 0.3, 1),
+    box-shadow 0.25s ease;
 }
 
 .stat-card:hover {
@@ -1975,9 +2324,15 @@ export default {
   box-shadow: 0 4px 10px rgba(0, 0, 0, 0.12);
 }
 
-.text-teal { color: #0d9488 !important; }
-.bg-teal { background-color: #0d9488 !important; }
-.bg-teal-subtle { background-color: rgba(13, 148, 136, 0.12) !important; }
+.text-teal {
+  color: #0d9488 !important;
+}
+.bg-teal {
+  background-color: #0d9488 !important;
+}
+.bg-teal-subtle {
+  background-color: rgba(13, 148, 136, 0.12) !important;
+}
 
 /* Alert Box */
 .alert-icon-square {
@@ -2097,12 +2452,24 @@ export default {
   box-shadow: 0 2px 4px rgba(0, 0, 0, 0.15);
 }
 
-.step-num-1 { background-color: #e11d48; }
-.step-num-2 { background-color: #10b981; }
-.step-num-3 { background-color: #f59e0b; }
-.step-num-4 { background-color: #3b82f6; }
-.step-num-5 { background-color: #6366f1; }
-.step-num-6 { background-color: #06b6d4; }
+.step-num-1 {
+  background-color: #e11d48;
+}
+.step-num-2 {
+  background-color: #10b981;
+}
+.step-num-3 {
+  background-color: #f59e0b;
+}
+.step-num-4 {
+  background-color: #3b82f6;
+}
+.step-num-5 {
+  background-color: #6366f1;
+}
+.step-num-6 {
+  background-color: #06b6d4;
+}
 
 .step-icon {
   width: 40px;
@@ -2169,12 +2536,16 @@ export default {
 }
 
 .hover-scale {
-  transition: transform 0.25s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+  transition:
+    transform 0.25s cubic-bezier(0.16, 1, 0.3, 1),
+    box-shadow 0.25s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 .hover-scale:hover {
   transform: translateY(-6px);
-  box-shadow: 0 12px 24px -6px rgba(0, 0, 0, 0.12), 0 4px 8px -2px rgba(0, 0, 0, 0.05) !important;
+  box-shadow:
+    0 12px 24px -6px rgba(0, 0, 0, 0.12),
+    0 4px 8px -2px rgba(0, 0, 0, 0.05) !important;
 }
 
 .hover-scale:hover .action-footer i {
@@ -2194,21 +2565,52 @@ export default {
 }
 
 /* Color Tokens */
-.bg-purple-light { background-color: #f3e8ff; }
-.text-purple { color: #8b5cf6; }
-.bg-success-light { background-color: #dcfce7; }
-.bg-warning-light { background-color: #fef3c7; }
-.text-warning { color: #d97706; }
-.bg-info-light { background-color: #e0f2fe; }
-.text-info { color: #0284c7; }
-.bg-danger-light { background-color: #ffe4e6; }
-.text-danger { color: #e11d48; }
-.bg-primary-light { background-color: #e0e7ff; }
-.bg-indigo-light { background-color: #ede9fe; }
-.text-indigo { color: #6366f1; }
-.bg-indigo { background-color: #6366f1; }
-.bg-indigo-subtle { background-color: #e0e7ff; color: #4338ca; }
-.border-indigo-subtle { border-color: #c7d2fe !important; }
+.bg-purple-light {
+  background-color: #f3e8ff;
+}
+.text-purple {
+  color: #8b5cf6;
+}
+.bg-success-light {
+  background-color: #dcfce7;
+}
+.bg-warning-light {
+  background-color: #fef3c7;
+}
+.text-warning {
+  color: #d97706;
+}
+.bg-info-light {
+  background-color: #e0f2fe;
+}
+.text-info {
+  color: #0284c7;
+}
+.bg-danger-light {
+  background-color: #ffe4e6;
+}
+.text-danger {
+  color: #e11d48;
+}
+.bg-primary-light {
+  background-color: #e0e7ff;
+}
+.bg-indigo-light {
+  background-color: #ede9fe;
+}
+.text-indigo {
+  color: #6366f1;
+}
+.bg-indigo {
+  background-color: #6366f1;
+}
+.bg-indigo-subtle {
+  background-color: #e0e7ff;
+  color: #4338ca;
+}
+.border-indigo-subtle {
+  border-color: #c7d2fe !important;
+}
 
 /* Warehouse Selection Modal Styles */
 .warehouse-card {
@@ -2218,7 +2620,9 @@ export default {
 .warehouse-card:hover {
   transform: translateY(-3px);
   border-color: #0284c7 !important;
-  box-shadow: 0 10px 25px -5px rgba(2, 132, 199, 0.15), 0 8px 10px -6px rgba(2, 132, 199, 0.1) !important;
+  box-shadow:
+    0 10px 25px -5px rgba(2, 132, 199, 0.15),
+    0 8px 10px -6px rgba(2, 132, 199, 0.1) !important;
 }
 .wh-icon-box {
   width: 48px;
@@ -2238,7 +2642,9 @@ export default {
   }
 }
 .warehouse-breakdown-card {
-  transition: transform 0.18s ease, box-shadow 0.18s ease;
+  transition:
+    transform 0.18s ease,
+    box-shadow 0.18s ease;
   border: 1px solid #eef2f7 !important;
 }
 .warehouse-breakdown-card:hover {

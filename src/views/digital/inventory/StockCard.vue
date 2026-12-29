@@ -334,9 +334,14 @@ export default {
     async fetchWarehouses() {
       try {
         const userId = localStorage.getItem('user_id') || '';
-        const res = await axios.get(`/api-digital/inventory/warehouses.php?user_id=${userId}`);
+        const token = localStorage.getItem('user_token') || '';
+        const config = token ? { headers: { Authorization: `Bearer ${token}` } } : {};
+        const res = await axios.get(
+          `/api-digital/inventory/warehouses.php?user_id=${userId}&is_admin=1`,
+          config
+        );
         if (res.data.status === 'success') {
-          this.warehouses = res.data.data.filter(w => w.active === 1);
+          this.warehouses = res.data.data.filter(w => Number(w.active) === 1);
           const targetWh = this.warehouseId || localStorage.getItem('selected_warehouse_id') || (this.warehouses[0]?.id || '');
           if (targetWh) {
             this.filters.warehouse_id = parseInt(targetWh) || targetWh;
