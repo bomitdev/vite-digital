@@ -106,14 +106,14 @@ try {
         LEFT JOIN inv_categories c ON i.category_id = c.id
         LEFT JOIN inv_units u ON i.unit_id = u.id
         WHERE i.active = 1 $whLowItemFilter
-        HAVING on_hand <= minimum_stock
-        ORDER BY (on_hand - minimum_stock) ASC, on_hand ASC
-        LIMIT 25
+        HAVING on_hand <= GREATEST(minimum_stock, reorder_point)
+        ORDER BY (on_hand - GREATEST(minimum_stock, reorder_point)) ASC, on_hand ASC
     ";
     $stmtLow = $pdo2->query($sqlLow);
     $lowStockItems = [];
     while ($r = $stmtLow->fetch(PDO::FETCH_ASSOC)) {
-        $needed = ($r['minimum_stock'] > $r['on_hand']) ? ($r['minimum_stock'] * 2 - $r['on_hand']) : 10;
+        $threshold = max((float)$r['minimum_stock'], (float)$r['reorder_point']);
+        $needed = ($threshold > $r['on_hand']) ? ($threshold * 2 - $r['on_hand']) : 10;
         if ($needed <= 0) $needed = 1;
 
         $statusType = 'DANGER';

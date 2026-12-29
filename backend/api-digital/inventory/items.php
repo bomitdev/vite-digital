@@ -730,6 +730,110 @@ try {
                 exit;
             }
         }
+
+        // Action: Calculate Reorder Point for a single item (3-month OUT / 3)
+        if ($action === 'calc_reorder_point') {
+            $item_id = (int)($data['item_id'] ?? 0);
+            $warehouse_id = (int)($data['warehouse_id'] ?? 0);
+            if ($item_id <= 0) {
+                echo json_encode(['status' => 'error', 'message' => 'ไม่พบรหัสพัสดุ/ยา (item_id)'], JSON_UNESCAPED_UNICODE);
+                exit;
+            }
+            if ($warehouse_id <= 0) {
+                $stWh = $pdo2->prepare("SELECT warehouse_id FROM inv_items WHERE id = ?");
+                $stWh->execute([$item_id]);
+                $warehouse_id = (int)$stWh->fetchColumn();
+            }
+
+            $stOut = $pdo2->prepare("
+                SELECT COALESCE(SUM(qty_out), 0) AS total_out_3m
+                FROM inv_stock_transactions
+                WHERE item_id = ?
+                  AND warehouse_id = ?
+                  AND transaction_type = 'OUT'
+                  AND transaction_date >= DATE_SUB(CURDATE(), INTERVAL 3 MONTH)
+            ");
+            $stOut->execute([$item_id, $warehouse_id]);
+            $totalOut3m = (float)$stOut->fetchColumn();
+            $avgPerMonth = $totalOut3m / 3.0;
+            $rop = $totalOut3m > 0 ? max(1, (int)round($avgPerMonth)) : 0;
+
+            echo json_encode([
+                'status' => 'success',
+                'item_id' => $item_id,
+                'warehouse_id' => $warehouse_id,
+                'total_out_3m' => round($totalOut3m, 4),
+                'avg_per_month' => round($avgPerMonth, 2),
+                'reorder_point' => $rop,
+            ], JSON_UNESCAPED_UNICODE);
+            exit;
+        }
+
+        // Action: Recalculate Reorder Point for all active items in a warehouse (3-month OUT / 3)
+        if ($action === 'recalc_all_reorder_points') {
+            $warehouse_id = (int)($data['warehouse_id'] ?? 0);
+            if ($warehouse_id <= 0) {
+                echo json_encode(['status' => 'error', 'message' => 'กรุณาระบุคลังวัสดุเป้าหมาย (warehouse_id)'], JSON_UNESCAPED_UNICODE);
+                exit;
+            }
+
+            $stUsage = $pdo2->prepare("
+                SELECT item_id, COALESCE(SUM(qty_out), 0) AS total_out_3m
+                FROM inv_stock_transactions
+                WHERE warehouse_id = ?
+                  AND transaction_type = 'OUT'
+                  AND transaction_date >= DATE_SUB(CURDATE(), INTERVAL 3 MONTH)
+                GROUP BY item_id
+            ");
+            $stUsage->execute([$warehouse_id]);
+            $usageMap = [];
+            foreach ($stUsage->fetchAll(PDO::FETCH_ASSOC) as $uRow) {
+                $usageMap[(int)$uRow['item_id']] = (float)$uRow['total_out_3m'];
+            }
+
+            $stItems = $pdo2->prepare("SELECT id FROM inv_items WHERE warehouse_id = ? AND active = 1");
+            $stItems->execute([$warehouse_id]);
+            $itemIds = $stItems->fetchAll(PDO::FETCH_COLUMN);
+
+            $pdo2->beginTransaction();
+            try {
+                $stUpdRop = $pdo2->prepare("UPDATE inv_items SET reorder_point = ? WHERE id = ? AND warehouse_id = ?");
+                $updatedCount = 0;
+                $withUsageCount = 0;
+                foreach ($itemIds as $iid) {
+                    $iid = (int)$iid;
+                    $out3m = $usageMap[$iid] ?? 0.0;
+                    $rop = $out3m > 0 ? max(1, (int)round($out3m / 3.0)) : 0;
+                    if ($out3m > 0) {
+                        $withUsageCount++;
+                    }
+                    $stUpdRop->execute([$rop, $iid, $warehouse_id]);
+                    $updatedCount++;
+                }
+                $pdo2->commit();
+            } catch (Exception $txErr) {
+                $pdo2->rollBack();
+                throw $txErr;
+            }
+
+            recordInvActivityLog($pdo2, [
+                'warehouse_id' => $warehouse_id,
+                'page_code' => 'settings',
+                'page_name' => 'ตั้งค่าระบบ (Master Data)',
+                'action' => 'RECALC_REORDER_POINTS',
+                'target_type' => 'item',
+                'details' => "คำนวณจุดสั่งซื้อ (ยอดเบิก 3 เดือน ÷ 3) คลัง #{$warehouse_id} จำนวน {$updatedCount} รายการ (มียอดเบิก {$withUsageCount} รายการ)",
+                'meta' => ['updated' => $updatedCount, 'with_usage' => $withUsageCount],
+            ], $pdo3 ?? null);
+
+            echo json_encode([
+                'status' => 'success',
+                'message' => "คำนวณจุดสั่งซื้อจากยอดเบิก 3 เดือน ÷ 3 เรียบร้อยแล้ว ({$updatedCount} รายการ, พบยอดเบิก {$withUsageCount} รายการ)",
+                'updated_count' => $updatedCount,
+                'with_usage_count' => $withUsageCount,
+            ], JSON_UNESCAPED_UNICODE);
+            exit;
+        }
         
         $warehouse_id = (int)($data['warehouse_id'] ?? 0);
         $category_id = !empty($data['category_id']) ? (int)$data['category_id'] : null;

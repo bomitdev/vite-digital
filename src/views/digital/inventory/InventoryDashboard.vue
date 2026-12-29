@@ -466,7 +466,7 @@
                       <i class="bi bi-cash-stack me-1"></i> ยอดรวมมูลค่า
                     </span>
                     <div class="stat-icon-circle bg-success text-white">
-                      <i class="bi bi-currency-dollar fs-5"></i>
+                      <span class="fw-bold fs-4 lh-1">฿</span>
                     </div>
                   </div>
                   <h3 class="fw-bold mb-1 text-dark">{{ formatCurrency(metrics.total_value) }}</h3>
@@ -490,10 +490,10 @@
                       <i class="bi bi-boxes fs-5"></i>
                     </div>
                   </div>
-                  <h3 class="fw-bold mb-1 text-dark">{{ formatNumber(metrics.total_balance_qty) }} <span class="fs-6 fw-normal text-muted">ชิ้น</span></h3>
-                  <div class="text-muted small">
+                  <h3 class="fw-bold mb-1 text-dark">{{ formatNumber(metrics.total_balance_qty) }} <span class="fs-6 fw-normal text-muted">หน่วย</span></h3>
+                  <div class="text-muted small" title="รวมรายการยาและเวชภัณฑ์ที่เปิดใช้งานทั้งหมดในคลังนี้">
                     <i class="bi bi-tag-fill text-primary me-1"></i>
-                    มีสินค้าพร้อมเบิก {{ metrics.active_items_count || 0 }} / {{ metrics.total_items_count || 0 }} รายการ
+                    พร้อมเบิก {{ metrics.active_items_count || 0 }} / {{ metrics.total_items_count || 0 }} รายการ
                   </div>
                 </div>
               </div>
@@ -511,9 +511,9 @@
                       <i class="bi bi-box-arrow-in-down fs-5"></i>
                     </div>
                   </div>
-                  <h3 class="fw-bold mb-1 text-dark">{{ formatNumber(metrics.total_in_qty) }} <span class="fs-6 fw-normal text-muted">ชิ้น</span></h3>
+                  <h3 class="fw-bold mb-1 text-dark">{{ formatNumber(metrics.total_in_qty) }} <span class="fs-6 fw-normal text-muted">หน่วย</span></h3>
                   <div class="text-muted small d-flex justify-content-between align-items-center">
-                    <span><i class="bi bi-receipt text-teal me-1"></i> บันทึกรับเข้า {{ metrics.in_tx_count || 0 }} ครั้ง</span>
+                    <span><i class="bi bi-receipt text-teal me-1"></i> รับเข้า {{ metrics.in_tx_count || 0 }} ครั้ง · 12 เดือน</span>
                     <i class="bi bi-chevron-right text-muted small"></i>
                   </div>
                 </div>
@@ -532,13 +532,13 @@
                       <i class="bi bi-box-arrow-up fs-5"></i>
                     </div>
                   </div>
-                  <h3 class="fw-bold mb-1 text-dark">{{ formatNumber(metrics.total_out_qty) }} <span class="fs-6 fw-normal text-muted">ชิ้น</span></h3>
+                  <h3 class="fw-bold mb-1 text-dark">{{ formatNumber(metrics.total_out_qty) }} <span class="fs-6 fw-normal text-muted">หน่วย</span></h3>
                   <div class="text-muted small d-flex justify-content-between align-items-center">
                     <span v-if="pendingRequisitionsCount > 0" class="text-danger fw-bold">
                       <i class="bi bi-hourglass-split me-1"></i> รออนุมัติ {{ pendingRequisitionsCount }} รายการ
                     </span>
                     <span v-else>
-                      <i class="bi bi-send-check text-warning me-1"></i> ตัดจ่ายพัสดุ {{ metrics.out_tx_count || 0 }} ครั้ง
+                      <i class="bi bi-send-check text-warning me-1"></i> ตัดจ่าย {{ metrics.out_tx_count || 0 }} ครั้ง · 12 เดือน
                     </span>
                     <i class="bi bi-chevron-right text-muted small"></i>
                   </div>
@@ -662,19 +662,27 @@
                     <i class="bi bi-calendar3 me-1"></i> ย้อนหลัง 12 เดือน
                   </span>
                 </div>
-                <div class="card-body p-4 d-flex flex-column justify-content-center">
+                <div class="card-body p-3 d-flex flex-column justify-content-center">
                   <div v-if="hasMovementData" style="height: 300px; position: relative;">
                     <canvas ref="movementChartRef"></canvas>
                   </div>
-                  <div v-else class="text-center py-5 text-muted">
-                    <div class="rounded-circle bg-theme-purple-subtle d-inline-flex align-items-center justify-content-center mb-3" style="width: 56px; height: 56px;">
-                      <i class="bi bi-bar-chart fs-3"></i>
+                  <div v-else class="text-center py-3 text-muted">
+                    <div class="rounded-circle bg-theme-purple-subtle d-inline-flex align-items-center justify-content-center mb-2" style="width: 44px; height: 44px;">
+                      <i class="bi bi-bar-chart fs-4"></i>
                     </div>
-                    <div class="fw-bold text-dark mb-1">ยังไม่มีรายการรับเข้า–จ่ายออกใน 12 เดือนล่าสุด</div>
-                    <div class="small mb-3">เมื่อมีรายการรับเข้าหรือตัดจ่ายคลัง กราฟเปรียบเทียบรายเดือนจะแสดงที่นี่</div>
-                    <button type="button" class="btn btn-sm btn-theme-purple-outline rounded-pill px-3 fw-bold" @click="selectTab('receive')">
-                      <i class="bi bi-box-arrow-in-down me-1"></i> ไปหน้า 2. ตรวจรับเข้าคลัง (IN)
-                    </button>
+                    <div class="fw-bold text-dark small mb-1">ยังไม่มีรายการรับเข้า–จ่ายออกใน 12 เดือนล่าสุด</div>
+                    <div class="small text-muted mb-2">เมื่อมีรายการรับเข้าหรือตัดจ่ายคลัง กราฟเปรียบเทียบรายเดือนจะแสดงที่นี่</div>
+                    <div class="d-flex flex-wrap justify-content-center gap-2">
+                      <button type="button" class="btn btn-sm btn-theme-purple-outline rounded-pill px-3 fw-bold" @click="selectTab('receive')">
+                        <i class="bi bi-box-arrow-in-down me-1"></i> ไปหน้า 2. ตรวจรับเข้าคลัง (IN)
+                      </button>
+                      <button type="button" class="btn btn-sm btn-outline-danger rounded-pill px-3 fw-bold" @click="selectTab('pr_form')">
+                        <i class="bi bi-plus-circle me-1"></i> สร้างใบขอซื้อ (PR)
+                      </button>
+                      <button v-if="String(selectedWarehouse) === '2'" type="button" class="btn btn-sm btn-outline-success rounded-pill px-3 fw-bold" @click="selectTab('reports')">
+                        <i class="bi bi-file-earmark-excel me-1"></i> ส่งออก 5 แฟ้ม กสธ.
+                      </button>
+                    </div>
                   </div>
                 </div>
               </div>
@@ -683,7 +691,7 @@
             <!-- 2.2 Category Distribution Doughnut Chart -->
             <div class="col-12 col-xl-4">
               <div class="card border-0 shadow-sm rounded-4 h-100">
-                <div class="card-header bg-white border-0 pt-4 px-4 pb-2 d-flex justify-content-between align-items-center">
+                <div class="card-header bg-white border-0 pt-3 px-4 pb-1 d-flex justify-content-between align-items-center">
                   <div>
                     <h5 class="fw-bold mb-0 text-dark">
                       <i class="bi bi-pie-chart-fill text-success me-2"></i>สัดส่วนสินค้าตามหมวดหมู่
@@ -691,16 +699,16 @@
                     <small class="text-muted">จำนวนสินค้าคงเหลือแยกตามประเภท</small>
                   </div>
                 </div>
-                <div class="card-body p-4 d-flex flex-column justify-content-center">
+                <div class="card-body p-3 d-flex flex-column justify-content-center">
                   <div v-if="nonZeroCategoryDistribution.length > 0" style="height: 270px; position: relative;">
                     <canvas ref="categoryChartRef"></canvas>
                   </div>
-                  <div v-else class="text-center py-5 text-muted">
-                    <div class="rounded-circle bg-success-subtle text-success d-inline-flex align-items-center justify-content-center mb-3" style="width: 56px; height: 56px;">
-                      <i class="bi bi-pie-chart fs-3"></i>
+                  <div v-else class="text-center py-3 text-muted">
+                    <div class="rounded-circle bg-success-subtle text-success d-inline-flex align-items-center justify-content-center mb-2" style="width: 44px; height: 44px;">
+                      <i class="bi bi-pie-chart fs-4"></i>
                     </div>
-                    <div class="fw-bold text-dark mb-1">ยังไม่มีสินค้าคงเหลือในสต็อก</div>
-                    <div class="small">กราฟสัดส่วนจะแสดงอัตโนมัติเมื่อมียอดคงเหลือในคลังนี้</div>
+                    <div class="fw-bold text-dark small mb-1">ยังไม่มีสินค้าคงเหลือในสต็อก</div>
+                    <div class="small text-muted">กราฟสัดส่วนจะแสดงอัตโนมัติเมื่อมียอดคงเหลือในคลังนี้</div>
                   </div>
                 </div>
               </div>
@@ -709,28 +717,80 @@
 
           <!-- Section 3: ยอดสินค้าต่ำสุด (Low Stock Items / Safety Stock Alert Table) -->
           <div class="card border-0 shadow-sm rounded-4 mb-4 overflow-hidden">
-            <div class="card-header bg-white py-3 px-4 d-flex justify-content-between align-items-center flex-wrap gap-2 border-bottom">
-              <div class="d-flex align-items-center gap-2">
-                <div class="alert-icon-square bg-danger-subtle text-danger">
-                  <i class="bi bi-exclamation-triangle-fill"></i>
-                </div>
-                <div>
-                  <div class="d-flex align-items-center gap-2">
-                    <h5 class="fw-bold mb-0 text-dark">ยอดสินค้าต่ำสุด / ถึงจุดสั่งซื้อ (Low Stock Alert)</h5>
-                    <span class="badge bg-danger rounded-pill px-2 py-1 small">
-                      {{ lowStockItems.length }} รายการ
-                    </span>
+            <div class="card-header bg-white py-3 px-4 border-bottom">
+              <div class="d-flex justify-content-between align-items-center flex-wrap gap-2">
+                <div class="d-flex align-items-center gap-2">
+                  <div class="alert-icon-square bg-danger-subtle text-danger">
+                    <i class="bi bi-exclamation-triangle-fill"></i>
                   </div>
-                  <small class="text-muted">รายการพัสดุที่คงเหลือต่ำกว่าเกณฑ์ขั้นต่ำหรือหมดสต็อก ควรรีบเปิดใบขอซื้อ (PR)</small>
+                  <div>
+                    <div class="d-flex align-items-center gap-2 flex-wrap">
+                      <h5 class="fw-bold mb-0 text-dark">ยอดสินค้าต่ำสุด / ถึงจุดสั่งซื้อ (Low Stock Alert)</h5>
+                      <span class="badge bg-danger rounded-pill px-2 py-1 small">
+                        {{ lowStockItems.length }} รายการ
+                      </span>
+                    </div>
+                    <small class="text-muted">รายการพัสดุที่คงเหลือต่ำกว่าเกณฑ์ขั้นต่ำหรือหมดสต็อก ควรรีบเปิดใบขอซื้อ (PR)</small>
+                  </div>
+                </div>
+
+                <div class="d-flex flex-wrap align-items-center gap-2">
+                  <div class="input-group input-group-sm" style="width: 210px;">
+                    <span class="input-group-text bg-white border-end-0 text-muted"><i class="bi bi-search"></i></span>
+                    <input
+                      type="text"
+                      class="form-control border-start-0"
+                      v-model="lowStockSearch"
+                      placeholder="ค้นหารหัส/ชื่อ..."
+                      @input="lowStockPage = 1"
+                    />
+                  </div>
+                  <select
+                    class="form-select form-select-sm"
+                    style="width: auto;"
+                    v-model.number="lowStockPerPage"
+                    @change="lowStockPage = 1"
+                    title="จำนวนรายการต่อหน้า"
+                  >
+                    <option :value="25">25 / หน้า</option>
+                    <option :value="50">50 / หน้า</option>
+                    <option :value="100">100 / หน้า</option>
+                    <option :value="0">ทั้งหมด ({{ filteredLowStockItems.length }})</option>
+                  </select>
+                  <button class="btn btn-sm btn-outline-danger rounded-pill px-3 fw-bold" @click="selectTab('pr_form')">
+                    <i class="bi bi-plus-lg me-1"></i>สร้างใบขอซื้อ (PR)
+                  </button>
+                  <button class="btn btn-sm btn-outline-primary rounded-pill px-3 fw-bold" @click="selectTab('po_form')">
+                    <i class="bi bi-cart-check me-1"></i>สั่งซื้อเวชภัณฑ์ (PO)
+                  </button>
                 </div>
               </div>
 
-              <div class="d-flex gap-2">
-                <button class="btn btn-sm btn-outline-danger rounded-pill px-3 fw-bold" @click="selectTab('pr_form')">
-                  <i class="bi bi-plus-lg me-1"></i>สร้างใบขอซื้อ (PR)
+              <!-- Quick Status Split Pills -->
+              <div class="d-flex flex-wrap gap-2 mt-2 pt-2 border-top">
+                <button
+                  type="button"
+                  class="btn btn-sm rounded-pill px-3"
+                  :class="lowStockFilter === 'all' ? 'btn-dark fw-bold' : 'btn-light border text-muted'"
+                  @click="lowStockFilter = 'all'; lowStockPage = 1"
+                >
+                  ทั้งหมด ({{ lowStockItems.length }})
                 </button>
-                <button class="btn btn-sm btn-outline-primary rounded-pill px-3 fw-bold" @click="selectTab('po_form')">
-                  <i class="bi bi-cart-check me-1"></i>สั่งซื้อเวชภัณฑ์ (PO)
+                <button
+                  type="button"
+                  class="btn btn-sm rounded-pill px-3"
+                  :class="lowStockFilter === 'reorder' ? 'btn-warning text-dark fw-bold' : 'btn-light border text-muted'"
+                  @click="lowStockFilter = 'reorder'; lowStockPage = 1"
+                >
+                  <i class="bi bi-exclamation-circle me-1"></i>ถึงจุดสั่งซื้อ (กำหนดเกณฑ์ &gt; 0): {{ lowStockReorderCount }}
+                </button>
+                <button
+                  type="button"
+                  class="btn btn-sm rounded-pill px-3"
+                  :class="lowStockFilter === 'zero_no_min' ? 'btn-secondary fw-bold' : 'btn-light border text-muted'"
+                  @click="lowStockFilter = 'zero_no_min'; lowStockPage = 1"
+                >
+                  <i class="bi bi-inbox me-1"></i>ยังไม่มียอดรับเข้า (เกณฑ์ = 0): {{ lowStockNoMinCount }}
                 </button>
               </div>
             </div>
@@ -751,14 +811,14 @@
                     </tr>
                   </thead>
                   <tbody>
-                    <tr v-if="lowStockItems.length === 0">
+                    <tr v-if="filteredLowStockItems.length === 0">
                       <td colspan="8" class="text-center py-5 text-muted">
                         <i class="bi bi-check-circle-fill text-success fs-1 d-block mb-2"></i>
                         ยอดสต็อกพัสดุทุกรายการอยู่ในเกณฑ์ปกติ ไม่มีสินค้าที่ต้องสั่งซื้อด่วน
                       </td>
                     </tr>
-                    <tr v-for="(item, idx) in lowStockItems" :key="item.id">
-                      <td class="ps-4 text-muted fw-bold">{{ idx + 1 }}</td>
+                    <tr v-for="(item, idx) in paginatedLowStockItems" :key="item.id">
+                      <td class="ps-4 text-muted fw-bold">{{ (lowStockPerPage > 0 ? (lowStockPage - 1) * lowStockPerPage : 0) + idx + 1 }}</td>
                       <td class="fw-bold text-dark">{{ item.item_code }}</td>
                       <td>
                         <div class="fw-bold text-dark">{{ item.item_name }}</div>
@@ -785,8 +845,11 @@
                         <small class="text-muted ms-1">{{ item.unit_name }}</small>
                       </td>
                       <td class="text-center">
-                        <span class="text-secondary fw-semibold">{{ formatNumber(item.minimum_stock) }}</span>
+                        <span class="text-secondary fw-semibold">{{ formatNumber(Math.max(item.minimum_stock || 0, item.reorder_point || 0)) }}</span>
                         <small class="text-muted ms-1">{{ item.unit_name }}</small>
+                        <div v-if="item.reorder_point > item.minimum_stock" class="text-primary" style="font-size: 0.7rem;">
+                          (จุดสั่งซื้อ)
+                        </div>
                       </td>
                       <td class="text-center">
                         <span class="badge bg-danger-subtle text-danger rounded-pill px-3 py-1 fw-bold">
@@ -804,6 +867,35 @@
                     </tr>
                   </tbody>
                 </table>
+              </div>
+              <div
+                v-if="lowStockPerPage > 0 && lowStockTotalPages > 1"
+                class="d-flex flex-wrap justify-content-between align-items-center gap-2 px-4 py-3 bg-light border-top small"
+              >
+                <span class="text-muted">
+                  แสดง {{ ((lowStockPage - 1) * lowStockPerPage) + 1 }} - {{ Math.min(lowStockPage * lowStockPerPage, filteredLowStockItems.length) }} จากทั้งหมด {{ filteredLowStockItems.length }} รายการ
+                </span>
+                <div class="btn-group btn-group-sm">
+                  <button
+                    type="button"
+                    class="btn btn-outline-secondary"
+                    :disabled="lowStockPage <= 1"
+                    @click="lowStockPage--"
+                  >
+                    <i class="bi bi-chevron-left"></i> ก่อนหน้า
+                  </button>
+                  <button type="button" class="btn btn-white border disabled fw-semibold text-dark">
+                    หน้า {{ lowStockPage }} / {{ lowStockTotalPages }}
+                  </button>
+                  <button
+                    type="button"
+                    class="btn btn-outline-secondary"
+                    :disabled="lowStockPage >= lowStockTotalPages"
+                    @click="lowStockPage++"
+                  >
+                    ถัดไป <i class="bi bi-chevron-right"></i>
+                  </button>
+                </div>
               </div>
             </div>
           </div>
@@ -1131,6 +1223,10 @@ export default {
         low_stock_count: 0
       },
       lowStockItems: [],
+      lowStockSearch: '',
+      lowStockFilter: 'all', // 'all' | 'reorder' | 'zero_no_min'
+      lowStockPage: 1,
+      lowStockPerPage: 25,
       monthlyTrends: [],
       warehouseBreakdown: [],
       categoryDistribution: [],
@@ -1147,6 +1243,38 @@ export default {
     },
     canManageSettings() {
       return this.isAdminUser || this.isManager;
+    },
+    lowStockReorderCount() {
+      return this.lowStockItems.filter((item) => Math.max(Number(item.minimum_stock || 0), Number(item.reorder_point || 0)) > 0).length;
+    },
+    lowStockNoMinCount() {
+      return this.lowStockItems.filter((item) => Math.max(Number(item.minimum_stock || 0), Number(item.reorder_point || 0)) <= 0).length;
+    },
+    filteredLowStockItems() {
+      let list = this.lowStockItems;
+      if (this.lowStockFilter === 'reorder') {
+        list = list.filter((item) => Math.max(Number(item.minimum_stock || 0), Number(item.reorder_point || 0)) > 0);
+      } else if (this.lowStockFilter === 'zero_no_min') {
+        list = list.filter((item) => Math.max(Number(item.minimum_stock || 0), Number(item.reorder_point || 0)) <= 0);
+      }
+      const q = (this.lowStockSearch || '').trim().toLowerCase();
+      if (!q) return list;
+      return list.filter((item) =>
+        String(item.item_code || '').toLowerCase().includes(q) ||
+        String(item.item_name || '').toLowerCase().includes(q) ||
+        String(item.category_name || '').toLowerCase().includes(q)
+      );
+    },
+    lowStockTotalPages() {
+      if (!this.lowStockPerPage || this.lowStockPerPage <= 0) return 1;
+      return Math.max(1, Math.ceil(this.filteredLowStockItems.length / this.lowStockPerPage));
+    },
+    paginatedLowStockItems() {
+      if (!this.lowStockPerPage || this.lowStockPerPage <= 0) {
+        return this.filteredLowStockItems;
+      }
+      const start = (this.lowStockPage - 1) * this.lowStockPerPage;
+      return this.filteredLowStockItems.slice(start, start + this.lowStockPerPage);
     },
     activeWarehouseObj() {
       if (!this.selectedWarehouse) return null;
@@ -1250,6 +1378,7 @@ export default {
           this.metrics = d.metrics || this.metrics;
           this.pendingRequisitionsCount = d.metrics?.pending_requisitions_count || 0;
           this.lowStockItems = d.low_stock_items || [];
+          this.lowStockPage = 1;
           this.monthlyTrends = d.monthly_trends || [];
           this.categoryDistribution = d.category_distribution || [];
           this.warehouses = d.warehouses || [];
@@ -1645,11 +1774,11 @@ export default {
 .menu-item {
   display: flex;
   align-items: center;
-  padding: 0.6rem 0.75rem;
+  padding: 0.45rem 0.7rem;
   border-radius: 12px;
   cursor: pointer;
   transition: all 0.18s ease;
-  margin-bottom: 0.45rem;
+  margin-bottom: 0.32rem;
   background-color: #ffffff;
   color: #111827;
   border: 1px solid rgba(255, 255, 255, 0.9);
@@ -1680,15 +1809,15 @@ export default {
 }
 
 .menu-icon {
-  width: 38px;
-  height: 38px;
+  width: 34px;
+  height: 34px;
   border-radius: 10px;
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 1.15rem;
+  font-size: 1.05rem;
   flex-shrink: 0;
-  margin-right: 0.75rem;
+  margin-right: 0.65rem;
   box-shadow: 0 2px 6px rgba(0, 0, 0, 0.08);
 }
 

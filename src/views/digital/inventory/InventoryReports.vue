@@ -38,6 +38,12 @@
               <span>ดาวน์โหลด PDF บันทึกข้อความ</span>
             </button>
           </template>
+          <template v-else-if="currentReportTab === 'moph_export'">
+            <button class="btn btn-success rounded-pill px-4 fw-bold shadow-sm d-flex align-items-center gap-2" @click="downloadAllMophDatasets" :disabled="mophExport.loading">
+              <i class="bi bi-cloud-download-fill"></i>
+              <span>ดาวน์โหลดครบทั้ง 5 แฟ้ม (.xlsx)</span>
+            </button>
+          </template>
           <template v-else>
             <button class="btn btn-outline-success rounded-pill px-3 fw-bold shadow-sm d-flex align-items-center gap-2" @click="exportToExcel" :disabled="isLoading || reportData.length === 0">
               <i class="bi bi-file-earmark-excel-fill"></i>
@@ -55,60 +61,83 @@
         </div>
       </div>
 
-      <!-- Quick Shortcut Cards for Official Reports (PDF) -->
-      <div class="row g-3 mb-4 print-hide">
-        <div class="col-md-6">
-          <div 
-            class="card border-0 shadow-sm rounded-4 official-shortcut-card p-3 h-100 cursor-pointer transition-all"
+      <!-- Quick Shortcut Cards for Official Reports & MOPH Export (Compact) -->
+      <div class="row g-2 mb-3 print-hide">
+        <div :class="isDrugWarehouse ? 'col-md-4' : 'col-md-6'">
+          <div
+            class="card border-0 shadow-sm rounded-4 official-shortcut-card p-2 px-3 h-100 cursor-pointer transition-all"
             :class="currentReportTab === 'monthly_official' ? 'bg-danger text-white active-card' : 'bg-white hover-shadow'"
             @click="switchReportTab('monthly_official')"
           >
             <div class="d-flex align-items-center gap-3">
-              <div 
-                class="rounded-4 p-3 d-flex align-items-center justify-content-center fs-2"
+              <div
+                class="rounded-3 d-flex align-items-center justify-content-center fs-4 flex-shrink-0"
                 :class="currentReportTab === 'monthly_official' ? 'bg-white text-danger' : 'bg-danger bg-opacity-10 text-danger'"
-                style="width: 58px; height: 58px;"
+                style="width: 44px; height: 44px;"
               >
                 <i class="bi bi-file-earmark-pdf-fill"></i>
               </div>
-              <div class="flex-grow-1">
-                <div class="d-flex align-items-center justify-content-between mb-1">
-                  <h5 class="fw-bold mb-0" :class="currentReportTab === 'monthly_official' ? 'text-white' : 'text-dark'">รายงานประจำเดือน (PDF)</h5>
-                  <span class="badge rounded-pill px-2" :class="currentReportTab === 'monthly_official' ? 'bg-white text-danger' : 'bg-danger-subtle text-danger border border-danger-subtle'">
-                    บันทึกข้อความราชการ
-                  </span>
+              <div class="flex-grow-1 min-w-0">
+                <div class="d-flex align-items-center justify-content-between gap-2">
+                  <h6 class="fw-bold mb-0 text-truncate" :class="currentReportTab === 'monthly_official' ? 'text-white' : 'text-dark'">รายงานประจำเดือน (PDF)</h6>
+                  <span class="badge rounded-pill extra-small flex-shrink-0" :class="currentReportTab === 'monthly_official' ? 'bg-white text-danger' : 'bg-danger-subtle text-danger'">บันทึกข้อความ</span>
                 </div>
-                <small :class="currentReportTab === 'monthly_official' ? 'text-white-50' : 'text-muted'">
-                  พิมพ์สรุปยอดรับ-จ่าย ประจำเดือน พร้อมตารางแนบแจกแจงรายหน่วยงานและสถานะคงคลัง
+                <small class="d-block text-truncate" :class="currentReportTab === 'monthly_official' ? 'text-white-50' : 'text-muted'">
+                  สรุปยอดรับ-จ่ายประจำเดือนพร้อมตารางแนบ
                 </small>
               </div>
             </div>
           </div>
         </div>
 
-        <div class="col-md-6">
-          <div 
-            class="card border-0 shadow-sm rounded-4 official-shortcut-card p-3 h-100 cursor-pointer transition-all"
+        <div :class="isDrugWarehouse ? 'col-md-4' : 'col-md-6'">
+          <div
+            class="card border-0 shadow-sm rounded-4 official-shortcut-card p-2 px-3 h-100 cursor-pointer transition-all"
             :class="currentReportTab === 'yearly_official' ? 'bg-primary text-white active-card' : 'bg-white hover-shadow'"
             @click="switchReportTab('yearly_official')"
           >
             <div class="d-flex align-items-center gap-3">
-              <div 
-                class="rounded-4 p-3 d-flex align-items-center justify-content-center fs-2"
+              <div
+                class="rounded-3 d-flex align-items-center justify-content-center fs-4 flex-shrink-0"
                 :class="currentReportTab === 'yearly_official' ? 'bg-white text-primary' : 'bg-primary bg-opacity-10 text-primary'"
-                style="width: 58px; height: 58px;"
+                style="width: 44px; height: 44px;"
               >
                 <i class="bi bi-calendar-check-fill"></i>
               </div>
-              <div class="flex-grow-1">
-                <div class="d-flex align-items-center justify-content-between mb-1">
-                  <h5 class="fw-bold mb-0" :class="currentReportTab === 'yearly_official' ? 'text-white' : 'text-dark'">รายงานประจำปี (PDF)</h5>
-                  <span class="badge rounded-pill px-2" :class="currentReportTab === 'yearly_official' ? 'bg-white text-primary' : 'bg-primary-subtle text-primary border border-primary-subtle'">
-                    พิมพ์สรุปยอดรวมประจำปีปฏิทิน
-                  </span>
+              <div class="flex-grow-1 min-w-0">
+                <div class="d-flex align-items-center justify-content-between gap-2">
+                  <h6 class="fw-bold mb-0 text-truncate" :class="currentReportTab === 'yearly_official' ? 'text-white' : 'text-dark'">รายงานประจำปี (PDF)</h6>
+                  <span class="badge rounded-pill extra-small flex-shrink-0" :class="currentReportTab === 'yearly_official' ? 'bg-white text-primary' : 'bg-primary-subtle text-primary'">ประจำปี/ช่วงเวลา</span>
                 </div>
-                <small :class="currentReportTab === 'yearly_official' ? 'text-white-50' : 'text-muted'">
-                  พิมพ์สรุปยอดรวมประจำปีหรือตามช่วงเวลา พร้อมตารางแนบแจกแจงรายหน่วยงานและสถานะคงคลัง
+                <small class="d-block text-truncate" :class="currentReportTab === 'yearly_official' ? 'text-white-50' : 'text-muted'">
+                  สรุปยอดรวมประจำปีหรือตามช่วงเวลาที่กำหนด
+                </small>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="col-md-4" v-if="isDrugWarehouse">
+          <div
+            class="card border-0 shadow-sm rounded-4 official-shortcut-card p-2 px-3 h-100 cursor-pointer transition-all"
+            :class="currentReportTab === 'moph_export' ? 'bg-success text-white active-card' : 'bg-white hover-shadow'"
+            @click="switchReportTab('moph_export')"
+          >
+            <div class="d-flex align-items-center gap-3">
+              <div
+                class="rounded-3 d-flex align-items-center justify-content-center fs-4 flex-shrink-0"
+                :class="currentReportTab === 'moph_export' ? 'bg-white text-success' : 'bg-success bg-opacity-10 text-success'"
+                style="width: 44px; height: 44px;"
+              >
+                <i class="bi bi-file-earmark-excel-fill"></i>
+              </div>
+              <div class="flex-grow-1 min-w-0">
+                <div class="d-flex align-items-center justify-content-between gap-2">
+                  <h6 class="fw-bold mb-0 text-truncate" :class="currentReportTab === 'moph_export' ? 'text-white' : 'text-dark'">ส่งออก 5 แฟ้ม กสธ.</h6>
+                  <span class="badge rounded-pill extra-small flex-shrink-0" :class="currentReportTab === 'moph_export' ? 'bg-white text-success' : 'bg-success-subtle text-success'">DRUG API</span>
+                </div>
+                <small class="d-block text-truncate" :class="currentReportTab === 'moph_export' ? 'text-white-50' : 'text-muted'">
+                  Druglist, Inventory, Purchaseplan, Dist, Receipt
                 </small>
               </div>
             </div>
@@ -117,7 +146,7 @@
       </div>
 
       <!-- KPI Summary Cards (Print Hide) -->
-      <div class="row g-3 mb-4 print-hide" v-if="summaryKpi && !['monthly_official', 'yearly_official'].includes(currentReportTab)">
+      <div class="row g-3 mb-4 print-hide" v-if="summaryKpi && !['monthly_official', 'yearly_official', 'moph_export'].includes(currentReportTab)">
         <div class="col-6 col-lg-3">
           <div class="card border-0 shadow-sm rounded-4 h-100 bg-white border-start border-primary border-4 p-3">
             <div class="d-flex align-items-center justify-content-between">
@@ -180,64 +209,73 @@
       </div>
 
       <!-- Report Tabs Bar (Print Hide) -->
-      <div class="card border-0 shadow-sm rounded-4 mb-4 print-hide">
+      <div class="card border-0 shadow-sm rounded-4 mb-3 print-hide">
         <div class="card-body p-2">
-          <div class="nav nav-pills report-nav-pills gap-1 flex-nowrap overflow-x-auto p-1">
+          <div class="nav nav-pills report-nav-pills gap-1 flex-wrap p-1">
             <button
-              class="nav-link text-nowrap rounded-pill d-flex align-items-center gap-2 px-3 py-2"
+              class="nav-link rounded-pill d-flex align-items-center gap-2 px-3 py-2 small fw-semibold"
               :class="{ active: currentReportTab === 'balance' }"
               @click="switchReportTab('balance')"
             >
               <i class="bi bi-box-seam"></i>
-              <span>1. สรุปยอดคงเหลือพัสดุ</span>
+              <span>1. ยอดคงเหลือ</span>
             </button>
             <button
-              class="nav-link text-nowrap rounded-pill d-flex align-items-center gap-2 px-3 py-2"
+              class="nav-link rounded-pill d-flex align-items-center gap-2 px-3 py-2 small fw-semibold"
               :class="{ active: currentReportTab === 'receipts' }"
               @click="switchReportTab('receipts')"
             >
               <i class="bi bi-arrow-down-left-circle"></i>
-              <span>2. รายงานการรับเข้าคลัง</span>
+              <span>2. รับเข้าคลัง</span>
             </button>
             <button
-              class="nav-link text-nowrap rounded-pill d-flex align-items-center gap-2 px-3 py-2"
+              class="nav-link rounded-pill d-flex align-items-center gap-2 px-3 py-2 small fw-semibold"
               :class="{ active: currentReportTab === 'issues' }"
               @click="switchReportTab('issues')"
             >
               <i class="bi bi-arrow-up-right-circle"></i>
-              <span>3. รายงานการเบิกจ่ายคลัง</span>
+              <span>3. เบิกจ่ายคลัง</span>
             </button>
             <button
-              class="nav-link text-nowrap rounded-pill d-flex align-items-center gap-2 px-3 py-2"
+              class="nav-link rounded-pill d-flex align-items-center gap-2 px-3 py-2 small fw-semibold"
               :class="{ active: currentReportTab === 'movement' }"
               @click="switchReportTab('movement')"
             >
               <i class="bi bi-arrow-left-right"></i>
-              <span>4. สรุปความเคลื่อนไหว (ยกมา-รับ-จ่าย-ยกไป)</span>
+              <span>4. เคลื่อนไหว (ยกมา-รับ-จ่าย)</span>
             </button>
             <button
-              class="nav-link text-nowrap rounded-pill d-flex align-items-center gap-2 px-3 py-2"
+              class="nav-link rounded-pill d-flex align-items-center gap-2 px-3 py-2 small fw-semibold"
               :class="{ active: currentReportTab === 'expiring' }"
               @click="switchReportTab('expiring')"
             >
               <i class="bi bi-hourglass-split"></i>
-              <span>5. พัสดุใกล้หมดอายุ / ล็อตคงคลัง</span>
+              <span>5. ใกล้หมดอายุ / ล็อต</span>
             </button>
             <button
-              class="nav-link text-nowrap rounded-pill d-flex align-items-center gap-2 px-3 py-2"
+              class="nav-link rounded-pill d-flex align-items-center gap-2 px-3 py-2 small fw-semibold"
               :class="{ active: currentReportTab === 'monthly_official' }"
               @click="switchReportTab('monthly_official')"
             >
               <i class="bi bi-file-earmark-pdf-fill text-danger"></i>
-              <span>6. รายงานประจำเดือน (PDF)</span>
+              <span>6. รายงานเดือน (PDF)</span>
             </button>
             <button
-              class="nav-link text-nowrap rounded-pill d-flex align-items-center gap-2 px-3 py-2"
+              class="nav-link rounded-pill d-flex align-items-center gap-2 px-3 py-2 small fw-semibold"
               :class="{ active: currentReportTab === 'yearly_official' }"
               @click="switchReportTab('yearly_official')"
             >
               <i class="bi bi-calendar-check-fill text-primary"></i>
-              <span>7. รายงานประจำปี (PDF)</span>
+              <span>7. รายงานปี (PDF)</span>
+            </button>
+            <button
+              v-if="isDrugWarehouse"
+              class="nav-link rounded-pill d-flex align-items-center gap-2 px-3 py-2 small fw-semibold"
+              :class="{ active: currentReportTab === 'moph_export' }"
+              @click="switchReportTab('moph_export')"
+            >
+              <i class="bi bi-file-earmark-excel-fill text-success"></i>
+              <span>8. 5 แฟ้ม กสธ. (DRUG API)</span>
             </button>
           </div>
         </div>
@@ -705,14 +743,14 @@
       <!-- ========================================================================= -->
       <div v-else>
         <!-- Filter Controls Card (Print Hide) -->
-        <div class="card border-0 shadow-sm rounded-4 mb-4 print-hide">
-          <div class="card-body p-3 p-md-4">
-            <div class="row g-3 align-items-end">
+        <div class="card border-0 shadow-sm rounded-4 mb-3 print-hide">
+          <div class="card-body p-3">
+            <div class="row g-2 align-items-end">
               <!-- Warehouse Filter -->
-              <div class="col-md-3">
-                <label class="form-label small fw-bold text-secondary">คลังพัสดุ</label>
-                <select class="form-select" v-model="filters.warehouse_id" @change="onWarehouseFilterChange(false)">
-                  <option v-if="!warehouseId" value="">ทั้งหมด (ทุกคลัง)</option>
+              <div class="col-md-3" v-if="!warehouseId">
+                <label class="form-label small fw-bold text-secondary mb-1">คลังพัสดุ</label>
+                <select class="form-select form-select-sm" v-model="filters.warehouse_id" @change="onWarehouseFilterChange(false)">
+                  <option value="">ทั้งหมด (ทุกคลัง)</option>
                   <option v-for="w in warehouses" :key="w.id" :value="w.id">[{{ w.code }}] {{ w.name }}</option>
                 </select>
               </div>
@@ -720,19 +758,19 @@
               <!-- Date Filters -->
               <template v-if="['receipts', 'issues', 'movement'].includes(currentReportTab)">
                 <div class="col-md-2">
-                  <label class="form-label small fw-bold text-secondary">วันที่เริ่มต้น</label>
-                  <input type="date" class="form-control" v-model="filters.start_date" @change="fetchReportData" />
+                  <label class="form-label small fw-bold text-secondary mb-1">วันที่เริ่มต้น</label>
+                  <input type="date" class="form-control form-control-sm" v-model="filters.start_date" @change="fetchReportData" />
                 </div>
                 <div class="col-md-2">
-                  <label class="form-label small fw-bold text-secondary">วันที่สิ้นสุด</label>
-                  <input type="date" class="form-control" v-model="filters.end_date" @change="fetchReportData" />
+                  <label class="form-label small fw-bold text-secondary mb-1">วันที่สิ้นสุด</label>
+                  <input type="date" class="form-control form-control-sm" v-model="filters.end_date" @change="fetchReportData" />
                 </div>
               </template>
 
               <!-- Category Filter (Available for all report tabs) -->
               <div class="col-md-3">
-                <label class="form-label small fw-bold text-secondary">หมวดหมู่พัสดุ</label>
-                <select class="form-select" v-model="filters.category_id" @change="fetchReportData">
+                <label class="form-label small fw-bold text-secondary mb-1">หมวดหมู่พัสดุ</label>
+                <select class="form-select form-select-sm" v-model="filters.category_id" @change="fetchReportData">
                   <option value="">ทั้งหมด (ทุกหมวดหมู่)</option>
                   <option v-for="c in categories" :key="c.id" :value="c.id">[{{ c.code }}] {{ c.name }}</option>
                 </select>
@@ -741,8 +779,8 @@
               <!-- Stock Balance Status Filter -->
               <template v-if="currentReportTab === 'balance'">
                 <div class="col-md-2">
-                  <label class="form-label small fw-bold text-secondary">สถานะสินค้า</label>
-                  <select class="form-select" v-model="filters.status" @change="fetchReportData">
+                  <label class="form-label small fw-bold text-secondary mb-1">สถานะสินค้า</label>
+                  <select class="form-select form-select-sm" v-model="filters.status" @change="fetchReportData">
                     <option value="all">ทั้งหมด</option>
                     <option value="in_stock">มีสต๊อก (> 0)</option>
                     <option value="low_stock">ต่ำกว่าเกณฑ์สั่งซื้อ</option>
@@ -754,8 +792,8 @@
               <!-- Expiring Days Filter -->
               <template v-if="currentReportTab === 'expiring'">
                 <div class="col-md-3">
-                  <label class="form-label small fw-bold text-secondary">เงื่อนไขวันหมดอายุ</label>
-                  <select class="form-select" v-model="filters.days" @change="fetchReportData">
+                  <label class="form-label small fw-bold text-secondary mb-1">เงื่อนไขวันหมดอายุ</label>
+                  <select class="form-select form-select-sm" v-model="filters.days" @change="fetchReportData">
                     <option :value="30">หมดอายุภายใน 30 วัน</option>
                     <option :value="60">หมดอายุภายใน 60 วัน (2 เดือน)</option>
                     <option :value="90">หมดอายุภายใน 90 วัน (3 เดือน)</option>
@@ -767,8 +805,8 @@
 
               <!-- Search Bar -->
               <div class="col-md-3">
-                <label class="form-label small fw-bold text-secondary">ค้นหา</label>
-                <div class="input-group">
+                <label class="form-label small fw-bold text-secondary mb-1">ค้นหา</label>
+                <div class="input-group input-group-sm">
                   <span class="input-group-text bg-white text-muted border-end-0"><i class="bi bi-search"></i></span>
                   <input type="text" class="form-control border-start-0" placeholder="พิมพ์ชื่อ, รหัส, เลขที่..." v-model="filters.search" @input="debounceSearch" />
                   <button class="btn btn-outline-secondary" v-if="filters.search" @click="filters.search = ''; fetchReportData();">
@@ -777,8 +815,18 @@
                 </div>
               </div>
 
+              <!-- Hide Zero Balance Switch (Balance tab) -->
+              <div class="col-md-auto d-flex align-items-center" v-if="currentReportTab === 'balance'">
+                <div class="form-check form-switch mb-1">
+                  <input class="form-check-input" type="checkbox" id="hideZeroSwitch" v-model="hideZeroBalance" @change="reportPage = 1">
+                  <label class="form-check-label small fw-semibold text-secondary" for="hideZeroSwitch">
+                    ซ่อนยอดคงเหลือ = 0
+                  </label>
+                </div>
+              </div>
+
               <!-- Quick Date Presets -->
-              <div class="col-12 d-flex gap-2 flex-wrap" v-if="['receipts', 'issues', 'movement'].includes(currentReportTab)">
+              <div class="col-12 d-flex gap-2 flex-wrap pt-1" v-if="['receipts', 'issues', 'movement'].includes(currentReportTab)">
                 <span class="small text-muted align-self-center me-1">เลือกด่วน:</span>
                 <button class="btn btn-sm btn-light border rounded-pill px-3" @click="setDatePreset('today')">วันนี้</button>
                 <button class="btn btn-sm btn-light border rounded-pill px-3" @click="setDatePreset('7days')">7 วันล่าสุด</button>
@@ -792,6 +840,24 @@
 
         <!-- Table Card -->
         <div class="card border-0 shadow-sm rounded-4 mb-4">
+          <!-- Table Summary & Per-Page Header -->
+          <div class="card-header bg-white border-bottom py-2 px-3 d-flex flex-wrap justify-content-between align-items-center gap-2 print-hide">
+            <div class="small text-muted">
+              แสดงผลคลัง: <strong class="text-primary">{{ currentWarehouseName }}</strong>
+              <span class="mx-2">|</span>
+              พบทั้งหมด <strong class="text-dark">{{ formatNumber(filteredReportData.length) }}</strong> รายการ
+            </div>
+            <div class="d-flex align-items-center gap-2">
+              <span class="small text-muted">แสดงหน้าละ</span>
+              <select class="form-select form-select-sm w-auto" v-model.number="reportPerPage" @change="reportPage = 1">
+                <option :value="25">25</option>
+                <option :value="50">50</option>
+                <option :value="100">100</option>
+                <option :value="99999">ทั้งหมด</option>
+              </select>
+            </div>
+          </div>
+
           <div class="card-body p-0">
             <!-- Loading Indicator -->
             <div v-if="isLoading" class="text-center py-5">
@@ -800,16 +866,16 @@
             </div>
 
             <!-- Empty State -->
-            <div v-else-if="reportData.length === 0" class="text-center py-5">
+            <div v-else-if="filteredReportData.length === 0" class="text-center py-5">
               <i class="bi bi-clipboard-x fs-1 text-muted d-block mb-2"></i>
               <h5 class="fw-bold text-secondary">ไม่พบข้อมูลรายงาน</h5>
               <p class="text-muted small">ลองเปลี่ยนเงื่อนไขการค้นหา หรือเลือกช่วงวันที่อื่น</p>
             </div>
 
             <!-- TAB 1: BALANCE REPORT -->
-            <div class="table-responsive" v-else-if="currentReportTab === 'balance'">
+            <div class="table-responsive" style="max-height: 62vh;" v-else-if="currentReportTab === 'balance'">
               <table class="table table-hover align-middle mb-0 report-table">
-                <thead class="table-light">
+                <thead class="table-light sticky-top">
                   <tr>
                     <th class="text-center" style="width: 60px;">#</th>
                     <th>รหัสพัสดุ</th>
@@ -824,8 +890,8 @@
                   </tr>
                 </thead>
                 <tbody>
-                  <tr v-for="(r, idx) in reportData" :key="r.id">
-                    <td class="text-center text-muted small">{{ idx + 1 }}</td>
+                  <tr v-for="(r, idx) in paginatedReportData" :key="r.id">
+                    <td class="text-center text-muted small">{{ (reportPage - 1) * reportPerPage + idx + 1 }}</td>
                     <td><span class="badge bg-light text-dark border font-monospace">{{ r.item_code }}</span></td>
                     <td class="fw-bold text-dark">{{ r.item_name }}</td>
                     <td><span class="badge bg-secondary-subtle text-secondary">{{ r.category_name || 'ทั่วไป' }}</span></td>
@@ -847,9 +913,9 @@
             </div>
 
             <!-- TAB 2: RECEIPTS REPORT -->
-            <div class="table-responsive" v-else-if="currentReportTab === 'receipts'">
+            <div class="table-responsive" style="max-height: 62vh;" v-else-if="currentReportTab === 'receipts'">
               <table class="table table-hover align-middle mb-0 report-table">
-                <thead class="table-light">
+                <thead class="table-light sticky-top">
                   <tr>
                     <th class="text-center" style="width: 50px;">#</th>
                     <th>วันที่ตรวจรับ</th>
@@ -864,8 +930,8 @@
                   </tr>
                 </thead>
                 <tbody>
-                  <tr v-for="(r, idx) in reportData" :key="r.id">
-                    <td class="text-center text-muted small">{{ idx + 1 }}</td>
+                  <tr v-for="(r, idx) in paginatedReportData" :key="r.id">
+                    <td class="text-center text-muted small">{{ (reportPage - 1) * reportPerPage + idx + 1 }}</td>
                     <td>{{ formatDate(r.receipt_date) }}</td>
                     <td>
                       <span class="fw-bold text-primary font-monospace">{{ r.receipt_no }}</span>
@@ -890,9 +956,9 @@
             </div>
 
             <!-- TAB 3: ISSUES REPORT -->
-            <div class="table-responsive" v-else-if="currentReportTab === 'issues'">
+            <div class="table-responsive" style="max-height: 62vh;" v-else-if="currentReportTab === 'issues'">
               <table class="table table-hover align-middle mb-0 report-table">
-                <thead class="table-light">
+                <thead class="table-light sticky-top">
                   <tr>
                     <th class="text-center" style="width: 50px;">#</th>
                     <th>วันที่เบิก</th>
@@ -907,8 +973,8 @@
                   </tr>
                 </thead>
                 <tbody>
-                  <tr v-for="(r, idx) in reportData" :key="r.id">
-                    <td class="text-center text-muted small">{{ idx + 1 }}</td>
+                  <tr v-for="(r, idx) in paginatedReportData" :key="r.id">
+                    <td class="text-center text-muted small">{{ (reportPage - 1) * reportPerPage + idx + 1 }}</td>
                     <td>{{ formatDate(r.issue_date) }}</td>
                     <td><span class="fw-bold text-danger font-monospace">{{ r.issue_no }}</span></td>
                     <td><span class="badge bg-secondary-subtle text-secondary">{{ r.department_name || '-' }}</span></td>
@@ -927,9 +993,9 @@
             </div>
 
             <!-- TAB 4: MOVEMENT REPORT -->
-            <div class="table-responsive" v-else-if="currentReportTab === 'movement'">
+            <div class="table-responsive" style="max-height: 62vh;" v-else-if="currentReportTab === 'movement'">
               <table class="table table-hover align-middle mb-0 report-table">
-                <thead class="table-light">
+                <thead class="table-light sticky-top">
                   <tr>
                     <th class="text-center" style="width: 50px;">#</th>
                     <th>รหัสพัสดุ</th>
@@ -944,8 +1010,8 @@
                   </tr>
                 </thead>
                 <tbody>
-                  <tr v-for="(r, idx) in reportData" :key="r.id">
-                    <td class="text-center text-muted small">{{ idx + 1 }}</td>
+                  <tr v-for="(r, idx) in paginatedReportData" :key="r.id">
+                    <td class="text-center text-muted small">{{ (reportPage - 1) * reportPerPage + idx + 1 }}</td>
                     <td><span class="badge bg-light text-dark border font-monospace">{{ r.item_code }}</span></td>
                     <td class="fw-bold text-dark">{{ r.item_name }}</td>
                     <td><span class="badge bg-secondary-subtle text-secondary">{{ r.category_name || 'ทั่วไป' }}</span></td>
@@ -961,9 +1027,9 @@
             </div>
 
             <!-- TAB 5: EXPIRING & AGING REPORT -->
-            <div class="table-responsive" v-else-if="currentReportTab === 'expiring'">
+            <div class="table-responsive" style="max-height: 62vh;" v-else-if="currentReportTab === 'expiring'">
               <table class="table table-hover align-middle mb-0 report-table">
-                <thead class="table-light">
+                <thead class="table-light sticky-top">
                   <tr>
                     <th class="text-center" style="width: 50px;">#</th>
                     <th>รหัสพัสดุ</th>
@@ -978,8 +1044,8 @@
                   </tr>
                 </thead>
                 <tbody>
-                  <tr v-for="(r, idx) in reportData" :key="r.lot_id || idx">
-                    <td class="text-center text-muted small">{{ idx + 1 }}</td>
+                  <tr v-for="(r, idx) in paginatedReportData" :key="r.lot_id || idx">
+                    <td class="text-center text-muted small">{{ (reportPage - 1) * reportPerPage + idx + 1 }}</td>
                     <td><span class="badge bg-light text-dark border font-monospace">{{ r.item_code }}</span></td>
                     <td class="fw-bold text-dark">{{ r.item_name }}</td>
                     <td><span class="font-monospace text-secondary">{{ r.lot_number || '-' }}</span></td>
@@ -995,6 +1061,205 @@
                     <td class="text-end fw-bold">{{ formatNumber(r.balance_qty) }} {{ r.unit_name }}</td>
                     <td class="text-end text-muted">{{ formatCurrency(r.unit_cost) }}</td>
                     <td class="text-end fw-bold text-dark">{{ formatCurrency(r.total_value) }}</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <!-- Pagination Footer -->
+          <div
+            v-if="!isLoading && totalReportPages > 1"
+            class="card-footer bg-white border-top py-2 px-3 d-flex flex-wrap justify-content-between align-items-center gap-2 print-hide"
+          >
+            <div class="small text-muted">
+              หน้า {{ reportPage }} / {{ totalReportPages }} (แสดง {{ paginatedReportData.length }} จาก {{ formatNumber(filteredReportData.length) }} รายการ)
+            </div>
+            <div class="btn-group btn-group-sm">
+              <button class="btn btn-outline-secondary" :disabled="reportPage <= 1" @click="reportPage = 1">
+                <i class="bi bi-chevron-double-left"></i>
+              </button>
+              <button class="btn btn-outline-secondary" :disabled="reportPage <= 1" @click="reportPage--">
+                <i class="bi bi-chevron-left"></i> ก่อนหน้า
+              </button>
+              <button class="btn btn-outline-secondary" :disabled="reportPage >= totalReportPages" @click="reportPage++">
+                ถัดไป <i class="bi bi-chevron-right"></i>
+              </button>
+              <button class="btn btn-outline-secondary" :disabled="reportPage >= totalReportPages" @click="reportPage = totalReportPages">
+                <i class="bi bi-chevron-double-right"></i>
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ========================================================= -->
+      <!-- SECTION C: MOPH 5-FILE EXPORT (DRUG API / DMSIC)          -->
+      <!-- ========================================================= -->
+      <div v-if="currentReportTab === 'moph_export' && isDrugWarehouse" class="print-hide">
+        <!-- Config & Controls Card -->
+        <div class="card border-0 shadow-sm rounded-4 mb-4">
+          <div class="card-body p-4">
+            <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-3">
+              <div>
+                <h5 class="fw-bold mb-1 d-flex align-items-center gap-2">
+                  <i class="bi bi-hospital text-success"></i>
+                  <span>ส่งออก 5 แฟ้มข้อมูลกระทรวงสาธารณสุข (MOPH DRUG API / DMSIC)</span>
+                </h5>
+                <div class="text-muted small">
+                  สร้างไฟล์ Excel (.xlsx) มาตรฐาน 5 แฟ้ม ได้แก่ Druglist, Inventory, Purchaseplan, Distribution และ Receipt ตามคู่มือ DRUG API
+                </div>
+              </div>
+              <button
+                class="btn btn-success rounded-pill px-4 fw-bold shadow-sm"
+                :disabled="mophExport.loading"
+                @click="downloadAllMophDatasets"
+              >
+                <i class="bi bi-cloud-download-fill me-2"></i>ดาวน์โหลดครบทั้ง 5 แฟ้ม (.xlsx)
+              </button>
+            </div>
+
+            <div class="row g-3 align-items-end">
+              <div class="col-md-3">
+                <label class="form-label small fw-bold text-muted mb-1">รหัสหน่วยบริการ (HOSP_CODE)</label>
+                <div class="input-group input-group-sm">
+                  <input
+                    type="text"
+                    class="form-control fw-bold"
+                    v-model="mophExport.hospCode"
+                    placeholder="เช่น EA0010985"
+                  />
+                  <button
+                    class="btn btn-outline-primary"
+                    type="button"
+                    :disabled="mophExport.savingHosp"
+                    @click="saveMophHospCode"
+                  >
+                    <i class="bi bi-save me-1"></i>บันทึก
+                  </button>
+                </div>
+              </div>
+
+              <div class="col-md-3">
+                <label class="form-label small fw-bold text-muted mb-1">คลังยา / พัสดุ</label>
+                <select class="form-select form-select-sm" v-model="mophExport.warehouseId" @change="fetchMophExport">
+                  <option v-for="w in warehouses" :key="w.id" :value="Number(w.id)">
+                    {{ w.code }} - {{ w.name }}
+                  </option>
+                </select>
+              </div>
+
+              <div class="col-md-3">
+                <label class="form-label small fw-bold text-muted mb-1">ประจำเดือน (PERIOD_RPT: {{ mophExport.periodRpt }})</label>
+                <input
+                  type="month"
+                  class="form-control form-control-sm"
+                  v-model="mophExport.month"
+                  @change="fetchMophExport"
+                />
+              </div>
+
+              <div class="col-md-3 d-flex gap-2">
+                <button
+                  class="btn btn-primary btn-sm rounded-pill px-3 fw-bold flex-grow-1"
+                  :disabled="mophExport.loading"
+                  @click="fetchMophExport"
+                >
+                  <span v-if="mophExport.loading" class="spinner-border spinner-border-sm me-1"></span>
+                  <i v-else class="bi bi-arrow-clockwise me-1"></i>
+                  โหลดข้อมูลใหม่
+                </button>
+              </div>
+            </div>
+
+            <!-- Warnings Banner -->
+            <div
+              v-if="mophExport.warnings.drug_no_gpuid > 0 || mophExport.warnings.inventory_no_tax_id > 0 || mophExport.warnings.receipt_no_tax_id > 0"
+              class="alert alert-warning border-0 rounded-3 mt-3 mb-0 py-2 px-3 d-flex flex-wrap align-items-center gap-3 small"
+            >
+              <div class="fw-bold text-dark"><i class="bi bi-exclamation-triangle-fill text-warning me-1"></i>แจ้งเตือนความสมบูรณ์ของข้อมูล:</div>
+              <span v-if="mophExport.warnings.drug_no_gpuid > 0" class="badge bg-warning text-dark">
+                รายการยาที่ยังไม่มีรหัส GPUID: {{ mophExport.warnings.drug_no_gpuid }} รายการ (ระบบใส่ '99' ชั่วคราว)
+              </span>
+              <span v-if="mophExport.warnings.inventory_no_tax_id > 0" class="badge bg-warning text-dark">
+                ยอดคงคลังที่ยังไม่ระบุเลขผู้เสียภาษีผู้ขาย (TAX ID): {{ mophExport.warnings.inventory_no_tax_id }} ล็อต
+              </span>
+              <span v-if="mophExport.warnings.receipt_no_tax_id > 0" class="badge bg-warning text-dark">
+                รายการรับเข้าที่ยังไม่ระบุเลขผู้เสียภาษีผู้ขาย (TAX ID): {{ mophExport.warnings.receipt_no_tax_id }} รายการ
+              </span>
+            </div>
+          </div>
+        </div>
+
+        <!-- 5 Dataset Cards -->
+        <div class="row row-cols-1 row-cols-md-3 row-cols-xl-5 g-3 mb-4">
+          <div v-for="meta in mophDatasetMeta" :key="meta.key" class="col">
+            <div
+              class="card h-100 border-0 shadow-sm rounded-4 cursor-pointer transition-all"
+              :class="mophExport.activePreviewKey === meta.key ? 'ring-2 ring-primary bg-primary-subtle bg-opacity-10 border border-primary' : 'bg-white'"
+              style="cursor: pointer;"
+              @click="mophExport.activePreviewKey = meta.key"
+            >
+              <div class="card-body p-3 d-flex flex-column justify-content-between">
+                <div>
+                  <div class="d-flex justify-content-between align-items-start mb-2">
+                    <span class="badge rounded-pill" :class="meta.badgeClass">{{ meta.no }}</span>
+                    <span class="badge bg-dark-subtle text-dark rounded-pill">
+                      {{ formatNumber((mophExport.datasets[meta.key]?.rows || []).length) }} แถว
+                    </span>
+                  </div>
+                  <div class="fw-bold text-dark">{{ meta.title }}</div>
+                  <div class="text-muted extra-small mb-1">Sheet: <code>{{ meta.sheet }}</code></div>
+                  <div class="text-muted extra-small">{{ meta.desc }}</div>
+                </div>
+                <button
+                  class="btn btn-sm btn-outline-success rounded-pill w-100 mt-3 fw-bold"
+                  :disabled="mophExport.loading"
+                  @click.stop="downloadMophDataset(meta.key)"
+                >
+                  <i class="bi bi-file-earmark-excel me-1"></i>ดาวน์โหลด .xlsx
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Preview Table Card -->
+        <div class="card border-0 shadow-sm rounded-4">
+          <div class="card-header bg-white border-bottom py-3 px-4 d-flex flex-wrap justify-content-between align-items-center gap-2">
+            <div>
+              <h6 class="fw-bold mb-0">
+                ตัวอย่างข้อมูล: {{ mophDatasetMeta.find(m => m.key === mophExport.activePreviewKey)?.title }}
+                <span class="text-muted fw-normal small ms-2">
+                  (Sheet: <code>{{ mophExport.datasets[mophExport.activePreviewKey]?.sheet_name }}</code> | ทั้งหมด {{ formatNumber((mophExport.datasets[mophExport.activePreviewKey]?.rows || []).length) }} แถว)
+                </span>
+              </h6>
+            </div>
+            <span v-if="(mophExport.datasets[mophExport.activePreviewKey]?.rows || []).length > 100" class="badge bg-info-subtle text-info rounded-pill">
+              แสดงตัวอย่าง 100 แถวแรก (ตอนส่งออกจะได้ข้อมูลครบทุกแถว)
+            </span>
+          </div>
+          <div class="card-body p-0">
+            <div v-if="mophExport.loading" class="text-center py-5">
+              <div class="spinner-border text-primary mb-2"></div>
+              <div class="text-muted small">กำลังประมวลผล 5 แฟ้มข้อมูล...</div>
+            </div>
+            <div v-else-if="mophPreviewRows.length === 0" class="text-center py-5 text-muted">
+              <i class="bi bi-inbox fs-1 d-block mb-2 opacity-50"></i>
+              ไม่พบข้อมูลในแฟ้มนี้สำหรับเดือนที่เลือก
+            </div>
+            <div v-else class="table-responsive" style="max-height: 460px;">
+              <table class="table table-sm table-hover table-bordered align-middle mb-0 small text-nowrap">
+                <thead class="table-light sticky-top">
+                  <tr>
+                    <th class="text-center px-2">#</th>
+                    <th v-for="col in mophPreviewColumns" :key="col" class="px-2">{{ col }}</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr v-for="(row, idx) in mophPreviewRows" :key="idx">
+                    <td class="text-center text-muted px-2">{{ idx + 1 }}</td>
+                    <td v-for="col in mophPreviewColumns" :key="col" class="px-2">{{ row[col] }}</td>
                   </tr>
                 </tbody>
               </table>
@@ -1080,8 +1345,26 @@ export default {
   data() {
     return {
       krutImg: krutImgUrl,
-      currentReportTab: 'balance', // 'balance', 'receipts', 'issues', 'movement', 'expiring', 'monthly_official', 'yearly_official'
+      currentReportTab: 'balance', // 'balance', 'receipts', 'issues', 'movement', 'expiring', 'monthly_official', 'yearly_official', 'moph_export'
       isLoading: false,
+      mophExport: {
+        loading: false,
+        savingHosp: false,
+        hospCode: 'EA0010985',
+        month: moment().format('YYYY-MM'),
+        warehouseId: 2,
+        periodRpt: moment().format('YYYYMM'),
+        fiscalYearCe: moment().month() >= 9 ? moment().year() + 1 : moment().year(),
+        warnings: { drug_no_gpuid: 0, inventory_no_tax_id: 0, receipt_no_tax_id: 0 },
+        activePreviewKey: 'druglist',
+        datasets: {
+          druglist: { sheet_name: '1DrugList', file_prefix: 'druglist', rows: [] },
+          inventory: { sheet_name: 'Moph03Inventory', file_prefix: 'inventory', rows: [] },
+          purchaseplan: { sheet_name: 'BuyplanQry', file_prefix: 'purchaseplan', rows: [] },
+          distribution: { sheet_name: 'Moph02DispNoTPU', file_prefix: 'distribution', rows: [] },
+          receipt: { sheet_name: 'Moph01Purchase', file_prefix: 'receipt', rows: [] },
+        },
+      },
       isLoadingOfficial: false,
       isGeneratingPDF: false,
       showSignerModal: false,
@@ -1102,6 +1385,9 @@ export default {
         status: 'all',
         days: 60
       },
+      hideZeroBalance: false,
+      reportPage: 1,
+      reportPerPage: 25,
 
       // Official Reports state
       selectedOfficialMonth: moment().format('YYYY-MM'),
@@ -1156,12 +1442,21 @@ export default {
         case 'expiring': return 'รายงานพัสดุใกล้หมดอายุและล็อตคงคลัง (Aging & Expiry)';
         case 'monthly_official': return 'รายงานประจำเดือน (PDF บันทึกข้อความและตารางแนบ)';
         case 'yearly_official': return 'รายงานประจำปี (PDF บันทึกข้อความและตารางแนบ)';
+        case 'moph_export': return 'ส่งออก 5 แฟ้มข้อมูล กสธ. (MOPH DRUG API / DMSIC)';
         default: return 'รายงานคลังพัสดุ';
       }
     },
     currentWarehouseName() {
       const wh = this.warehouses.find(w => String(w.id) === String(this.filters.warehouse_id));
       return wh ? wh.name : 'ทุกคลัง';
+    },
+    isDrugWarehouse() {
+      const whId = String(this.filters.warehouse_id || this.warehouseId || '');
+      if (whId === '2') return true;
+      const wh = this.warehouses.find(w => String(w.id) === whId);
+      if (!wh) return false;
+      const name = String(wh.name || '').toLowerCase();
+      return String(wh.code || '') === '02' || name.includes('คลังยา');
     },
     currentItemTypeName() {
       if (!this.filters.item_type_id) return '';
@@ -1183,6 +1478,41 @@ export default {
         'กรกฎาคม', 'สิงหาคม', 'กันยายน', 'ตุลาคม', 'พฤศจิกายน', 'ธันวาคม'
       ];
       return `${today.date()} ${thaiMonths[today.month()]} ${today.year() + 543}`;
+    },
+    mophDatasetMeta() {
+      return [
+        { key: 'druglist', no: 'แฟ้ม 1', title: '1. Druglist', sheet: '1DrugList', desc: 'บัญชียาโรงพยาบาล', badgeClass: 'bg-primary text-white' },
+        { key: 'inventory', no: 'แฟ้ม 2', title: '2. Inventory', sheet: 'Moph03Inventory', desc: 'ยอดคงคลังยาสิ้นเดือน', badgeClass: 'bg-info text-dark' },
+        { key: 'purchaseplan', no: 'แฟ้ม 3', title: '3. Purchaseplan', sheet: 'BuyplanQry', desc: 'แผนการจัดซื้อยาประจำปี', badgeClass: 'bg-warning text-dark' },
+        { key: 'distribution', no: 'แฟ้ม 4', title: '4. Distribution', sheet: 'Moph02DispNoTPU', desc: 'ข้อมูลการจ่ายยาออกคลัง', badgeClass: 'bg-secondary text-white' },
+        { key: 'receipt', no: 'แฟ้ม 5', title: '5. Receipt', sheet: 'Moph01Purchase', desc: 'ข้อมูลการรับยาเข้าคลัง', badgeClass: 'bg-success text-white' },
+      ];
+    },
+    mophPreviewRows() {
+      const rows = this.mophExport.datasets[this.mophExport.activePreviewKey]?.rows || [];
+      return rows.slice(0, 100);
+    },
+    mophPreviewColumns() {
+      const rows = this.mophPreviewRows;
+      if (!rows.length) return [];
+      return Object.keys(rows[0]);
+    },
+    filteredReportData() {
+      const list = Array.isArray(this.reportData) ? this.reportData : [];
+      if (this.currentReportTab === 'balance' && this.hideZeroBalance) {
+        return list.filter(r => Number(r.balance_qty) > 0);
+      }
+      return list;
+    },
+    totalReportPages() {
+      const total = this.filteredReportData.length;
+      if (!total || this.reportPerPage >= 99999) return 1;
+      return Math.ceil(total / this.reportPerPage);
+    },
+    paginatedReportData() {
+      if (this.reportPerPage >= 99999) return this.filteredReportData;
+      const start = (this.reportPage - 1) * this.reportPerPage;
+      return this.filteredReportData.slice(start, start + this.reportPerPage);
     }
   },
   async mounted() {
@@ -1281,6 +1611,7 @@ export default {
         return;
       }
 
+      this.reportPage = 1;
       this.isLoading = true;
       try {
         const params = new URLSearchParams();
@@ -1374,13 +1705,87 @@ export default {
       }
     },
     switchReportTab(tab) {
+      if (tab === 'moph_export' && !this.isDrugWarehouse) {
+        tab = 'balance';
+      }
       if (this.currentReportTab === tab) return;
       this.currentReportTab = tab;
-      if (['monthly_official', 'yearly_official'].includes(tab)) {
+      if (tab === 'moph_export') {
+        if (this.filters.warehouse_id) {
+          this.mophExport.warehouseId = Number(this.filters.warehouse_id);
+        }
+        this.fetchMophExport();
+      } else if (['monthly_official', 'yearly_official'].includes(tab)) {
         this.fetchOfficialReport();
       } else {
         this.fetchReportData();
       }
+    },
+    async fetchMophExport() {
+      this.mophExport.loading = true;
+      try {
+        const res = await axios.get('/api-digital/inventory/moph_drug_export.php', {
+          params: {
+            warehouse_id: this.mophExport.warehouseId || 2,
+            month: this.mophExport.month || moment().format('YYYY-MM'),
+          }
+        });
+        if (res.data?.status === 'success') {
+          this.mophExport.hospCode = res.data.hosp_code || this.mophExport.hospCode;
+          this.mophExport.periodRpt = res.data.period_rpt || this.mophExport.periodRpt;
+          this.mophExport.fiscalYearCe = res.data.fiscal_year_ce || this.mophExport.fiscalYearCe;
+          this.mophExport.warnings = res.data.warnings || { drug_no_gpuid: 0, inventory_no_tax_id: 0, receipt_no_tax_id: 0 };
+          this.mophExport.datasets = res.data.datasets || this.mophExport.datasets;
+        } else {
+          Swal.fire('ข้อผิดพลาด', res.data?.message || 'ไม่สามารถโหลดข้อมูล 5 แฟ้มได้', 'error');
+        }
+      } catch (err) {
+        Swal.fire('ข้อผิดพลาด', err.response?.data?.message || err.message, 'error');
+      } finally {
+        this.mophExport.loading = false;
+      }
+    },
+    async saveMophHospCode() {
+      const code = (this.mophExport.hospCode || '').trim().toUpperCase();
+      if (!code) {
+        Swal.fire('แจ้งเตือน', 'กรุณากรอกรหัสหน่วยบริการ (HOSP_CODE)', 'warning');
+        return;
+      }
+      this.mophExport.savingHosp = true;
+      try {
+        const res = await axios.post('/api-digital/inventory/moph_drug_export.php', {
+          action: 'save_hosp_code',
+          hosp_code: code,
+        });
+        if (res.data?.status === 'success') {
+          this.mophExport.hospCode = res.data.hosp_code;
+          Swal.fire({ icon: 'success', title: 'บันทึกรหัสหน่วยบริการแล้ว', timer: 1200, showConfirmButton: false });
+          this.fetchMophExport();
+        }
+      } catch (err) {
+        Swal.fire('ข้อผิดพลาด', err.response?.data?.message || err.message, 'error');
+      } finally {
+        this.mophExport.savingHosp = false;
+      }
+    },
+    downloadMophDataset(key) {
+      const ds = this.mophExport.datasets[key];
+      if (!ds) return;
+      const rows = ds.rows || [];
+      const hosp = (this.mophExport.hospCode || 'EA0010985').trim().toUpperCase();
+      const ymd = moment().format('YYYYMMDD');
+      const ws = XLSX.utils.json_to_sheet(rows);
+      const wb = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(wb, ws, ds.sheet_name);
+      XLSX.writeFile(wb, `${hosp}_dataset_${ds.file_prefix}_${ymd}.xlsx`);
+    },
+    downloadAllMophDatasets() {
+      const keys = ['druglist', 'inventory', 'purchaseplan', 'distribution', 'receipt'];
+      keys.forEach((k, idx) => {
+        setTimeout(() => {
+          this.downloadMophDataset(k);
+        }, idx * 250);
+      });
     },
     debounceSearch() {
       clearTimeout(this.searchTimeout);

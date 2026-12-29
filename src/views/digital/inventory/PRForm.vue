@@ -71,7 +71,7 @@
                   <div class="row g-3">
                     <div class="col-md-4">
                       <label class="form-label">เลือกคลังวัสดุ <span class="text-danger">*</span></label>
-                      <select class="form-select" v-model="pr.warehouse_id" required>
+                      <select class="form-select" v-model="pr.warehouse_id" @change="fetchItemsForWarehouse" required>
                         <option value="">-- เลือกคลัง --</option>
                         <option v-for="w in warehouses" :key="w.id" :value="w.id">[{{ w.code }}] {{ w.name }}</option>
                       </select>
@@ -101,9 +101,22 @@
                     <h5 class="fw-bold mb-0 text-danger">
                       <i class="bi bi-cart-plus me-1"></i> 2. รายการวัสดุที่ต้องการสั่งซื้อ
                     </h5>
-                    <button type="button" class="btn btn-sm btn-primary rounded-pill shadow-sm" @click="openItemModal">
-                      <i class="bi bi-plus-circle me-1"></i> เพิ่มรายการ
-                    </button>
+                    <div class="d-flex flex-wrap gap-2">
+                      <button
+                        type="button"
+                        class="btn btn-sm btn-warning text-dark rounded-pill shadow-sm fw-bold"
+                        @click="openReorderModal"
+                      >
+                        <i class="bi bi-exclamation-triangle-fill me-1"></i>
+                        รายการที่ถึงจุดสั่ง
+                        <span v-if="reorderReachedItems.length > 0" class="badge bg-danger text-white rounded-pill ms-1">
+                          {{ reorderReachedItems.length }}
+                        </span>
+                      </button>
+                      <button type="button" class="btn btn-sm btn-primary rounded-pill shadow-sm" @click="openItemModal">
+                        <i class="bi bi-plus-circle me-1"></i> เพิ่มรายการ
+                      </button>
+                    </div>
                   </div>
 
                   <div class="table-responsive">
@@ -361,6 +374,99 @@
       </div>
     </div>
 
+    <!-- Modal รายการที่ถึงจุดสั่ง -->
+    <div class="modal fade" id="reorderModal" tabindex="-1">
+      <div class="modal-dialog modal-xl modal-dialog-centered modal-dialog-scrollable">
+        <div class="modal-content border-0 rounded-4 shadow">
+          <div class="modal-header bg-warning text-dark border-bottom-0 rounded-top-4">
+            <h5 class="modal-title fw-bold">
+              <i class="bi bi-exclamation-triangle-fill me-2 text-danger"></i>รายการวัสดุที่ถึงจุดสั่งซื้อ (Reorder Point / ขั้นต่ำ)
+            </h5>
+            <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+          </div>
+          <div class="modal-body p-4">
+            <div v-if="reorderReachedItems.length === 0" class="text-center py-5 text-muted">
+              <i class="bi bi-check-circle-fill text-success fs-1 d-block mb-2"></i>
+              <div>ไม่พบรายการที่ถึงจุดสั่งซื้อในคลังนี้</div>
+              <small class="text-muted">กรุณาตรวจสอบว่าได้กำหนด "จุดสั่งซื้อ (Reorder Point)" หรือ "Stock ขั้นต่ำ" ไว้ในหน้าตั้งค่าคลังแล้ว</small>
+            </div>
+            <div v-else>
+              <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+                <span class="small text-muted">
+                  พบ <strong>{{ reorderReachedItems.length }}</strong> รายการที่คงเหลือต่ำกว่าหรือเท่ากับจุดสั่งซื้อ/ขั้นต่ำ (เลือกแล้ว {{ selectedReorderIds.length }} รายการ)
+                </span>
+                <div class="d-flex gap-2">
+                  <button type="button" class="btn btn-sm btn-outline-secondary rounded-pill px-3" @click="toggleSelectAllReorder">
+                    {{ allReorderSelected ? 'ยกเลิกเลือกทั้งหมด' : 'เลือกทั้งหมด' }}
+                  </button>
+                  <button
+                    type="button"
+                    class="btn btn-sm btn-danger rounded-pill px-3 fw-bold"
+                    :disabled="selectedReorderIds.length === 0"
+                    @click="addSelectedReorderItems"
+                  >
+                    <i class="bi bi-plus-circle me-1"></i> เพิ่มรายการที่เลือกลงใบขอซื้อ ({{ selectedReorderIds.length }})
+                  </button>
+                </div>
+              </div>
+              <div class="table-responsive" style="max-height: 430px;">
+                <table class="table table-hover align-middle small">
+                  <thead class="table-light sticky-top">
+                    <tr>
+                      <th width="42" class="text-center">
+                        <input type="checkbox" class="form-check-input" :checked="allReorderSelected" @change="toggleSelectAllReorder" />
+                      </th>
+                      <th>รหัส</th>
+                      <th>รายการวัสดุ / ยา</th>
+                      <th class="text-end">คงเหลือ</th>
+                      <th class="text-end">จุดสั่งซื้อ / ขั้นต่ำ</th>
+                      <th class="text-center" style="width: 140px;">จำนวนที่ขอซื้อ</th>
+                      <th>หน่วยนับ</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr v-for="item in reorderReachedItems" :key="'ro-' + item.id">
+                      <td class="text-center">
+                        <input
+                          type="checkbox"
+                          class="form-check-input"
+                          :value="item.id"
+                          v-model="selectedReorderIds"
+                          :disabled="isItemAlreadyAdded(item.id)"
+                        />
+                      </td>
+                      <td class="fw-bold">{{ item.item_code }}</td>
+                      <td>
+                        <div class="fw-semibold text-dark">{{ item.item_name }}</div>
+                        <span v-if="isItemAlreadyAdded(item.id)" class="badge bg-success-subtle text-success me-1">อยู่ในใบขอซื้อแล้ว</span>
+                        <span v-if="Number(item.on_hand || 0) <= 0" class="badge bg-danger-subtle text-danger">สินค้าหมด</span>
+                        <span v-else class="badge bg-warning-subtle text-warning-emphasis">ถึงจุดสั่งซื้อ</span>
+                      </td>
+                      <td class="text-end fw-bold" :class="Number(item.on_hand || 0) <= 0 ? 'text-danger' : 'text-warning-emphasis'">
+                        {{ Number(item.on_hand || 0) }}
+                      </td>
+                      <td class="text-end fw-semibold text-primary">
+                        {{ Math.max(Number(item.minimum_stock || 0), Number(item.reorder_point || 0)) }}
+                      </td>
+                      <td>
+                        <input
+                          type="number"
+                          min="1"
+                          class="form-control form-control-sm text-end"
+                          v-model.number="reorderQtyMap[item.id]"
+                        />
+                      </td>
+                      <td>{{ item.unit_name || 'ชิ้น' }}</td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
   </div>
 </template>
 
@@ -400,6 +506,9 @@ export default {
       loading: false,
       saving: false,
       itemModal: null,
+      reorderModal: null,
+      selectedReorderIds: [],
+      reorderQtyMap: {},
       isEdit: false,
 
       // Print Modal
@@ -423,6 +532,17 @@ export default {
         i.item_name.toLowerCase().includes(q) || 
         i.item_code.toLowerCase().includes(q)
       );
+    },
+    reorderReachedItems() {
+      return this.availableItems.filter((i) => {
+        const threshold = Math.max(Number(i.minimum_stock || 0), Number(i.reorder_point || 0));
+        const onHand = Number(i.on_hand || 0);
+        return onHand <= threshold;
+      });
+    },
+    allReorderSelected() {
+      const selectable = this.reorderReachedItems.filter((i) => !this.isItemAlreadyAdded(i.id));
+      return selectable.length > 0 && selectable.every((i) => this.selectedReorderIds.includes(i.id));
     },
     totalEstimatedPrice() {
       return this.pr.items.reduce((sum, item) => sum + (item.qty_requested * item.estimated_price), 0);
@@ -535,6 +655,66 @@ export default {
       }
       this.searchItemQuery = '';
       this.itemModal.show();
+    },
+    async openReorderModal() {
+      if (!this.pr.warehouse_id) {
+        Swal.fire('Warning', 'กรุณาเลือกคลังวัสดุก่อนดึงรายการที่ถึงจุดสั่ง', 'warning');
+        return;
+      }
+      await this.fetchItemsForWarehouse();
+      const qtyMap = {};
+      const selIds = [];
+      for (const item of this.reorderReachedItems) {
+        const threshold = Math.max(Number(item.minimum_stock || 0), Number(item.reorder_point || 0));
+        const onHand = Number(item.on_hand || 0);
+        const suggested = Math.max(1, Math.ceil(threshold * 2 - onHand));
+        qtyMap[item.id] = suggested;
+        if (!this.isItemAlreadyAdded(item.id)) {
+          selIds.push(item.id);
+        }
+      }
+      this.reorderQtyMap = qtyMap;
+      this.selectedReorderIds = selIds;
+      if (!this.reorderModal) {
+        this.reorderModal = new bootstrap.Modal(document.getElementById('reorderModal'));
+      }
+      this.reorderModal.show();
+    },
+    toggleSelectAllReorder() {
+      if (this.allReorderSelected) {
+        this.selectedReorderIds = [];
+      } else {
+        this.selectedReorderIds = this.reorderReachedItems
+          .filter((i) => !this.isItemAlreadyAdded(i.id))
+          .map((i) => i.id);
+      }
+    },
+    addSelectedReorderItems() {
+      let added = 0;
+      for (const item of this.reorderReachedItems) {
+        if (!this.selectedReorderIds.includes(item.id) || this.isItemAlreadyAdded(item.id)) continue;
+        const qty = Math.max(1, Number(this.reorderQtyMap[item.id] || 1));
+        this.pr.items.push({
+          item_id: item.id,
+          item_code: item.item_code,
+          item_name: item.item_name,
+          unit_name: item.unit_name || 'ชิ้น',
+          qty_requested: qty,
+          estimated_price: Number(item.effective_unit_cost || item.standard_price || 0)
+        });
+        added++;
+      }
+      if (this.reorderModal) {
+        this.reorderModal.hide();
+      }
+      if (added > 0) {
+        Swal.fire({
+          icon: 'success',
+          title: `เพิ่ม ${added} รายการแล้ว`,
+          timer: 1200,
+          showConfirmButton: false
+        });
+      }
     },
     isItemAlreadyAdded(itemId) {
       return this.pr.items.some(i => i.item_id === itemId);

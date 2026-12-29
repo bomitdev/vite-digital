@@ -684,6 +684,18 @@
                     <span class="badge bg-primary text-white rounded-pill ms-1" style="font-size: 0.72rem;">35,419</span>
                   </button>
                   <button 
+                    v-if="isPharmacyWarehouse"
+                    type="button"
+                    class="btn btn-outline-info rounded-pill px-3 shadow-sm d-flex align-items-center gap-1 fw-semibold"
+                    @click="recalcAllReorderPoints"
+                    :disabled="isRecalcAllRop || filteredDisplayItems.length === 0"
+                    title="คำนวณจุดสั่งซื้อ (Reorder Point) ของยาทุกรายการในคลังนี้จากยอดเบิก 3 เดือนล่าสุด ÷ 3"
+                  >
+                    <span v-if="isRecalcAllRop" class="spinner-border spinner-border-sm"></span>
+                    <i v-else class="bi bi-calculator fs-6"></i>
+                    <span>คำนวณจุดสั่งซื้อ (3 เดือน ÷ 3)</span>
+                  </button>
+                  <button 
                     type="button"
                     class="btn btn-outline-success rounded-pill px-3 shadow-sm d-flex align-items-center gap-1"
                     @click="exportItemsToExcel" 
@@ -878,6 +890,18 @@
                 </div>
                 <div class="d-flex gap-2 flex-wrap">
                   <!-- Excel Export -->
+                  <button 
+                    v-if="isPharmacyWarehouse"
+                    type="button"
+                    class="btn btn-outline-info rounded-pill px-3 shadow-sm d-flex align-items-center gap-1 fw-semibold"
+                    @click="recalcAllReorderPoints"
+                    :disabled="isRecalcAllRop || filteredDisplayItems.length === 0"
+                    title="คำนวณจุดสั่งซื้อ (Reorder Point) ของยาทุกรายการในคลังนี้จากยอดเบิก 3 เดือนล่าสุด ÷ 3"
+                  >
+                    <span v-if="isRecalcAllRop" class="spinner-border spinner-border-sm"></span>
+                    <i v-else class="bi bi-calculator fs-6"></i>
+                    <span>คำนวณจุดสั่งซื้อ (3 เดือน ÷ 3)</span>
+                  </button>
                   <button 
                     type="button"
                     class="btn btn-outline-success rounded-pill px-3 shadow-sm d-flex align-items-center gap-1"
@@ -1696,7 +1720,24 @@
                 </div>
                 <div class="col-md-4">
                   <label class="form-label">จุดสั่งซื้อ (Reorder Point)</label>
-                  <input type="number" class="form-control" v-model="itemForm.reorder_point" />
+                  <div class="input-group">
+                    <input type="number" class="form-control" v-model="itemForm.reorder_point" />
+                    <button
+                      v-if="isEditItem && itemForm.id"
+                      type="button"
+                      class="btn btn-outline-primary"
+                      @click="calcSingleReorderPoint"
+                      :disabled="isCalculatingRop"
+                      title="คำนวณจากยอดเบิก 3 เดือนล่าสุด ÷ 3"
+                    >
+                      <span v-if="isCalculatingRop" class="spinner-border spinner-border-sm"></span>
+                      <i v-else class="bi bi-calculator me-1"></i>
+                      <span class="small">3 เดือน ÷ 3</span>
+                    </button>
+                  </div>
+                  <div v-if="ropCalcInfo" class="form-text text-primary small">
+                    ยอดเบิก 3 เดือน: <strong>{{ ropCalcInfo.total_out_3m }}</strong> ÷ 3 = <strong>{{ ropCalcInfo.avg_per_month }}</strong> (ตั้งเป็น <strong>{{ ropCalcInfo.reorder_point }}</strong>)
+                  </div>
                 </div>
                 <div class="col-md-6">
                   <label class="form-label">ราคากลาง / มาตรฐาน</label>
@@ -2852,6 +2893,9 @@ export default {
       isEditCategory: false,
       isEditItem: false,
       isLoadingNextCode: false,
+      isCalculatingRop: false,
+      isRecalcAllRop: false,
+      ropCalcInfo: null,
       isSeedingDrugGroups: false,
       warehouses: [],
       categories: [],
@@ -3787,6 +3831,7 @@ export default {
       }
     },
     openItemModal(item = null) {
+      this.ropCalcInfo = null;
       this.clearTmtSelection();
       if (item && item.id) {
         this.isEditItem = true;
@@ -3877,6 +3922,64 @@ export default {
     onItemWarehouseChange() {
       if (!this.isEditItem) {
         this.fetchNextItemCode();
+      }
+    },
+    async calcSingleReorderPoint() {
+      if (!this.itemForm.id) return;
+      this.isCalculatingRop = true;
+      try {
+        const res = await axios.post('/api-digital/inventory/items.php', {
+          action: 'calc_reorder_point',
+          item_id: this.itemForm.id,
+          warehouse_id: this.itemForm.warehouse_id || this.effectiveWarehouseId || 0
+        });
+        if (res.data?.status === 'success') {
+          this.itemForm.reorder_point = res.data.reorder_point;
+          this.ropCalcInfo = res.data;
+        } else {
+          Swal.fire('ไม่สามารถคำนวณได้', res.data?.message || 'เกิดข้อผิดพลาด', 'warning');
+        }
+      } catch (err) {
+        Swal.fire('ข้อผิดพลาด', 'ไม่สามารถคำนวณจุดสั่งซื้อได้', 'error');
+      } finally {
+        this.isCalculatingRop = false;
+      }
+    },
+    async recalcAllReorderPoints() {
+      const whId = this.effectiveWarehouseId || 0;
+      if (!whId) return;
+      const conf = await Swal.fire({
+        title: 'คำนวณจุดสั่งซื้อทั้งหมด?',
+        text: 'ระบบจะคำนวณจุดสั่งซื้อ (Reorder Point) ของยาทุกรายการที่เปิดใช้งานในคลังนี้ จากยอดเบิก 3 เดือนล่าสุด ÷ 3',
+        icon: 'question',
+        showCancelButton: true,
+        confirmButtonColor: '#0d6efd',
+        confirmButtonText: 'คำนวณและอัปเดตเลย',
+        cancelButtonText: 'ยกเลิก'
+      });
+      if (!conf.isConfirmed) return;
+
+      this.isRecalcAllRop = true;
+      try {
+        const res = await axios.post('/api-digital/inventory/items.php', {
+          action: 'recalc_all_reorder_points',
+          warehouse_id: whId
+        });
+        if (res.data?.status === 'success') {
+          await this.fetchData();
+          Swal.fire({
+            icon: 'success',
+            title: 'อัปเดตจุดสั่งซื้อเรียบร้อย',
+            text: res.data.message,
+            confirmButtonColor: '#198754'
+          });
+        } else {
+          Swal.fire('ไม่สำเร็จ', res.data?.message || 'เกิดข้อผิดพลาด', 'error');
+        }
+      } catch (err) {
+        Swal.fire('ข้อผิดพลาด', 'ไม่สามารถเชื่อมต่อเซิร์ฟเวอร์ได้', 'error');
+      } finally {
+        this.isRecalcAllRop = false;
       }
     },
     async saveItem() {

@@ -38,14 +38,15 @@ try {
         $params[] = $warehouse_id;
     }
     
-    $sql .= " HAVING (on_hand <= minimum_stock OR on_hand = 0)
+    $sql .= " HAVING (on_hand <= GREATEST(minimum_stock, reorder_point) OR on_hand = 0)
               ORDER BY on_hand ASC
               LIMIT 50";
 
     $stmt = $pdo2->prepare($sql);
     $stmt->execute($params);
     while ($r = $stmt->fetch(PDO::FETCH_ASSOC)) {
-        $needed = ($r['minimum_stock'] > $r['on_hand']) ? ($r['minimum_stock'] * 2 - $r['on_hand']) : 10;
+        $threshold = max((float)$r['minimum_stock'], (float)$r['reorder_point']);
+        $needed = ($threshold > $r['on_hand']) ? ($threshold * 2 - $r['on_hand']) : 10;
         if ($needed <= 0) $needed = 1;
         $low_items[] = [
             'item_id' => intval($r['item_id']),
