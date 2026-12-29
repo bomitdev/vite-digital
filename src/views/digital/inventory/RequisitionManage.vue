@@ -649,6 +649,35 @@
             </div>
             <!-- Tab 1: Global Signers -->
             <div v-else-if="sigModalTab === 'global'" class="row g-4">
+              <!-- ตั้งค่าข้อความหัวเอกสาร PDF -->
+              <div class="col-12">
+                <div class="p-3 rounded-4 bg-light border">
+                  <h6 class="fw-bold text-dark mb-3">
+                    <i class="bi bi-file-earmark-text text-primary me-1"></i>ข้อความหัวเอกสาร PDF (คลังพัสดุ/วัสดุทั่วไป)
+                  </h6>
+                  <div class="row g-3">
+                    <div class="col-md-6">
+                      <label class="form-label small fw-bold">หัวเรื่องเอกสาร (บรรทัดบนสุด)</label>
+                      <input
+                        type="text"
+                        class="form-control form-control-sm"
+                        v-model="globalSigForm.pdf_doc_title"
+                        placeholder="ใบเบิกพัสดุ"
+                      />
+                    </div>
+                    <div class="col-md-6">
+                      <label class="form-label small fw-bold">เรื่อง (บรรทัด "เรื่อง ...")</label>
+                      <input
+                        type="text"
+                        class="form-control form-control-sm"
+                        v-model="globalSigForm.pdf_doc_subject"
+                        placeholder="ขอเบิกวัสดุ"
+                      />
+                    </div>
+                  </div>
+                </div>
+              </div>
+
               <!-- ผู้จ่าย -->
               <div class="col-md-6">
                 <div class="p-3 rounded-4 bg-light border h-100">
@@ -925,6 +954,8 @@ export default {
       loadingGlobalSig: false,
       savingGlobalSig: false,
       globalSigForm: {
+        pdf_doc_title: 'ใบเบิกพัสดุ',
+        pdf_doc_subject: 'ขอเบิกวัสดุ',
         payer_name: '',
         payer_position: '',
         payer_signature: '',
@@ -1457,12 +1488,13 @@ export default {
       doc.addFont('THSarabunBold.ttf', 'Sarabun', 'bold');
 
       const isComputer = (Number(requestData.warehouse_id) === 1);
-      const title = isComputer ? 'ใบเบิกวัสดุคอมพิวเตอร์' : 'ใบเบิกวัสดุสำนักงาน';
-      const subject = isComputer ? 'ขอเบิกวัสดุคอมพิวเตอร์' : 'ขอเบิกวัสดุสำนักงาน';
+      const gs = requestData.global_settings || {};
+      const title = isComputer ? 'ใบเบิกวัสดุคอมพิวเตอร์' : ((gs.pdf_doc_title || '').trim() || 'ใบเบิกพัสดุ');
+      const subject = isComputer ? 'ขอเบิกวัสดุคอมพิวเตอร์' : ((gs.pdf_doc_subject || '').trim() || 'ขอเบิกวัสดุ');
       const recipient = isComputer ? 'หัวหน้ากลุ่มงานเทคโนโลยีสารสนเทศ' : 'เจ้าหน้าที่พัสดุ';
       const subText = isComputer
         ? 'ขอเบิกวัสดุคอมพิวเตอร์เพื่อใช้ในหน่วยงาน ดังต่อไปนี้'
-        : 'ขอเบิกวัสดุสำนักงานเพื่อใช้ในหน่วยงาน ดังต่อไปนี้';
+        : `${subject}เพื่อใช้ในหน่วยงาน ดังต่อไปนี้`;
 
       // 1. Title
       doc.setFont('Sarabun', 'bold');
@@ -1695,6 +1727,8 @@ export default {
         if (res.data?.success) {
           if (res.data.global) {
             this.globalSigForm = {
+              pdf_doc_title: res.data.global.pdf_doc_title || 'ใบเบิกพัสดุ',
+              pdf_doc_subject: res.data.global.pdf_doc_subject || 'ขอเบิกวัสดุ',
               payer_name: res.data.global.payer_name || 'นางภรภัค อรอินทร์',
               payer_position: res.data.global.payer_position || 'เจ้าพนักงานพัสดุ',
               payer_signature: res.data.global.payer_signature || '',
