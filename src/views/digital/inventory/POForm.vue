@@ -2796,7 +2796,7 @@ export default {
           this.form.pr_number = pr.pr_number;
           this.printSettings.prNumber = pr.pr_number;
           if (pr.warehouse_id) {
-            this.warehouseId = pr.warehouse_id;
+            this.form.warehouse_id = pr.warehouse_id;
           }
           if (pr.reason) {
             this.form.note = (this.form.note ? this.form.note + '\n' : '') + `อ้างอิงใบขอซื้อเลขที่ ${pr.pr_number} (เหตุผล: ${pr.reason})`;

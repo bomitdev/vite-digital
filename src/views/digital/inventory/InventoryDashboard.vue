@@ -2033,7 +2033,7 @@ export default {
   top: 0;
   height: 100vh;
   z-index: 1020;
-  background: linear-gradient(180deg, #4f2679 0%, #6b4498 58%);
+  background: linear-gradient(180deg, #4f2679 0%, #4f2679 58%);
   border-right: 1px solid rgba(255, 255, 255, 0.12) !important;
   color: #ffffff;
   transition:
