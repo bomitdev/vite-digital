@@ -838,6 +838,115 @@
             </div>
           </div>
 
+          <!-- Section 2.5: ยา/พัสดุใกล้หมดอายุ (Expiring Soon Alert) -->
+          <div class="card border-0 shadow-sm rounded-4 mb-4 overflow-hidden">
+            <div class="card-header bg-white py-3 px-4 border-bottom">
+              <div class="d-flex justify-content-between align-items-center flex-wrap gap-2">
+                <div class="d-flex align-items-center gap-2">
+                  <div class="alert-icon-square bg-warning-subtle text-warning-emphasis">
+                    <i class="bi bi-hourglass-split"></i>
+                  </div>
+                  <div>
+                    <div class="d-flex align-items-center gap-2 flex-wrap">
+                      <h5 class="fw-bold mb-0 text-dark">ยา / พัสดุใกล้หมดอายุ (Expiring Alert)</h5>
+                      <span v-if="expiringExpiredCount > 0" class="badge bg-danger rounded-pill px-2 py-1 small">
+                        หมดอายุแล้ว {{ expiringExpiredCount }} ล็อต
+                      </span>
+                      <span class="badge bg-warning text-dark rounded-pill px-2 py-1 small">
+                        ภายใน 90 วัน: {{ expiring90Count }} ล็อต
+                      </span>
+                    </div>
+                    <small class="text-muted">ล็อตที่มีสินค้าคงเหลือและจะหมดอายุภายใน 180 วัน เรียงจากใกล้หมดอายุก่อน (FEFO)</small>
+                  </div>
+                </div>
+
+                <div class="d-flex flex-wrap align-items-center gap-2">
+                  <div class="btn-group btn-group-sm">
+                    <button
+                      type="button"
+                      class="btn"
+                      :class="expiringFilterDays === -1 ? 'btn-danger fw-bold' : 'btn-outline-secondary'"
+                      @click="expiringFilterDays = -1"
+                    >
+                      หมดอายุ ({{ expiringExpiredCount }})
+                    </button>
+                    <button
+                      type="button"
+                      class="btn"
+                      :class="expiringFilterDays === 30 ? 'btn-warning text-dark fw-bold' : 'btn-outline-secondary'"
+                      @click="expiringFilterDays = 30"
+                    >
+                      ≤ 30 วัน ({{ expiring30Count }})
+                    </button>
+                    <button
+                      type="button"
+                      class="btn"
+                      :class="expiringFilterDays === 90 ? 'btn-warning text-dark fw-bold' : 'btn-outline-secondary'"
+                      @click="expiringFilterDays = 90"
+                    >
+                      ≤ 90 วัน ({{ expiring90Count }})
+                    </button>
+                    <button
+                      type="button"
+                      class="btn"
+                      :class="expiringFilterDays === 180 ? 'btn-primary fw-bold' : 'btn-outline-secondary'"
+                      @click="expiringFilterDays = 180"
+                    >
+                      ≤ 180 วัน ({{ expiringItems.length }})
+                    </button>
+                  </div>
+                  <button class="btn btn-sm btn-outline-primary rounded-pill px-3 fw-bold" @click="selectTab('reports')">
+                    <i class="bi bi-file-earmark-bar-graph me-1"></i>ดูรายงานเต็ม
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            <div class="card-body p-0">
+              <div v-if="filteredExpiringItems.length === 0" class="text-center py-4 text-muted">
+                <i class="bi bi-check-circle-fill text-success fs-3 d-block mb-1"></i>
+                <div class="small fw-semibold">ไม่พบล็อตที่ใกล้หมดอายุในช่วงเวลานี้</div>
+              </div>
+              <div v-else class="table-responsive" style="max-height: 320px;">
+                <table class="table table-hover align-middle mb-0 small">
+                  <thead class="bg-light text-muted sticky-top">
+                    <tr>
+                      <th class="ps-4" width="5%">#</th>
+                      <th>รหัส</th>
+                      <th>ชื่อยา / พัสดุ</th>
+                      <th>เลข Lot</th>
+                      <th>วันหมดอายุ</th>
+                      <th class="text-end">คงเหลือ (วัน)</th>
+                      <th class="text-end">จำนวนคงเหลือ</th>
+                      <th class="text-center pe-4">สถานะ</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr v-for="(item, idx) in filteredExpiringItems" :key="item.lot_id || idx">
+                      <td class="ps-4 text-muted">{{ idx + 1 }}</td>
+                      <td><span class="badge bg-light text-dark border font-monospace">{{ item.item_code }}</span></td>
+                      <td class="fw-semibold text-dark">{{ item.item_name }}</td>
+                      <td><span class="font-monospace text-secondary">{{ item.lot_number || '-' }}</span></td>
+                      <td class="fw-bold" :class="item.days_remaining < 0 || item.days_remaining <= 30 ? 'text-danger' : 'text-dark'">
+                        {{ formatThaiShortDate(item.expiry_date) }}
+                      </td>
+                      <td class="text-end fw-bold" :class="item.days_remaining < 0 || item.days_remaining <= 30 ? 'text-danger' : (item.days_remaining <= 90 ? 'text-warning-emphasis' : 'text-secondary')">
+                        {{ item.days_remaining < 0 ? 'เกิน ' + Math.abs(item.days_remaining) + ' วัน' : item.days_remaining + ' วัน' }}
+                      </td>
+                      <td class="text-end fw-bold">{{ formatNumber(item.balance_qty) }} {{ item.unit_name }}</td>
+                      <td class="text-center pe-4">
+                        <span v-if="item.days_remaining < 0" class="badge bg-danger rounded-pill px-2">หมดอายุแล้ว</span>
+                        <span v-else-if="item.days_remaining <= 30" class="badge bg-danger-subtle text-danger border border-danger-subtle rounded-pill px-2">วิกฤต (≤30 วัน)</span>
+                        <span v-else-if="item.days_remaining <= 90" class="badge bg-warning-subtle text-warning-emphasis border border-warning-subtle rounded-pill px-2">ใกล้หมดอายุ</span>
+                        <span v-else class="badge bg-info-subtle text-info-emphasis border border-info-subtle rounded-pill px-2">เฝ้าระวัง</span>
+                      </td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+
           <!-- Section 3: ยอดสินค้าต่ำสุด (Low Stock Items / Safety Stock Alert Table) -->
           <div class="card border-0 shadow-sm rounded-4 mb-4 overflow-hidden">
             <div class="card-header bg-white py-3 px-4 border-bottom">
@@ -1516,6 +1625,8 @@ export default {
         low_stock_count: 0
       },
       lowStockItems: [],
+      expiringItems: [],
+      expiringFilterDays: 180,
       lowStockSearch: '',
       lowStockFilter: 'all', // 'all' | 'reorder' | 'zero_no_min'
       lowStockPage: 1,
@@ -1536,6 +1647,21 @@ export default {
     },
     canManageSettings() {
       return this.isAdminUser || this.isManager;
+    },
+    expiringExpiredCount() {
+      return this.expiringItems.filter((item) => Number(item.days_remaining) < 0).length;
+    },
+    expiring30Count() {
+      return this.expiringItems.filter((item) => Number(item.days_remaining) <= 30).length;
+    },
+    expiring90Count() {
+      return this.expiringItems.filter((item) => Number(item.days_remaining) <= 90).length;
+    },
+    filteredExpiringItems() {
+      if (this.expiringFilterDays === -1) {
+        return this.expiringItems.filter((item) => Number(item.days_remaining) < 0);
+      }
+      return this.expiringItems.filter((item) => Number(item.days_remaining) <= this.expiringFilterDays);
     },
     lowStockReorderCount() {
       return this.lowStockItems.filter(
@@ -1688,6 +1814,7 @@ export default {
           this.metrics = d.metrics || this.metrics;
           this.pendingRequisitionsCount = d.metrics?.pending_requisitions_count || 0;
           this.lowStockItems = d.low_stock_items || [];
+          this.expiringItems = d.expiring_items || [];
           this.lowStockPage = 1;
           this.monthlyTrends = d.monthly_trends || [];
           this.categoryDistribution = d.category_distribution || [];
@@ -1807,6 +1934,8 @@ export default {
       if (!this.hasMovementData) return;
       const ctx = this.$refs.movementChartRef;
       if (!ctx) return;
+      const existingMov = Chart.getChart(ctx);
+      if (existingMov) existingMov.destroy();
 
       const labels = this.monthlyTrends.map((m) => m.label);
       const dataIn = this.monthlyTrends.map((m) => m.qty_in);
@@ -1838,6 +1967,7 @@ export default {
         options: {
           responsive: true,
           maintainAspectRatio: false,
+          animation: false,
           plugins: {
             legend: {
               position: 'top',
@@ -1849,7 +1979,7 @@ export default {
             tooltip: {
               callbacks: {
                 label: function (context) {
-                  return ` ${context.dataset.label}: ${Number(context.raw).toLocaleString()} ชิ้น`;
+                  return ` ${context.dataset.label}: ${Number(context.raw).toLocaleString()} หน่วย`;
                 }
               }
             }
@@ -1876,6 +2006,8 @@ export default {
       if (this.nonZeroCategoryDistribution.length === 0) return;
       const ctx = this.$refs.categoryChartRef;
       if (!ctx) return;
+      const existingCat = Chart.getChart(ctx);
+      if (existingCat) existingCat.destroy();
 
       const labels = this.nonZeroCategoryDistribution.map((c) => c.name);
       const dataQty = this.nonZeroCategoryDistribution.map((c) => c.total_qty);
@@ -1907,6 +2039,7 @@ export default {
         options: {
           responsive: true,
           maintainAspectRatio: false,
+          animation: false,
           plugins: {
             legend: {
               position: 'bottom',
@@ -1918,7 +2051,7 @@ export default {
             tooltip: {
               callbacks: {
                 label: function (context) {
-                  return ` ${context.label}: ${Number(context.raw).toLocaleString()} ชิ้น`;
+                  return ` ${context.label}: ${Number(context.raw).toLocaleString()} หน่วย`;
                 }
               }
             }
@@ -1976,6 +2109,12 @@ export default {
           this.renderCharts();
         }, 300);
       }
+    },
+    formatThaiShortDate(dateStr) {
+      if (!dateStr) return '-';
+      const parts = String(dateStr).slice(0, 10).split('-');
+      if (parts.length !== 3) return dateStr;
+      return `${parts[2]}/${parts[1]}/${Number(parts[0]) + 543}`;
     },
     formatCurrency(num) {
       if (!num || isNaN(num)) return '฿0.00';

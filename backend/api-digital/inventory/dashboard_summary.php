@@ -362,6 +362,47 @@ try {
         }
     }
 
+    // 7. Expiring soon / expired lots (within 180 days)
+    $whExpFilter = $warehouse_id ? "AND l.warehouse_id = " . (int)$warehouse_id : "";
+    $sqlExp = "
+        SELECT
+            l.id AS lot_id,
+            l.item_id,
+            i.item_code,
+            i.item_name,
+            COALESCE(c.name, 'ทั่วไป') AS category_name,
+            COALESCE(u.name, 'หน่วย') AS unit_name,
+            l.lot_number,
+            l.expiry_date,
+            DATEDIFF(l.expiry_date, CURDATE()) AS days_remaining,
+            l.balance_qty,
+            l.unit_cost
+        FROM inv_stock_lots l
+        JOIN inv_items i ON i.id = l.item_id
+        LEFT JOIN inv_categories c ON c.id = i.category_id
+        LEFT JOIN inv_units u ON u.id = i.unit_id
+        WHERE l.balance_qty > 0
+          AND l.expiry_date IS NOT NULL
+          AND DATEDIFF(l.expiry_date, CURDATE()) <= 180
+          $whExpFilter
+        ORDER BY l.expiry_date ASC, l.id ASC
+    ";
+    $expiringItems = $pdo2->query($sqlExp)->fetchAll(PDO::FETCH_ASSOC);
+    $expiredCount = 0;
+    $expiring90Count = 0;
+    foreach ($expiringItems as &$ex) {
+        $dLeft = (int)$ex['days_remaining'];
+        $ex['days_remaining'] = $dLeft;
+        $ex['balance_qty'] = (float)$ex['balance_qty'];
+        $ex['unit_cost'] = (float)$ex['unit_cost'];
+        if ($dLeft < 0) {
+            $expiredCount++;
+        } elseif ($dLeft <= 90) {
+            $expiring90Count++;
+        }
+    }
+    unset($ex);
+
     echo json_encode([
         'status' => 'success',
         'data' => [
@@ -375,9 +416,12 @@ try {
                 'in_tx_count' => (int)($txRow['in_tx_count'] ?? 0),
                 'out_tx_count' => (int)($txRow['out_tx_count'] ?? 0),
                 'low_stock_count' => count($lowStockItems),
+                'expired_count' => $expiredCount,
+                'expiring_90_count' => $expiring90Count,
                 'pending_requisitions_count' => $pendingReqsCount
             ],
             'low_stock_items' => $lowStockItems,
+            'expiring_items' => $expiringItems,
             'monthly_trends' => $monthlyTrends,
             'category_distribution' => $categoryDistribution,
             'warehouses' => $warehouses,

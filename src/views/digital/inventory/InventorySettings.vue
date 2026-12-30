@@ -783,6 +783,13 @@
                     <option value="null">ยังไม่ระบุ</option>
                   </select>
                 </div>
+                <div class="col-md-3 col-lg-2">
+                  <select class="form-select" v-model="itemFilterStatus" title="กรองตามสถานะการใช้งาน">
+                    <option value="">-- สถานะ (ทั้งหมด) --</option>
+                    <option value="1">ใช้งาน</option>
+                    <option value="0">ปิดใช้งาน</option>
+                  </select>
+                </div>
                 <div class="col-12 d-flex align-items-center justify-content-lg-end" :class="isPharmacyWarehouse ? 'mt-2' : 'col-lg-auto ms-lg-auto'">
                   <span class="badge bg-light text-secondary border px-3 py-2">
                     รวม {{ filteredDisplayItems.length }} รายการ
@@ -802,12 +809,13 @@
                       <th style="width: 100px;">หน่วยนับ</th>
                       <th class="text-center" style="width: 80px;">Lot</th>
                       <th class="text-center" style="width: 80px;">Expiry</th>
+                      <th class="text-center" style="width: 100px;">สถานะ</th>
                       <th class="text-center" style="width: 100px;">จัดการ</th>
                     </tr>
                   </thead>
                   <tbody>
                     <tr v-if="filteredDisplayItems.length === 0">
-                      <td colspan="8" class="text-center py-5 text-muted">
+                      <td colspan="9" class="text-center py-5 text-muted">
                         <i class="bi bi-box-seam fs-1 d-block mb-2 text-secondary opacity-50"></i>
                         <span>ยังไม่มีข้อมูลรายการวัสดุ/ยา{{ activeWarehouse ? ' ใน' + activeWarehouse.name : '' }}</span>
                         <div class="mt-3 d-flex justify-content-center gap-2 flex-wrap">
@@ -872,6 +880,14 @@
                       </td>
                       <td class="text-center"><i v-if="i.lot_control" class="bi bi-check-circle-fill text-success fs-6"></i><span v-else class="text-muted small">-</span></td>
                       <td class="text-center"><i v-if="i.expiry_control" class="bi bi-check-circle-fill text-success fs-6"></i><span v-else class="text-muted small">-</span></td>
+                      <td class="text-center">
+                        <span v-if="Number(i.active) === 1" class="badge bg-success-subtle text-success border border-success-subtle rounded-pill px-2 py-1">
+                          <i class="bi bi-check-circle-fill me-1"></i>ใช้งาน
+                        </span>
+                        <span v-else class="badge bg-danger-subtle text-danger border border-danger-subtle rounded-pill px-2 py-1">
+                          <i class="bi bi-x-circle-fill me-1"></i>ปิดใช้งาน
+                        </span>
+                      </td>
                       <td class="text-center">
                         <button class="btn btn-sm btn-outline-primary" @click="openItemModal(i)" title="แก้ไขข้อมูลวัสดุ"><i class="bi bi-pencil"></i></button>
                       </td>
@@ -2936,6 +2952,7 @@ export default {
       itemFilterDosageForm: '',
       itemFilterEdList: '',
       itemFilterSendMoph: '',
+      itemFilterStatus: '',
       isImportingItems: false,
       itemImportPreview: [],
       itemImportFileName: '',
@@ -3117,6 +3134,9 @@ export default {
         } else {
           list = list.filter(i => i.send_moph !== null && i.send_moph !== undefined && i.send_moph !== '' && String(i.send_moph) === String(this.itemFilterSendMoph));
         }
+      }
+      if (this.itemFilterStatus !== '') {
+        list = list.filter(i => String(Number(i.active) === 1 ? 1 : 0) === String(this.itemFilterStatus));
       }
       if (this.itemSearchQuery) {
         const q = this.itemSearchQuery.toLowerCase().trim();
