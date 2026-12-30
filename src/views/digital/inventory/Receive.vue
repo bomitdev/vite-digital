@@ -167,7 +167,7 @@
                     </div>
                     <div class="col-md-2">
                       <label class="form-label mb-1">ราคา/หน่วย (บ.)</label>
-                      <input type="number" step="0.01" class="form-control" v-model.number="currentItem.unit_cost" min="0" placeholder="0.00" :disabled="!currentItem.item_id && !currentItem.isNewItem" />
+                      <input type="number" step="any" class="form-control" v-model.number="currentItem.unit_cost" min="0" placeholder="0.00" :disabled="!currentItem.item_id && !currentItem.isNewItem" />
                     </div>
                     <div class="col-md-2">
                       <label class="form-label mb-1">จำนวนที่รับเข้า</label>
@@ -280,7 +280,7 @@
                           <td style="width: 145px;">
                             <input
                               type="number"
-                              step="0.01"
+                              step="any"
                               min="0"
                               class="form-control form-control-sm text-end text-primary fw-bold"
                               v-model.number="item.unit_cost"
@@ -564,6 +564,14 @@
                           >
                             <i class="bi bi-eye me-1"></i>ดูรายการ
                           </button>
+                          <button
+                            type="button"
+                            class="btn btn-sm btn-outline-danger rounded-pill px-2"
+                            @click="deleteReceipt(rc)"
+                            title="ยกเลิก/ลบใบรับเข้านี้และปรับลดสต๊อก"
+                          >
+                            <i class="bi bi-trash me-1"></i>ยกเลิก
+                          </button>
                         </div>
                       </td>
                     </tr>
@@ -695,7 +703,7 @@
                           <input type="date" class="form-control form-control-sm" v-model="it.expiry_date" />
                         </td>
                         <td>
-                          <input type="number" step="0.01" min="0" class="form-control form-control-sm text-end" v-model.number="it.unit_cost" />
+                          <input type="number" step="any" min="0" class="form-control form-control-sm text-end" v-model.number="it.unit_cost" />
                         </td>
                         <td>
                           <input type="number" step="1" min="1" class="form-control form-control-sm text-end fw-bold" v-model.number="it.qty" />
@@ -875,7 +883,7 @@
               </div>
               <div class="col-md-3">
                 <label class="form-label fw-bold mb-1">ราคา/หน่วย (บ.)</label>
-                <input type="number" step="0.01" min="0" class="form-control" v-model.number="newItemDraft.unit_cost" placeholder="0.00" />
+                <input type="number" step="any" min="0" class="form-control" v-model.number="newItemDraft.unit_cost" placeholder="0.00" />
               </div>
               <div class="col-md-3">
                 <label class="form-label fw-bold mb-1">จำนวนที่รับเข้า <span class="text-danger">*</span></label>
@@ -1128,7 +1136,7 @@
                         <input type="text" class="form-control form-control-sm" v-model="it.unit_name" placeholder="หน่วย" />
                       </td>
                       <td>
-                        <input type="number" step="0.01" min="0" class="form-control form-control-sm text-end text-primary" v-model.number="it.unit_price" />
+                        <input type="number" step="any" min="0" class="form-control form-control-sm text-end text-primary" v-model.number="it.unit_price" />
                       </td>
                       <td class="text-end fw-bold pe-4">
                         {{ formatCurrency(it.qty * it.unit_price) }}
@@ -1653,6 +1661,34 @@ export default {
       } catch (err) {
         console.error('Error checking admin status in Receive:', err);
         this.isAdmin = false;
+      }
+    },
+    async deleteReceipt(rc) {
+      const confirmRes = await Swal.fire({
+        icon: 'warning',
+        title: 'ยืนยันยกเลิกใบรับเข้า?',
+        html: `ต้องการยกเลิกและลบใบรับเข้า <b>${rc.receipt_no || rc.invoice_no || rc.id}</b><br>จำนวน <b>${rc.item_count || '-'}</b> รายการ (ยอดรวม <b>${this.formatCurrency(rc.total_amount)}</b> บาท)<br><small class="text-danger">ระบบจะหักยอดสต๊อกคืนทั้งหมดของใบรับเข้านี้</small>`,
+        showCancelButton: true,
+        confirmButtonColor: '#dc3545',
+        confirmButtonText: 'ยืนยันยกเลิกใบรับเข้า',
+        cancelButtonText: 'ปิด'
+      });
+      if (!confirmRes.isConfirmed) return;
+      try {
+        const token = localStorage.getItem('user_token') || '';
+        const config = token ? { headers: { Authorization: `Bearer ${token}` } } : {};
+        const res = await axios.post('/api-digital/inventory/receipt_delete.php', { id: rc.id }, config);
+        if (res.data?.status === 'success') {
+          await Swal.fire({ icon: 'success', title: 'ยกเลิกเรียบร้อย', text: res.data.message, timer: 1800, showConfirmButton: false });
+          await this.fetchReceiptsHistory();
+          if (typeof this.onWarehouseChange === 'function') {
+            this.onWarehouseChange();
+          }
+        } else {
+          Swal.fire('ไม่สามารถยกเลิกได้', res.data?.message || 'เกิดข้อผิดพลาด', 'error');
+        }
+      } catch (err) {
+        Swal.fire('ไม่สามารถยกเลิกได้', err.response?.data?.message || err.message, 'error');
       }
     },
     formatCurrency(val) {

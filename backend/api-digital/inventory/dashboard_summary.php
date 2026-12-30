@@ -43,17 +43,25 @@ try {
     $whBalWhere = $warehouse_id ? "WHERE b.warehouse_id = " . $warehouse_id : "";
     $whTxWhere = $warehouse_id ? "AND t.warehouse_id = " . $warehouse_id : "";
 
-    // Total Stock Balance & Value
+    // Total Stock Balance & Value (use actual remaining lot cost first, falling back to item price)
     $sqlBal = "
         SELECT 
             COALESCE(SUM(b.balance_qty), 0) as total_balance_qty,
-            COALESCE(SUM(b.balance_qty * COALESCE(NULLIF(i.standard_price, 0), NULLIF(i.last_purchase_price, 0), 0)), 0) as total_value,
             COUNT(DISTINCT CASE WHEN b.balance_qty > 0 THEN b.item_id END) as active_items_count
         FROM inv_stock_balances b
         JOIN inv_items i ON b.item_id = i.id
         $whBalWhere
     ";
     $balRow = $pdo2->query($sqlBal)->fetch(PDO::FETCH_ASSOC);
+
+    $whLotWhere = $warehouse_id ? "WHERE l.warehouse_id = " . $warehouse_id : "";
+    $sqlLotVal = "
+        SELECT COALESCE(SUM(l.balance_qty * COALESCE(NULLIF(l.unit_cost, 0), NULLIF(i.last_purchase_price, 0), NULLIF(i.standard_price, 0), 0)), 0)
+        FROM inv_stock_lots l
+        JOIN inv_items i ON l.item_id = i.id
+        $whLotWhere
+    ";
+    $balRow['total_value'] = (float)$pdo2->query($sqlLotVal)->fetchColumn();
 
     // Total IN and Total OUT from transactions
     $sqlTx = "
@@ -215,14 +223,29 @@ try {
             SELECT 
                 b.warehouse_id,
                 COALESCE(SUM(b.balance_qty), 0) as total_balance_qty,
-                COALESCE(SUM(b.balance_qty * COALESCE(NULLIF(i.standard_price, 0), NULLIF(i.last_purchase_price, 0), 0)), 0) as total_value,
                 COUNT(DISTINCT CASE WHEN b.balance_qty > 0 THEN b.item_id END) as active_items_count
             FROM inv_stock_balances b
             JOIN inv_items i ON b.item_id = i.id
             GROUP BY b.warehouse_id
         ");
         while ($row = $stmtBalWh->fetch(PDO::FETCH_ASSOC)) {
+            $row['total_value'] = 0;
             $balByWh[(int)$row['warehouse_id']] = $row;
+        }
+        $stmtValWh = $pdo2->query("
+            SELECT 
+                l.warehouse_id,
+                COALESCE(SUM(l.balance_qty * COALESCE(NULLIF(l.unit_cost, 0), NULLIF(i.last_purchase_price, 0), NULLIF(i.standard_price, 0), 0)), 0) as total_value
+            FROM inv_stock_lots l
+            JOIN inv_items i ON l.item_id = i.id
+            GROUP BY l.warehouse_id
+        ");
+        while ($vrow = $stmtValWh->fetch(PDO::FETCH_ASSOC)) {
+            $wid = (int)$vrow['warehouse_id'];
+            if (!isset($balByWh[$wid])) {
+                $balByWh[$wid] = ['warehouse_id' => $wid, 'total_balance_qty' => 0, 'active_items_count' => 0, 'total_value' => 0];
+            }
+            $balByWh[$wid]['total_value'] = (float)$vrow['total_value'];
         }
 
         $txByWh = [];

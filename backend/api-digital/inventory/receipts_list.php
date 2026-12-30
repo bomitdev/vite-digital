@@ -140,7 +140,7 @@ try {
             COUNT(DISTINCT r.id) AS receipt_count,
             COUNT(ri.id) AS item_count,
             COALESCE(SUM(ri.qty), 0) AS total_qty,
-            COALESCE(SUM(ri.qty * ri.unit_cost), 0) AS total_amount
+            COALESCE(SUM(COALESCE(NULLIF(ri.total_price, 0), ri.qty * ri.unit_cost)), 0) AS total_amount
         FROM inv_receipts r
         LEFT JOIN inv_vendors v ON r.vendor_id = v.id
         JOIN inv_receipt_items ri ON ri.receipt_id = r.id
@@ -163,7 +163,7 @@ try {
         $listWhere[] = "EXISTS (SELECT 1 FROM inv_receipt_items ri2 JOIN inv_items i2 ON ri2.item_id = i2.id WHERE ri2.receipt_id = r.id AND i2.item_type_id = ?)";
         $listParams[] = $item_type_id;
         $itemCountExpr = "(SELECT COUNT(*) FROM inv_receipt_items ri2 JOIN inv_items i2 ON ri2.item_id = i2.id WHERE ri2.receipt_id = r.id AND i2.item_type_id = " . (int)$item_type_id . ")";
-        $amountExpr = "(SELECT COALESCE(SUM(ri2.qty * ri2.unit_cost), 0) FROM inv_receipt_items ri2 JOIN inv_items i2 ON ri2.item_id = i2.id WHERE ri2.receipt_id = r.id AND i2.item_type_id = " . (int)$item_type_id . ")";
+        $amountExpr = "(SELECT COALESCE(SUM(COALESCE(NULLIF(ri2.total_price, 0), ri2.qty * ri2.unit_cost)), 0) FROM inv_receipt_items ri2 JOIN inv_items i2 ON ri2.item_id = i2.id WHERE ri2.receipt_id = r.id AND i2.item_type_id = " . (int)$item_type_id . ")";
     }
 
     $sql = "
