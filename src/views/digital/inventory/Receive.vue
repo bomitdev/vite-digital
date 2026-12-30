@@ -2760,6 +2760,56 @@ export default {
       const matrix = this.parseCsvText(this.importCsvText);
       this.buildImportPreviewFromMatrix(matrix);
     },
+    parseImportExpiryDate(rawVal) {
+      if (rawVal === null || rawVal === undefined || rawVal === '') return '';
+
+      const toIso = (y, m, d) => {
+        let year = Number(y);
+        const month = Number(m);
+        const day = Number(d);
+        if (!Number.isFinite(year) || !Number.isFinite(month) || !Number.isFinite(day)) return '';
+        if (year >= 2400 && year <= 2800) {
+          year -= 543; // Convert Thai Buddhist Era (พ.ศ.) to CE (ค.ศ.)
+        }
+        if (year < 1900 || year > 2200 || month < 1 || month > 12 || day < 1 || day > 31) return '';
+        return `${String(year).padStart(4, '0')}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+      };
+
+      if (rawVal instanceof Date && !isNaN(rawVal.getTime())) {
+        return toIso(rawVal.getFullYear(), rawVal.getMonth() + 1, rawVal.getDate());
+      }
+
+      if (typeof rawVal === 'number' && Number.isFinite(rawVal) && rawVal > 1 && rawVal < 200000) {
+        const parsed = XLSX.SSF.parse_date_code(rawVal);
+        if (parsed && parsed.y && parsed.m && parsed.d) {
+          return toIso(parsed.y, parsed.m, parsed.d);
+        }
+      }
+
+      const str = String(rawVal).trim();
+      if (!str) return '';
+
+      // Pure numeric Excel serial stored as string
+      if (/^\d{4,6}(\.\d+)?$/.test(str)) {
+        const num = Number(str);
+        if (num > 1000 && num < 200000) {
+          const parsed = XLSX.SSF.parse_date_code(num);
+          if (parsed && parsed.y && parsed.m && parsed.d) {
+            return toIso(parsed.y, parsed.m, parsed.d);
+          }
+        }
+      }
+
+      // YYYY-MM-DD or YYYY/MM/DD (supports CE & Thai BE)
+      let m = str.match(/^(\d{4})[-/.](\d{1,2})[-/.](\d{1,2})(?:\s.*)?$/);
+      if (m) return toIso(m[1], m[2], m[3]);
+
+      // D/M/YYYY or DD/MM/YYYY or D-M-YYYY (supports CE & Thai BE e.g. 23/3/2574)
+      m = str.match(/^(\d{1,2})[-/.](\d{1,2})[-/.](\d{4})(?:\s.*)?$/);
+      if (m) return toIso(m[3], m[2], m[1]);
+
+      return '';
+    },
     buildImportPreviewFromMatrix(matrix) {
       if (!matrix || matrix.length === 0) {
         Swal.fire('ไม่พบข้อมูล', 'ไม่พบรายการในไฟล์หรือข้อความที่วาง', 'warning');
@@ -2827,8 +2877,8 @@ export default {
         if (!itemCode && !itemName) continue;
 
         const lotNumber = getVal(colIdx.lot);
-        const expRaw = getVal(colIdx.exp);
-        const expiryDate = /^\d{4}-\d{2}-\d{2}$/.test(expRaw) ? expRaw : '';
+        const expRawVal = colIdx.exp >= 0 && colIdx.exp < cols.length ? cols[colIdx.exp] : '';
+        const expiryDate = this.parseImportExpiryDate(expRawVal);
         const unitCost = parseFloat(getVal(colIdx.cost).replace(/,/g, '')) || 0;
         const qtyVal = parseFloat(getVal(colIdx.qty).replace(/,/g, ''));
         const qty = Number.isFinite(qtyVal) ? qtyVal : 0;
