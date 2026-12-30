@@ -56,12 +56,27 @@ try {
 
     $whLotWhere = $warehouse_id ? "WHERE l.warehouse_id = " . $warehouse_id : "";
     $sqlLotVal = "
-        SELECT COALESCE(SUM(l.balance_qty * COALESCE(NULLIF(l.unit_cost, 0), NULLIF(i.last_purchase_price, 0), NULLIF(i.standard_price, 0), 0)), 0)
+        SELECT COALESCE(SUM(
+            l.balance_qty * COALESCE(
+                (SELECT SUM(ri.total_price) / NULLIF(SUM(ri.qty), 0)
+                 FROM inv_receipt_items ri
+                 JOIN inv_receipts r ON r.id = ri.receipt_id
+                 WHERE ri.item_id = l.item_id
+                   AND r.warehouse_id = l.warehouse_id
+                   AND COALESCE(ri.lot_number, '') = COALESCE(l.lot_number, '')
+                   AND ri.qty > 0
+                   AND ri.total_price > 0),
+                NULLIF(l.unit_cost, 0),
+                NULLIF(i.last_purchase_price, 0),
+                NULLIF(i.standard_price, 0),
+                0
+            )
+        ), 0)
         FROM inv_stock_lots l
         JOIN inv_items i ON l.item_id = i.id
         $whLotWhere
     ";
-    $balRow['total_value'] = (float)$pdo2->query($sqlLotVal)->fetchColumn();
+    $balRow['total_value'] = round((float)$pdo2->query($sqlLotVal)->fetchColumn(), 2);
 
     // Total IN and Total OUT from transactions
     $sqlTx = "
@@ -235,7 +250,22 @@ try {
         $stmtValWh = $pdo2->query("
             SELECT 
                 l.warehouse_id,
-                COALESCE(SUM(l.balance_qty * COALESCE(NULLIF(l.unit_cost, 0), NULLIF(i.last_purchase_price, 0), NULLIF(i.standard_price, 0), 0)), 0) as total_value
+                COALESCE(SUM(
+                    l.balance_qty * COALESCE(
+                        (SELECT SUM(ri.total_price) / NULLIF(SUM(ri.qty), 0)
+                         FROM inv_receipt_items ri
+                         JOIN inv_receipts r ON r.id = ri.receipt_id
+                         WHERE ri.item_id = l.item_id
+                           AND r.warehouse_id = l.warehouse_id
+                           AND COALESCE(ri.lot_number, '') = COALESCE(l.lot_number, '')
+                           AND ri.qty > 0
+                           AND ri.total_price > 0),
+                        NULLIF(l.unit_cost, 0),
+                        NULLIF(i.last_purchase_price, 0),
+                        NULLIF(i.standard_price, 0),
+                        0
+                    )
+                ), 0) as total_value
             FROM inv_stock_lots l
             JOIN inv_items i ON l.item_id = i.id
             GROUP BY l.warehouse_id
@@ -245,7 +275,7 @@ try {
             if (!isset($balByWh[$wid])) {
                 $balByWh[$wid] = ['warehouse_id' => $wid, 'total_balance_qty' => 0, 'active_items_count' => 0, 'total_value' => 0];
             }
-            $balByWh[$wid]['total_value'] = (float)$vrow['total_value'];
+            $balByWh[$wid]['total_value'] = round((float)$vrow['total_value'], 2);
         }
 
         $txByWh = [];
