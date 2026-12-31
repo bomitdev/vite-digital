@@ -782,6 +782,7 @@ try {
                 FROM inv_stock_transactions
                 WHERE warehouse_id = ?
                   AND transaction_type = 'OUT'
+                  AND COALESCE(document_type, '') <> 'EXPIRED'
                   AND transaction_date >= DATE_SUB(CURDATE(), INTERVAL 3 MONTH)
                 GROUP BY item_id
             ");
@@ -832,6 +833,22 @@ try {
                 'updated_count' => $updatedCount,
                 'with_usage_count' => $withUsageCount,
             ], JSON_UNESCAPED_UNICODE);
+            exit;
+        }
+
+        if ($action === 'toggle_flag') {
+            $id = (int)($data['id'] ?? 0);
+            $field = trim((string)($data['field'] ?? ''));
+            $value = isset($data['value']) ? ((int)$data['value'] === 1 ? 1 : 0) : null;
+            $allowed = ['active', 'admin_only_issue'];
+            if ($id <= 0 || !in_array($field, $allowed, true) || $value === null) {
+                http_response_code(400);
+                echo json_encode(['status' => 'error', 'message' => 'ข้อมูลไม่ถูกต้อง'], JSON_UNESCAPED_UNICODE);
+                exit;
+            }
+            $st = $pdo2->prepare("UPDATE inv_items SET `$field` = ? WHERE id = ?");
+            $st->execute([$value, $id]);
+            echo json_encode(['status' => 'success', 'id' => $id, 'field' => $field, 'value' => $value], JSON_UNESCAPED_UNICODE);
             exit;
         }
         

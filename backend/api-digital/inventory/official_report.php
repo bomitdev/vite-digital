@@ -167,6 +167,26 @@ try {
     $itemStmt->execute($itemParams);
     $items = $itemStmt->fetchAll(PDO::FETCH_ASSOC);
 
+    // Pre-fetch exact weighted-average unit cost per (item_id, lot_number) from inv_receipt_items
+    // to avoid 2-decimal rounding drift on inv_stock_lots.unit_cost for large pharmacy quantities.
+    $exactLotPriceMap = [];
+    $stExact = $pdo2->prepare("
+        SELECT ri.item_id, COALESCE(ri.lot_number, '') AS lot_number,
+               SUM(ri.total_price) AS sum_val, SUM(ri.qty) AS sum_qty
+        FROM inv_receipt_items ri
+        JOIN inv_receipts r ON r.id = ri.receipt_id
+        WHERE r.warehouse_id = ? AND ri.qty > 0 AND ri.total_price > 0
+        GROUP BY ri.item_id, COALESCE(ri.lot_number, '')
+    ");
+    $stExact->execute([$warehouse_id]);
+    foreach ($stExact->fetchAll(PDO::FETCH_ASSOC) as $er) {
+        $sumQty = (float)$er['sum_qty'];
+        if ($sumQty > 0) {
+            $key = ((int)$er['item_id']) . '|' . trim((string)$er['lot_number']);
+            $exactLotPriceMap[$key] = (float)$er['sum_val'] / $sumQty;
+        }
+    }
+
     $summary = [
         'forward_baht' => 0,
         'in_baht' => 0,
@@ -263,7 +283,11 @@ try {
             $lotBuckets = [];
             foreach ($lots as $l) {
                 $lid = (int)$l['id'];
-                $lotPrice = (float)$l['unit_cost'] > 0 ? (float)$l['unit_cost'] : $default_price;
+                $lotNumKey = $item_id . '|' . trim((string)($l['lot_number'] ?? ''));
+                $exactPrice = $exactLotPriceMap[$lotNumKey] ?? 0;
+                $lotPrice = $exactPrice > 0
+                    ? $exactPrice
+                    : ((float)$l['unit_cost'] > 0 ? (float)$l['unit_cost'] : $default_price);
                 $lotBuckets[$lid] = [
                     'lot_id' => $lid,
                     'lot_number' => trim((string)($l['lot_number'] ?? '')),
@@ -305,7 +329,11 @@ try {
                     }
                 } elseif ($tx['transaction_type'] === 'OUT') {
                     $lotBuckets[$txLotId]['period_out'] += $qty_out;
-                    $dept = trim($tx['resolved_dept'] ?: 'ไม่ระบุหน่วยงาน');
+                    if (($tx['document_type'] ?? '') === 'EXPIRED') {
+                        $dept = 'ตัดจำหน่ายหมดอายุ';
+                    } else {
+                        $dept = trim($tx['resolved_dept'] ?: 'ไม่ระบุหน่วยงาน');
+                    }
                     if (!isset($lotBuckets[$txLotId]['out_depts'][$dept])) {
                         $lotBuckets[$txLotId]['out_depts'][$dept] = 0;
                     }

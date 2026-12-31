@@ -918,7 +918,8 @@
                       <th>วันหมดอายุ</th>
                       <th class="text-end">คงเหลือ (วัน)</th>
                       <th class="text-end">จำนวนคงเหลือ</th>
-                      <th class="text-center pe-4">สถานะ</th>
+                      <th class="text-center">สถานะ</th>
+                      <th class="text-center pe-4">จัดการ</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -934,11 +935,21 @@
                         {{ item.days_remaining < 0 ? 'เกิน ' + Math.abs(item.days_remaining) + ' วัน' : item.days_remaining + ' วัน' }}
                       </td>
                       <td class="text-end fw-bold">{{ formatNumber(item.balance_qty) }} {{ item.unit_name }}</td>
-                      <td class="text-center pe-4">
+                      <td class="text-center">
                         <span v-if="item.days_remaining < 0" class="badge bg-danger rounded-pill px-2">หมดอายุแล้ว</span>
                         <span v-else-if="item.days_remaining <= 30" class="badge bg-danger-subtle text-danger border border-danger-subtle rounded-pill px-2">วิกฤต (≤30 วัน)</span>
                         <span v-else-if="item.days_remaining <= 90" class="badge bg-warning-subtle text-warning-emphasis border border-warning-subtle rounded-pill px-2">ใกล้หมดอายุ</span>
                         <span v-else class="badge bg-info-subtle text-info-emphasis border border-info-subtle rounded-pill px-2">เฝ้าระวัง</span>
+                      </td>
+                      <td class="text-center pe-4">
+                        <button
+                          type="button"
+                          class="btn btn-sm btn-outline-danger rounded-pill px-2 py-0"
+                          title="ตัดจำหน่ายล็อตนี้ (บันทึกเป็น EXPIRED ไม่ปนยอดเบิกใช้จริง)"
+                          @click="openWriteoffModal(item)"
+                        >
+                          <i class="bi bi-trash3 me-1"></i>ตัดจำหน่าย
+                        </button>
                       </td>
                     </tr>
                   </tbody>
@@ -1556,6 +1567,7 @@
 import { defineAsyncComponent } from 'vue';
 import axios from 'axios';
 import Chart from 'chart.js/auto';
+import Swal from 'sweetalert2';
 import { logInventoryEvent, INVENTORY_PAGE_NAMES } from '../../../utils/inventoryLogger';
 
 // Asynchronous Component Loading for Fast & Smooth Tab Switching
@@ -2108,6 +2120,66 @@ export default {
         setTimeout(() => {
           this.renderCharts();
         }, 300);
+      }
+    },
+    async openWriteoffModal(item) {
+      const { value: formValues } = await Swal.fire({
+        title: 'ตัดจำหน่ายยา / พัสดุหมดอายุ',
+        html: `
+          <div class="text-start small mb-3 p-2 bg-light rounded border">
+            <div><strong>รายการ:</strong> ${item.item_code} — ${item.item_name}</div>
+            <div><strong>Lot:</strong> ${item.lot_number || '-'} | <strong>หมดอายุ:</strong> ${this.formatThaiShortDate(item.expiry_date)}</div>
+            <div><strong>คงเหลือในล็อต:</strong> <span class="text-danger fw-bold">${this.formatNumber(item.balance_qty)} ${item.unit_name}</span></div>
+            <div class="text-muted mt-1"><i class="bi bi-info-circle me-1"></i>ระบบจะบันทึกเป็น <code>EXPIRED</code> แยกจากยอดเบิกใช้จริง และไม่นำไปส่งในแฟ้ม Distribution กสธ.</div>
+          </div>
+          <div class="text-start mb-2">
+            <label class="form-label small fw-bold mb-1">จำนวนที่ตัดจำหน่าย</label>
+            <input id="wo-qty" type="number" step="any" min="0.01" max="${item.balance_qty}" value="${item.balance_qty}" class="form-control form-control-sm" />
+          </div>
+          <div class="text-start">
+            <label class="form-label small fw-bold mb-1">เหตุผล / หมายเหตุ</label>
+            <input id="wo-reason" type="text" value="ยาหมดอายุ รอทำลาย" class="form-control form-control-sm" />
+          </div>
+        `,
+        icon: 'warning',
+        showCancelButton: true,
+        confirmButtonColor: '#dc3545',
+        confirmButtonText: 'ยืนยันตัดจำหน่าย',
+        cancelButtonText: 'ยกเลิก',
+        preConfirm: () => {
+          const qty = parseFloat(document.getElementById('wo-qty').value);
+          const reason = document.getElementById('wo-reason').value.trim();
+          if (!qty || qty <= 0 || qty > Number(item.balance_qty)) {
+            Swal.showValidationMessage(`กรุณาระบุจำนวนระหว่าง 0.01 ถึง ${item.balance_qty}`);
+            return false;
+          }
+          return { qty, reason };
+        }
+      });
+      if (!formValues) return;
+      try {
+        const token = localStorage.getItem('user_token') || '';
+        const config = token ? { headers: { Authorization: `Bearer ${token}` } } : {};
+        const userName = localStorage.getItem('user_fullname') || localStorage.getItem('username') || '';
+        const res = await axios.post(
+          '/api-digital/inventory/expired_writeoff.php',
+          {
+            warehouse_id: this.selectedWarehouse || localStorage.getItem('selected_warehouse_id') || 2,
+            lot_id: item.lot_id,
+            qty: formValues.qty,
+            reason: formValues.reason,
+            user_name: userName
+          },
+          config
+        );
+        if (res.data?.status === 'success') {
+          await Swal.fire({ icon: 'success', title: 'ตัดจำหน่ายเรียบร้อย', text: res.data.message, timer: 1800, showConfirmButton: false });
+          this.fetchDashboardData();
+        } else {
+          Swal.fire('ข้อผิดพลาด', res.data?.message || 'ตัดจำหน่ายไม่สำเร็จ', 'error');
+        }
+      } catch (err) {
+        Swal.fire('ข้อผิดพลาด', err.response?.data?.message || err.message, 'error');
       }
     },
     formatThaiShortDate(dateStr) {

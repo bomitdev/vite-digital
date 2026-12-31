@@ -32,45 +32,65 @@ function enrichPrRecord(array &$pr, ?PDO $pdo3 = null) {
     }
 
     $needsDept = empty($pr['department_name']);
-    $needsPos = empty($pr['requester_position']);
     $needsHeadName = empty($pr['head_name']);
-    $needsHeadPos = empty($pr['head_position']);
 
-    if ((!$needsDept && !$needsPos && !$needsHeadName && !$needsHeadPos) || empty($pr['requester_name'])) {
+    if (empty($pr['requester_name'])) {
         return;
     }
+
+    $formatPosWithLevel = static function (?string $posName, ?string $levelName): string {
+        $p = trim((string)$posName);
+        $lv = trim((string)$levelName);
+        if ($p === '') {
+            return '';
+        }
+        $skipLevels = ['', '-', 'ไม่ระบุ', 'ไม่มี', 'ไม่มีระดับ'];
+        if (in_array($lv, $skipLevels, true) || str_contains($p, $lv)) {
+            return $p;
+        }
+        return $p . $lv;
+    };
 
     try {
         $stmt = $pdo3->prepare("
             SELECT 
                 d.HR_DEPARTMENT_NAME,
                 d.LEADER_HR_ID,
-                pos.HR_POSITION_NAME
+                pos.HR_POSITION_NAME,
+                lv.HR_LEVEL_NAME
             FROM hr_person p
             LEFT JOIN hr_prefix pf ON p.HR_PREFIX_ID = pf.HR_PREFIX_ID
             LEFT JOIN hr_department d ON p.HR_DEPARTMENT_ID = d.HR_DEPARTMENT_ID
             LEFT JOIN hr_position pos ON p.HR_POSITION_ID = pos.HR_POSITION_ID
+            LEFT JOIN hr_level lv ON p.HR_LEVEL_ID = lv.HR_LEVEL_ID
             WHERE TRIM(CONCAT(pf.HR_PREFIX_NAME, p.HR_FNAME, ' ', p.HR_LNAME)) = TRIM(:fullname)
+               OR TRIM(CONCAT(p.HR_FNAME, ' ', p.HR_LNAME)) = TRIM(:fullname_plain)
             LIMIT 1
         ");
-        $stmt->execute([':fullname' => $pr['requester_name']]);
+        $stmt->execute([
+            ':fullname' => $pr['requester_name'],
+            ':fullname_plain' => preg_replace('/^(นาย|นางสาว|นาง|น\.ส\.|ทพ\.|ทพญ\.|นพ\.|พญ\.|ดร\.)\s*/u', '', trim((string)$pr['requester_name']))
+        ]);
         $person = $stmt->fetch(PDO::FETCH_ASSOC);
 
         if ($person) {
             if ($needsDept && !empty($person['HR_DEPARTMENT_NAME'])) {
                 $pr['department_name'] = $person['HR_DEPARTMENT_NAME'];
             }
-            if ($needsPos && !empty($person['HR_POSITION_NAME'])) {
-                $pr['requester_position'] = $person['HR_POSITION_NAME'];
+            $fullPos = $formatPosWithLevel($person['HR_POSITION_NAME'] ?? '', $person['HR_LEVEL_NAME'] ?? '');
+            if ($fullPos !== '') {
+                $pr['requester_position'] = $fullPos;
             }
-            if (($needsHeadName || $needsHeadPos) && !empty($person['LEADER_HR_ID'])) {
+            if (!empty($person['LEADER_HR_ID'])) {
                 $stmtHead = $pdo3->prepare("
                     SELECT 
                         CONCAT(pf.HR_PREFIX_NAME, p.HR_FNAME, ' ', p.HR_LNAME) as FULLNAME,
-                        pos.HR_POSITION_NAME
+                        pos.HR_POSITION_NAME,
+                        lv.HR_LEVEL_NAME
                     FROM hr_person p
                     LEFT JOIN hr_prefix pf ON p.HR_PREFIX_ID = pf.HR_PREFIX_ID
                     LEFT JOIN hr_position pos ON p.HR_POSITION_ID = pos.HR_POSITION_ID
+                    LEFT JOIN hr_level lv ON p.HR_LEVEL_ID = lv.HR_LEVEL_ID
                     WHERE p.ID = :leader_id
                     LIMIT 1
                 ");
@@ -80,9 +100,30 @@ function enrichPrRecord(array &$pr, ?PDO $pdo3 = null) {
                     if ($needsHeadName && !empty($head['FULLNAME'])) {
                         $pr['head_name'] = $head['FULLNAME'];
                     }
-                    if ($needsHeadPos && !empty($head['HR_POSITION_NAME'])) {
-                        $pr['head_position'] = $head['HR_POSITION_NAME'];
+                    $fullHeadPos = $formatPosWithLevel($head['HR_POSITION_NAME'] ?? '', $head['HR_LEVEL_NAME'] ?? '');
+                    if ($fullHeadPos !== '') {
+                        $pr['head_position'] = $fullHeadPos;
                     }
+                }
+            }
+        }
+        // Also resolve head_position directly by head_name if different from department leader
+        if (!empty($pr['head_name'])) {
+            $stmtHeadByName = $pdo3->prepare("
+                SELECT pos.HR_POSITION_NAME, lv.HR_LEVEL_NAME
+                FROM hr_person p
+                LEFT JOIN hr_prefix pf ON p.HR_PREFIX_ID = pf.HR_PREFIX_ID
+                LEFT JOIN hr_position pos ON p.HR_POSITION_ID = pos.HR_POSITION_ID
+                LEFT JOIN hr_level lv ON p.HR_LEVEL_ID = lv.HR_LEVEL_ID
+                WHERE TRIM(CONCAT(pf.HR_PREFIX_NAME, p.HR_FNAME, ' ', p.HR_LNAME)) = TRIM(:fullname)
+                LIMIT 1
+            ");
+            $stmtHeadByName->execute([':fullname' => $pr['head_name']]);
+            $hRow = $stmtHeadByName->fetch(PDO::FETCH_ASSOC);
+            if ($hRow) {
+                $fullHeadPos = $formatPosWithLevel($hRow['HR_POSITION_NAME'] ?? '', $hRow['HR_LEVEL_NAME'] ?? '');
+                if ($fullHeadPos !== '') {
+                    $pr['head_position'] = $fullHeadPos;
                 }
             }
         }

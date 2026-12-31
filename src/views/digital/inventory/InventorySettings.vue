@@ -59,56 +59,56 @@
       </div>
 
       <div class="card border-0 shadow-sm rounded-4">
-        <div class="card-header bg-white border-bottom p-0">
-          <ul class="nav nav-tabs nav-justified mt-3 border-0 px-3" role="tablist">
+        <div class="card-header bg-white border-bottom p-0 overflow-x-auto">
+          <ul class="nav nav-tabs mt-2 border-0 px-3 flex-nowrap" role="tablist">
             <li class="nav-item" role="presentation">
-              <button class="nav-link active fw-bold border-0 border-bottom border-3" id="wh-tab" data-bs-toggle="tab" data-bs-target="#wh" type="button" role="tab" @click="activeTab='wh'">
-                <i class="bi bi-building me-1"></i> คลังวัสดุ ({{ warehouses.length }})
+              <button class="nav-link active fw-bold border-0 border-bottom border-3 text-nowrap small py-2 px-3" id="wh-tab" data-bs-toggle="tab" data-bs-target="#wh" type="button" role="tab" @click="activeTab='wh'">
+                <i class="bi bi-building me-1"></i>คลังวัสดุ <span class="badge bg-light text-secondary border ms-1">{{ warehouses.length }}</span>
               </button>
             </li>
             <li class="nav-item" role="presentation">
-              <button class="nav-link fw-bold border-0 border-bottom border-3" id="cat-tab" data-bs-toggle="tab" data-bs-target="#cat" type="button" role="tab" @click="activeTab='cat'">
-                <i class="bi bi-tags me-1"></i> {{ isPharmacyWarehouse ? 'กลุ่มยา (Drug Groups)' : 'หมวดหมู่' }} ({{ displayCategories.length }})
+              <button class="nav-link fw-bold border-0 border-bottom border-3 text-nowrap small py-2 px-3" id="cat-tab" data-bs-toggle="tab" data-bs-target="#cat" type="button" role="tab" @click="activeTab='cat'">
+                <i class="bi bi-tags me-1"></i>{{ isPharmacyWarehouse ? 'กลุ่มยา' : 'หมวดหมู่' }} <span class="badge bg-light text-secondary border ms-1">{{ displayCategories.length }}</span>
               </button>
             </li>
             <li class="nav-item" role="presentation">
-              <button class="nav-link fw-bold border-0 border-bottom border-3" id="itemtype-tab" data-bs-toggle="tab" data-bs-target="#itemtype" type="button" role="tab" @click="activeTab='itemtype'">
-                <i class="bi bi-collection me-1"></i> {{ isPharmacyWarehouse ? 'ประเภทเวชภัณฑ์' : (isMedicalWarehouse ? 'ประเภทเวชภัณฑ์' : 'ประเภทพัสดุ') }} ({{ displayItemTypes.length }})
+              <button class="nav-link fw-bold border-0 border-bottom border-3 text-nowrap small py-2 px-3" id="itemtype-tab" data-bs-toggle="tab" data-bs-target="#itemtype" type="button" role="tab" @click="activeTab='itemtype'">
+                <i class="bi bi-collection me-1"></i>ประเภท <span class="badge bg-light text-secondary border ms-1">{{ displayItemTypes.length }}</span>
               </button>
             </li>
             <li class="nav-item" role="presentation">
-              <button class="nav-link fw-bold border-0 border-bottom border-3" id="unit-tab" data-bs-toggle="tab" data-bs-target="#unit" type="button" role="tab" @click="activeTab='unit'">
-                <i class="bi bi-rulers me-1"></i> หน่วยนับ ({{ filteredUnits.length }})
+              <button class="nav-link fw-bold border-0 border-bottom border-3 text-nowrap small py-2 px-3" id="unit-tab" data-bs-toggle="tab" data-bs-target="#unit" type="button" role="tab" @click="activeTab='unit'">
+                <i class="bi bi-rulers me-1"></i>หน่วยนับ <span class="badge bg-light text-secondary border ms-1">{{ filteredUnits.length }}</span>
               </button>
             </li>
             <li class="nav-item" role="presentation">
-              <button class="nav-link fw-bold border-0 border-bottom border-3" id="buymethod-tab" data-bs-toggle="tab" data-bs-target="#buymethod" type="button" role="tab" @click="activeTab='buymethod'">
-                <i class="bi bi-cart-check me-1"></i> วิธีจัดซื้อ ({{ filteredBuyMethods.length }})
+              <button class="nav-link fw-bold border-0 border-bottom border-3 text-nowrap small py-2 px-3" id="buymethod-tab" data-bs-toggle="tab" data-bs-target="#buymethod" type="button" role="tab" @click="activeTab='buymethod'">
+                <i class="bi bi-cart-check me-1"></i>วิธีจัดซื้อ <span class="badge bg-light text-secondary border ms-1">{{ filteredBuyMethods.length }}</span>
               </button>
             </li>
             <li class="nav-item" role="presentation">
-              <button class="nav-link fw-bold border-0 border-bottom border-3" id="item-tab" data-bs-toggle="tab" data-bs-target="#item" type="button" role="tab" @click="activeTab='item'">
-                <i class="bi bi-box-seam me-1"></i> รายการพัสดุ ({{ displayItems.length }})
+              <button class="nav-link fw-bold border-0 border-bottom border-3 text-nowrap small py-2 px-3" id="item-tab" data-bs-toggle="tab" data-bs-target="#item" type="button" role="tab" @click="activeTab='item'">
+                <i class="bi bi-box-seam me-1"></i>รายการพัสดุ <span class="badge bg-primary-subtle text-primary border border-primary-subtle ms-1">{{ displayItems.length }}</span>
               </button>
             </li>
             <li class="nav-item" role="presentation">
-              <button class="nav-link fw-bold border-0 border-bottom border-3" id="vendor-tab" data-bs-toggle="tab" data-bs-target="#vendor" type="button" role="tab" @click="activeTab='vendor'">
-                <i class="bi bi-shop me-1"></i> บริษัท / ผู้จำหน่าย ({{ filteredVendors.length }})
+              <button class="nav-link fw-bold border-0 border-bottom border-3 text-nowrap small py-2 px-3" id="vendor-tab" data-bs-toggle="tab" data-bs-target="#vendor" type="button" role="tab" @click="activeTab='vendor'">
+                <i class="bi bi-shop me-1"></i>ผู้จำหน่าย <span class="badge bg-light text-secondary border ms-1">{{ filteredVendors.length }}</span>
               </button>
             </li>
             <li class="nav-item" role="presentation" v-if="isPharmacyWarehouse">
-              <button class="nav-link fw-bold border-0 border-bottom border-3" id="dosageform-tab" data-bs-toggle="tab" data-bs-target="#dosageform" type="button" role="tab" @click="activeTab='dosageform'">
-                <i class="bi bi-capsule me-1"></i> รูปแบบยา ({{ dosageForms.length }})
+              <button class="nav-link fw-bold border-0 border-bottom border-3 text-nowrap small py-2 px-3" id="dosageform-tab" data-bs-toggle="tab" data-bs-target="#dosageform" type="button" role="tab" @click="activeTab='dosageform'">
+                <i class="bi bi-capsule me-1"></i>รูปแบบยา <span class="badge bg-light text-secondary border ms-1">{{ dosageForms.length }}</span>
               </button>
             </li>
             <li class="nav-item" role="presentation" v-if="isPharmacyWarehouse">
-              <button class="nav-link fw-bold border-0 border-bottom border-3" id="edlist-tab" data-bs-toggle="tab" data-bs-target="#edlist" type="button" role="tab" @click="activeTab='edlist'">
-                <i class="bi bi-journal-medical me-1"></i> บัญชียาหลัก ({{ edLists.length }})
+              <button class="nav-link fw-bold border-0 border-bottom border-3 text-nowrap small py-2 px-3" id="edlist-tab" data-bs-toggle="tab" data-bs-target="#edlist" type="button" role="tab" @click="activeTab='edlist'">
+                <i class="bi bi-journal-medical me-1"></i>บัญชียาหลัก <span class="badge bg-light text-secondary border ms-1">{{ edLists.length }}</span>
               </button>
             </li>
             <li class="nav-item" role="presentation" v-if="isPharmacyWarehouse">
-              <button class="nav-link fw-bold border-0 border-bottom border-3" id="productcat-tab" data-bs-toggle="tab" data-bs-target="#productcat" type="button" role="tab" @click="activeTab='productcat'">
-                <i class="bi bi-patch-check me-1"></i> หมวดหมู่ อย. ({{ productCategories.length }})
+              <button class="nav-link fw-bold border-0 border-bottom border-3 text-nowrap small py-2 px-3" id="productcat-tab" data-bs-toggle="tab" data-bs-target="#productcat" type="button" role="tab" @click="activeTab='productcat'">
+                <i class="bi bi-patch-check me-1"></i>หมวดหมู่ อย. <span class="badge bg-light text-secondary border ms-1">{{ productCategories.length }}</span>
               </button>
             </li>
           </ul>
@@ -671,7 +671,7 @@
                   <h5 class="fw-bold mb-1">รายการวัสดุ (Item Master)</h5>
                   <small class="text-muted" v-if="activeWarehouse">แสดงเฉพาะรายการพัสดุของคลัง: <strong class="text-primary">{{ activeWarehouse.name }}</strong></small>
                 </div>
-                <div class="d-flex gap-2 flex-wrap">
+                <div class="d-flex gap-2 flex-wrap align-items-center">
                   <button 
                     v-if="isPharmacyWarehouse"
                     type="button"
@@ -680,51 +680,76 @@
                     title="สืบค้นและนำเข้ายาจากคลังยามาตรฐาน TMT (35,419 รายการ)"
                   >
                     <i class="bi bi-capsule fs-6"></i>
-                    <span>คลังยามาตรฐาน TMT</span>
+                    <span>คลังยา TMT</span>
                     <span class="badge bg-primary text-white rounded-pill ms-1" style="font-size: 0.72rem;">35,419</span>
                   </button>
-                  <button 
-                    v-if="isPharmacyWarehouse"
-                    type="button"
-                    class="btn btn-outline-info rounded-pill px-3 shadow-sm d-flex align-items-center gap-1 fw-semibold"
-                    @click="recalcAllReorderPoints"
-                    :disabled="isRecalcAllRop || filteredDisplayItems.length === 0"
-                    title="คำนวณจุดสั่งซื้อ (Reorder Point) ของยาทุกรายการในคลังนี้จากยอดเบิก 3 เดือนล่าสุด ÷ 3"
-                  >
-                    <span v-if="isRecalcAllRop" class="spinner-border spinner-border-sm"></span>
-                    <i v-else class="bi bi-calculator fs-6"></i>
-                    <span>คำนวณจุดสั่งซื้อ (3 เดือน ÷ 3)</span>
-                  </button>
-                  <button 
-                    type="button"
-                    class="btn btn-outline-success rounded-pill px-3 shadow-sm d-flex align-items-center gap-1"
-                    @click="exportItemsToExcel" 
-                    :disabled="filteredDisplayItems.length === 0"
-                    title="ส่งออกรายการวัสดุพัสดุทั้งหมดเป็นไฟล์ Excel"
-                  >
-                    <i class="bi bi-file-earmark-excel fs-6"></i>
-                    <span>ส่งออก Excel</span>
-                  </button>
-                  <button 
-                    type="button"
-                    class="btn btn-success rounded-pill px-3 shadow-sm text-white d-flex align-items-center gap-1"
-                    @click="openItemImportModal"
-                    title="นำเข้ารายการวัสดุ/ยาจากไฟล์ Excel"
-                  >
-                    <i class="bi bi-file-earmark-arrow-up fs-6"></i>
-                    <span>นำเข้าด้วย Excel</span>
-                  </button>
-                  <button
-                    v-if="isSuperAdmin"
-                    type="button"
-                    class="btn btn-outline-warning rounded-pill px-3 shadow-sm d-flex align-items-center gap-1 fw-semibold"
-                    @click="openMergeModal()"
-                    title="รวมพัสดุที่ซ้ำกันเข้าด้วยกัน (เฉพาะ Admin)"
-                  >
-                    <i class="bi bi-union fs-6"></i>
-                    <span>รวมพัสดุ</span>
-                  </button>
-                  <button type="button" class="btn btn-primary rounded-pill px-3 shadow-sm d-flex align-items-center gap-1" @click="openItemModal()">
+                  <div class="dropdown position-relative">
+                    <button
+                      type="button"
+                      class="btn btn-outline-secondary rounded-pill px-3 shadow-sm dropdown-toggle fw-semibold d-flex align-items-center gap-1"
+                      @click.stop="showToolsMenu = !showToolsMenu"
+                    >
+                      <i class="bi bi-tools"></i>
+                      <span>เครื่องมือ / Excel</span>
+                    </button>
+                    <div
+                      v-if="showToolsMenu"
+                      class="position-fixed top-0 start-0 w-100 h-100"
+                      style="z-index: 1040;"
+                      @click="showToolsMenu = false"
+                    ></div>
+                    <ul
+                      class="dropdown-menu dropdown-menu-end shadow border rounded-3"
+                      :class="{ show: showToolsMenu }"
+                      style="position: absolute; right: 0; top: 100%; margin-top: 0.35rem; z-index: 1050; min-width: 240px;"
+                    >
+                      <li v-if="isPharmacyWarehouse">
+                        <button
+                          type="button"
+                          class="dropdown-item d-flex align-items-center gap-2 py-2"
+                          @click="showToolsMenu = false; recalcAllReorderPoints()"
+                          :disabled="isRecalcAllRop || filteredDisplayItems.length === 0"
+                        >
+                          <span v-if="isRecalcAllRop" class="spinner-border spinner-border-sm"></span>
+                          <i v-else class="bi bi-calculator text-info"></i>
+                          <span>คำนวณจุดสั่งซื้อ (3 เดือน ÷ 3)</span>
+                        </button>
+                      </li>
+                      <li>
+                        <button
+                          type="button"
+                          class="dropdown-item d-flex align-items-center gap-2 py-2"
+                          @click="showToolsMenu = false; exportItemsToExcel()"
+                          :disabled="filteredDisplayItems.length === 0"
+                        >
+                          <i class="bi bi-file-earmark-excel text-success"></i>
+                          <span>ส่งออก Excel</span>
+                        </button>
+                      </li>
+                      <li>
+                        <button
+                          type="button"
+                          class="dropdown-item d-flex align-items-center gap-2 py-2"
+                          @click="showToolsMenu = false; openItemImportModal()"
+                        >
+                          <i class="bi bi-file-earmark-arrow-up text-success"></i>
+                          <span>นำเข้าด้วย Excel</span>
+                        </button>
+                      </li>
+                      <li v-if="isSuperAdmin"><hr class="dropdown-divider my-1"></li>
+                      <li v-if="isSuperAdmin">
+                        <button
+                          type="button"
+                          class="dropdown-item d-flex align-items-center gap-2 py-2"
+                          @click="showToolsMenu = false; openMergeModal()"
+                        >
+                          <i class="bi bi-union text-warning"></i>
+                          <span>รวมพัสดุที่ซ้ำกัน (Admin)</span>
+                        </button>
+                      </li>
+                    </ul>
+                  </div>
+                  <button type="button" class="btn btn-primary rounded-pill px-3 shadow-sm d-flex align-items-center gap-1 fw-semibold" @click="openItemModal()">
                     <i class="bi bi-plus-lg"></i>
                     <span>ลงทะเบียนวัสดุใหม่</span>
                   </button>
@@ -784,17 +809,23 @@
                   </select>
                 </div>
                 <div class="col-md-3 col-lg-2">
-                  <select class="form-select" v-model="itemFilterStatus" title="กรองตามสถานะการใช้งาน">
+                  <select class="form-select" v-model="itemFilterStatus" title="กรองตามสถานะการใช้งาน" @change="itemPage = 1">
                     <option value="">-- สถานะ (ทั้งหมด) --</option>
                     <option value="1">ใช้งาน</option>
                     <option value="0">ปิดใช้งาน</option>
                   </select>
                 </div>
-                <div class="col-12 d-flex align-items-center justify-content-lg-end" :class="isPharmacyWarehouse ? 'mt-2' : 'col-lg-auto ms-lg-auto'">
+                <div class="col-md-auto ms-auto d-flex align-items-center gap-2 flex-wrap">
                   <span class="badge bg-light text-secondary border px-3 py-2">
                     รวม {{ filteredDisplayItems.length }} รายการ
                     <span v-if="activeWarehouse" class="text-primary fw-bold ms-1">({{ activeWarehouse.name }})</span>
                   </span>
+                  <select class="form-select form-select-sm w-auto" v-model.number="itemPerPage" @change="itemPage = 1" title="จำนวนรายการต่อหน้า">
+                    <option :value="25">25 / หน้า</option>
+                    <option :value="50">50 / หน้า</option>
+                    <option :value="100">100 / หน้า</option>
+                    <option :value="99999">ทั้งหมด</option>
+                  </select>
                 </div>
               </div>
 
@@ -802,20 +833,21 @@
                 <table class="table table-hover align-middle mb-0">
                   <thead class="table-light text-secondary small sticky-top" style="z-index: 2;">
                     <tr>
-                      <th style="width: 130px;" class="ps-3">รหัสวัสดุ</th>
+                      <th style="width: 120px;" class="ps-3">รหัสวัสดุ</th>
                       <th>ชื่อวัสดุ / ยา</th>
                       <th>ประเภทเวชภัณฑ์</th>
-                      <th style="width: 140px;">คลัง</th>
-                      <th style="width: 100px;">หน่วยนับ</th>
-                      <th class="text-center" style="width: 80px;">Lot</th>
-                      <th class="text-center" style="width: 80px;">Expiry</th>
-                      <th class="text-center" style="width: 100px;">สถานะ</th>
-                      <th class="text-center" style="width: 100px;">จัดการ</th>
+                      <th v-if="!activeWarehouse" style="width: 130px;">คลัง</th>
+                      <th style="width: 90px;">หน่วยนับ</th>
+                      <th class="text-center" style="width: 65px;">Lot</th>
+                      <th class="text-center" style="width: 65px;">Expiry</th>
+                      <th class="text-center" style="width: 115px;" title="เฉพาะผู้ดูแลคลังเบิกได้เท่านั้น (จำกัดสิทธิ์เจ้าหน้าที่ทั่วไป)">เฉพาะผู้ดูแล</th>
+                      <th class="text-center" style="width: 105px;">สถานะ</th>
+                      <th class="text-center" style="width: 75px;">จัดการ</th>
                     </tr>
                   </thead>
                   <tbody>
                     <tr v-if="filteredDisplayItems.length === 0">
-                      <td colspan="9" class="text-center py-5 text-muted">
+                      <td :colspan="activeWarehouse ? 9 : 10" class="text-center py-5 text-muted">
                         <i class="bi bi-box-seam fs-1 d-block mb-2 text-secondary opacity-50"></i>
                         <span>ยังไม่มีข้อมูลรายการวัสดุ/ยา{{ activeWarehouse ? ' ใน' + activeWarehouse.name : '' }}</span>
                         <div class="mt-3 d-flex justify-content-center gap-2 flex-wrap">
@@ -836,13 +868,14 @@
                         </div>
                       </td>
                     </tr>
-                    <tr v-for="i in filteredDisplayItems" :key="i.id">
+                    <tr v-for="i in paginatedDisplayItems" :key="i.id">
                       <td class="ps-3">
                         <code class="fw-bold text-dark">{{ i.item_code }}</code>
                       </td>
                       <td>
                         <div class="d-flex align-items-center gap-2 flex-wrap">
                           <span class="fw-bold text-dark">{{ i.item_name }}</span>
+                          <span v-if="i.strength" class="badge" style="font-size: 0.7rem; background-color: #f3e8ff; color: #5b21b6; border: 1px solid #ddd6fe;" title="ความแรงของยา"><i class="bi bi-capsule-pill me-1"></i>{{ i.strength }}</span>
                           <span v-if="i.ed_sub_list" class="badge bg-warning-subtle text-warning-emphasis border border-warning-subtle" style="font-size: 0.7rem;">บัญชี {{ i.ed_sub_list }}</span>
                           <span v-if="i.dosage_form" class="badge bg-info-subtle text-info-emphasis border border-info-subtle" style="font-size: 0.7rem;">{{ i.dosage_form }}</span>
                           <span v-if="Number(i.is_gpo) === 1" class="badge bg-success-subtle text-success border border-success-subtle" style="font-size: 0.7rem;">GPO</span>
@@ -858,9 +891,6 @@
                           <small v-if="i.std_code_24 || i.old_code" class="text-muted font-monospace"><i class="bi bi-hash"></i>{{ i.std_code_24 || i.old_code }}</small>
                           <small v-if="i.std_unit_th || i.std_unit_en" class="text-secondary"><i class="bi bi-hospital me-1"></i>หน่วยกระทรวง: {{ i.std_unit_th || '-' }} <span v-if="i.std_unit_en" class="font-monospace">({{ i.std_unit_en }})</span></small>
                           <small v-if="Number(i.standard_price) > 0" class="text-success fw-semibold"><i class="bi bi-tag me-1"></i>{{ Number(i.standard_price).toLocaleString('th-TH', { minimumFractionDigits: 2, maximumFractionDigits: 4 }) }} ฿</small>
-                          <small v-if="Number(i.admin_only_issue) === 1" class="badge bg-danger-subtle text-danger border border-danger-subtle align-self-start">
-                            <i class="bi bi-shield-lock-fill me-1"></i>เฉพาะผู้ดูแลคลังเบิกได้เท่านั้น
-                          </small>
                         </div>
                       </td>
                       <td>
@@ -870,7 +900,7 @@
                         </span>
                         <span v-else class="text-muted small">-</span>
                       </td>
-                      <td>
+                      <td v-if="!activeWarehouse">
                         <span class="badge bg-primary-subtle text-primary border border-primary-subtle">
                           {{ i.warehouse_name }}
                         </span>
@@ -881,12 +911,30 @@
                       <td class="text-center"><i v-if="i.lot_control" class="bi bi-check-circle-fill text-success fs-6"></i><span v-else class="text-muted small">-</span></td>
                       <td class="text-center"><i v-if="i.expiry_control" class="bi bi-check-circle-fill text-success fs-6"></i><span v-else class="text-muted small">-</span></td>
                       <td class="text-center">
-                        <span v-if="Number(i.active) === 1" class="badge bg-success-subtle text-success border border-success-subtle rounded-pill px-2 py-1">
-                          <i class="bi bi-check-circle-fill me-1"></i>ใช้งาน
-                        </span>
-                        <span v-else class="badge bg-danger-subtle text-danger border border-danger-subtle rounded-pill px-2 py-1">
-                          <i class="bi bi-x-circle-fill me-1"></i>ปิดใช้งาน
-                        </span>
+                        <button
+                          type="button"
+                          class="badge rounded-pill px-2 py-1 border-0"
+                          :class="Number(i.admin_only_issue) === 1 ? 'bg-warning-subtle text-warning-emphasis border border-warning-subtle' : 'bg-light text-muted border'"
+                          style="cursor: pointer;"
+                          title="คลิกเพื่อสลับสิทธิ์: เฉพาะผู้ดูแลคลังเบิกได้เท่านั้น"
+                          @click="quickToggleItemFlag(i, 'admin_only_issue')"
+                        >
+                          <i :class="Number(i.admin_only_issue) === 1 ? 'bi bi-shield-lock-fill me-1' : 'bi bi-unlock me-1'"></i>
+                          {{ Number(i.admin_only_issue) === 1 ? 'เฉพาะผู้ดูแล' : 'ทั่วไป' }}
+                        </button>
+                      </td>
+                      <td class="text-center">
+                        <button
+                          type="button"
+                          class="badge rounded-pill px-2 py-1 border-0"
+                          :class="Number(i.active) === 1 ? 'bg-success-subtle text-success border border-success-subtle' : 'bg-danger-subtle text-danger border border-danger-subtle'"
+                          style="cursor: pointer;"
+                          title="คลิกเพื่อสลับสถานะ: ใช้งาน / ปิดใช้งาน"
+                          @click="quickToggleItemFlag(i, 'active')"
+                        >
+                          <i :class="Number(i.active) === 1 ? 'bi bi-check-circle-fill me-1' : 'bi bi-x-circle-fill me-1'"></i>
+                          {{ Number(i.active) === 1 ? 'ใช้งาน' : 'ปิดใช้งาน' }}
+                        </button>
                       </td>
                       <td class="text-center">
                         <button class="btn btn-sm btn-outline-primary" @click="openItemModal(i)" title="แก้ไขข้อมูลวัสดุ"><i class="bi bi-pencil"></i></button>
@@ -894,6 +942,30 @@
                     </tr>
                   </tbody>
                 </table>
+              </div>
+
+              <!-- Pagination Bar -->
+              <div
+                v-if="totalItemPages > 1"
+                class="d-flex flex-wrap justify-content-between align-items-center gap-2 mt-2 px-1"
+              >
+                <small class="text-muted">
+                  หน้า {{ itemPage }} / {{ totalItemPages }} (แสดง {{ paginatedDisplayItems.length }} จาก {{ filteredDisplayItems.length }} รายการ)
+                </small>
+                <div class="btn-group btn-group-sm">
+                  <button type="button" class="btn btn-outline-secondary" :disabled="itemPage <= 1" @click="itemPage = 1">
+                    <i class="bi bi-chevron-double-left"></i>
+                  </button>
+                  <button type="button" class="btn btn-outline-secondary" :disabled="itemPage <= 1" @click="itemPage--">
+                    <i class="bi bi-chevron-left"></i> ก่อนหน้า
+                  </button>
+                  <button type="button" class="btn btn-outline-secondary" :disabled="itemPage >= totalItemPages" @click="itemPage++">
+                    ถัดไป <i class="bi bi-chevron-right"></i>
+                  </button>
+                  <button type="button" class="btn btn-outline-secondary" :disabled="itemPage >= totalItemPages" @click="itemPage = totalItemPages">
+                    <i class="bi bi-chevron-double-right"></i>
+                  </button>
+                </div>
               </div>
             </div>
 
@@ -2953,6 +3025,9 @@ export default {
       itemFilterEdList: '',
       itemFilterSendMoph: '',
       itemFilterStatus: '',
+      itemPage: 1,
+      itemPerPage: 50,
+      showToolsMenu: false,
       isImportingItems: false,
       itemImportPreview: [],
       itemImportFileName: '',
@@ -3156,6 +3231,17 @@ export default {
         );
       }
       return list;
+    },
+    totalItemPages() {
+      const total = this.filteredDisplayItems.length;
+      if (!total || this.itemPerPage >= 99999) return 1;
+      return Math.max(1, Math.ceil(total / this.itemPerPage));
+    },
+    paginatedDisplayItems() {
+      if (this.itemPerPage >= 99999) return this.filteredDisplayItems;
+      const safePage = Math.min(Math.max(1, this.itemPage), this.totalItemPages);
+      const start = (safePage - 1) * this.itemPerPage;
+      return this.filteredDisplayItems.slice(start, start + this.itemPerPage);
     },
     filteredDosageForms() {
       if (!this.dosageFormSearchQuery) return this.dosageForms;
@@ -4000,6 +4086,38 @@ export default {
         Swal.fire('ข้อผิดพลาด', 'ไม่สามารถเชื่อมต่อเซิร์ฟเวอร์ได้', 'error');
       } finally {
         this.isRecalcAllRop = false;
+      }
+    },
+    async quickToggleItemFlag(item, field) {
+      const curVal = Number(item[field]) === 1 ? 1 : 0;
+      const nextVal = curVal === 1 ? 0 : 1;
+      const label = field === 'admin_only_issue'
+        ? (nextVal === 1 ? 'ตั้งเป็น "เฉพาะผู้ดูแลคลังเบิกได้เท่านั้น"' : 'ปลดล็อกเป็น "เบิกได้ทั่วไป"')
+        : (nextVal === 1 ? 'เปิดใช้งานรายการนี้' : 'ปิดใช้งานรายการนี้');
+      const confirm = await Swal.fire({
+        icon: 'question',
+        title: label + '?',
+        html: `<b>${item.item_code}</b> — ${item.item_name}`,
+        showCancelButton: true,
+        confirmButtonText: 'ยืนยัน',
+        cancelButtonText: 'ยกเลิก'
+      });
+      if (!confirm.isConfirmed) return;
+      try {
+        const res = await axios.post('/api-digital/inventory/items.php', {
+          action: 'toggle_flag',
+          id: item.id,
+          field,
+          value: nextVal
+        });
+        if (res.data?.status === 'success') {
+          item[field] = nextVal;
+          Swal.fire({ icon: 'success', title: 'อัปเดตเรียบร้อย', timer: 1000, showConfirmButton: false });
+        } else {
+          Swal.fire('ข้อผิดพลาด', res.data?.message || 'อัปเดตไม่สำเร็จ', 'error');
+        }
+      } catch (err) {
+        Swal.fire('ข้อผิดพลาด', err.response?.data?.message || err.message, 'error');
       }
     },
     async saveItem() {
