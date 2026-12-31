@@ -35,7 +35,7 @@
 
           <li class="nav-item">
             <RouterLink class="nav-link" to="/kpi" @click="closeNavbar">
-              <i class="bi bi-speedometer2"></i> <span>KPI</span>
+              <i class="bi bi-graph-up-arrow"></i> <span>KPI</span>
             </RouterLink>
           </li>
           <li class="nav-item dropdown" :class="{ show: activeDropdown === 'calendar' }">
@@ -788,15 +788,16 @@ onUnmounted(() => {
 }
 
 /* =========================
-   NAVBAR
+   NAVBAR (Refined Deep Violet)
 ========================= */
 .navbar {
-  background: linear-gradient(135deg, #7b2ff7 0%, #5e00eb 52%, #3c099c 100%);
-  box-shadow: 0 6px 24px rgba(60, 9, 156, 0.22);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
-  padding: 0.65rem 0;
-  transition: all 0.3s ease;
+  background: linear-gradient(125deg, #4c1d95 0%, #5b21b6 50%, #3b0764 100%);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+  box-shadow: 0 4px 20px rgba(30, 10, 60, 0.24);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  padding: 0.5rem 0;
+  transition: all 0.25s ease;
   z-index: 1050;
 }
 
@@ -804,19 +805,26 @@ onUnmounted(() => {
    LOGO
 ========================= */
 .logo-wrapper {
-  background: white;
-  padding: 4px;
-  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.96);
+  padding: 3px 5px;
+  border-radius: 12px;
+  border: 1px solid rgba(255, 255, 255, 0.5);
   display: flex;
   align-items: center;
   justify-content: center;
-  box-shadow: 0 5px 15px rgba(0, 0, 0, 0.2);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.18);
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.logo-wrapper:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.24);
 }
 
 .logo-img {
-  height: clamp(38px, 5vw, 45px);
+  height: clamp(36px, 4.5vw, 42px);
   width: auto;
-  border-radius: 10px;
+  border-radius: 9px;
 }
 
 /* =========================
@@ -825,59 +833,69 @@ onUnmounted(() => {
 .nav-link {
   color: rgba(255, 255, 255, 0.88) !important;
   font-weight: 500;
-  font-size: 0.95rem;
-  padding: 0.65rem 1rem !important;
+  font-size: 0.9rem;
+  letter-spacing: 0.15px;
+  padding: 0.48rem 0.9rem !important;
   margin: 0 2px;
   border-radius: 50px;
   display: flex;
   align-items: center;
-  transition: all 0.25s ease;
+  border: 1px solid transparent;
+  transition: all 0.2s ease;
 }
 
 .nav-link i {
-  font-size: 1rem;
-  margin-right: 8px;
-  width: 20px;
+  font-size: 0.95rem;
+  margin-right: 7px;
+  width: 18px;
   text-align: center;
+  opacity: 0.92;
 }
 
 .nav-link:hover {
-  background: rgba(255, 255, 255, 0.12);
-  color: white !important;
+  background: rgba(255, 255, 255, 0.13);
+  border-color: rgba(255, 255, 255, 0.14);
+  color: #ffffff !important;
   transform: translateY(-1px);
 }
 
 .nav-link.router-link-active,
 .active-link {
-  background: rgba(0, 0, 0, 0.15);
-  color: white !important;
-  box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.15);
+  background: rgba(255, 255, 255, 0.18);
+  border-color: rgba(255, 255, 255, 0.24);
+  color: #ffffff !important;
+  font-weight: 600;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.12);
 }
 
 /* =========================
-   HIGHLIGHT LINK
+   HIGHLIGHT LINK (Eoffice)
 ========================= */
 .nav-link.nav-link-highlight,
 .nav-link.nav-link-highlight.router-link-active {
   background: #ffffff !important;
-  color: #5e00eb !important;
+  color: #5b21b6 !important;
   font-weight: 700 !important;
-  border: 2px solid #ffffff;
-  box-shadow: 0 4px 14px rgba(24, 0, 68, 0.24);
+  border: 1px solid rgba(255, 255, 255, 0.95);
+  padding: 0.48rem 1.05rem !important;
+  margin-left: 10px !important;
+  box-shadow: 0 4px 12px rgba(20, 0, 50, 0.22);
 }
 
 .nav-link.nav-link-highlight i,
 .nav-link.nav-link-highlight.router-link-active i {
-  color: #5e00eb !important;
+  color: #6d28d9 !important;
 }
 
 .nav-link.nav-link-highlight:hover {
-  background: rgba(255, 255, 255, 0.16) !important;
-  color: #ffffff !important;
+  background: #f5f3ff !important;
+  color: #4c1d95 !important;
+  transform: translateY(-1px);
+  box-shadow: 0 6px 16px rgba(20, 0, 50, 0.28);
 }
 
 .nav-link.nav-link-highlight:hover i {
-  color: #ffffff !important;
+  color: #4c1d95 !important;
 }
 
 /* =========================
@@ -997,12 +1015,19 @@ onUnmounted(() => {
 }
 
 /* =========================
-   BUTTON LINK
+   BUTTON LINK (LINK-CENTER)
 ========================= */
 .btn-link-center {
-  background: rgba(255, 255, 255, 0.18);
-  border: 1px solid rgba(255, 255, 255, 0.28);
-  margin-left: 10px !important;
+  background: rgba(255, 255, 255, 0.15);
+  border: 1px solid rgba(255, 255, 255, 0.32);
+  margin-left: 8px !important;
+  padding: 0.48rem 1rem !important;
+  font-weight: 600 !important;
+}
+
+.btn-link-center:hover {
+  background: rgba(255, 255, 255, 0.25) !important;
+  border-color: rgba(255, 255, 255, 0.5) !important;
 }
 
 /* =========================
